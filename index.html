@@ -1914,8 +1914,16 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   rascunho vira "Copia no servidor - falta registrar"; o botao diz o que falta ("Registrar a Maq. 4"); "Proxima" pula a
   registrada; topo "Completa" e "N parado(s)". Chave de volta pcf163=off. Bloco PF163 no fim do body; nenhuma linha do corpo mudou.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V163</title>
-<meta name="app-build" content="PCF_V163" data-date="2026-11-22">
+<!--
+  PCF_V164 · LER BEM: SUGESTAO DE PECA, CAIXAS DE HORA E DATA, CARTAO DE MINHAS OS · 02/12/2026 · feito SOBRE o PCF_V163 no ar ·
+  par sw propertech-v166 · zero SQL, zero GAS. ProperCare-backlog#383. A sugestao "Outras (modelo) usam tambem" fica legivel no
+  tema claro; o botao do relogio/calendario ao lado de Inicio, Fim e Data da leitura ganha icone proprio (o do navegador nao
+  aparece no Android: era uma caixa vazia) e o X da faixa de horario tem cara de remover; em Minhas OS e Todas o cartao mostra a
+  maquina inteira (ate 2 linhas), o tipo da OS numa pilula e "+N maquinas". Chave de volta pcf164=off. Bloco PF164 no fim do
+  body; nenhuma linha do corpo mudou.
+-->
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V164</title>
+<meta name="app-build" content="PCF_V164" data-date="2026-12-02">
 <!-- ══════════════════════════════════════════════════════════════════════════
      PCF V89 — 13/08/2026 — O CARD TRAVADO EM "⏳ sincronizando…" E O PIPELINE
      QUE ÀS VEZES ERA DE OUTRA OS. Feita EM CIMA da V88. 100% ADITIVA.
@@ -49899,6 +49907,149 @@ html.pf163 #progressPill.pf163-completa{background:#16a34a!important;color:#fff!
 })();
 </script>
 <!-- ████ FIM PCF_V163 (PF163) ████ -->
+
+<!-- ████ PCF_V164 (PF164) · 🔎 LER BEM: SUGESTÃO DE PEÇA, CAIXAS DE HORA E DATA, CARTÃO DE MINHAS OS · 02/12/2026 ████ -->
+<style>
+/* ═════ PCF_V164 (PF164) — só vale com html.pf164 (chave pcf164 ligada; 'off' = o V163). ProperCare-backlog#383. ═════ */
+/* 4 · "💡 Outras (modelo) usam também": no tema claro o chip era laranja-claro sobre branco (o tracejado "~", quase invisível) */
+html.pf164.pf129 .pcf121-refsug{color:#334155!important;font-size:12.5px}
+html.pf164.pf129 .pcf121-refsug button{background:#fff7ed!important;border:1.5px solid #c2410c!important;color:#9a3412!important;font-weight:800!important;font-size:13px!important}
+html.pf164.pf129 .pcf121-refsug button.fam{background:#ffffff!important;border:1.5px dashed #c2410c!important;color:#9a3412!important}
+html.pf164.pf129 .pcf121-refsug button:active{background:#fed7aa!important}
+/* 5–6 · o botão do relógio/calendário ao lado do campo digitável (Início, Fim, Data da leitura…): o ícone era o do próprio
+   navegador, que o Chrome do Android não desenha — ficava uma caixa vazia. Agora o ícone é nosso; o do navegador fica
+   transparente por cima, ocupando a caixa inteira (o toque abre o relógio/calendário como antes).
+   :not(#pf164) só sobe a especificidade (vale um id): a regra do PF158 que pinta todo campo da etapa de branco tem 11 classes. */
+html.pf164 body input.pcf121-dt-nativo:not(#pf164)[type],html.pf164 body .section-body input.pcf121-dt-nativo:not(#pf164)[type]{position:relative!important;
+  background-color:#1e293b!important;background-repeat:no-repeat!important;background-position:center!important;background-size:24px 24px!important;
+  border:1.5px solid #475569!important;flex:0 0 48px!important;width:48px!important;min-width:48px!important;max-width:48px!important}
+html.pf164 body input.pcf121-dt-nativo:not(#pf164)[type="time"],html.pf164 body .section-body input.pcf121-dt-nativo:not(#pf164)[type="time"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e2e8f0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.2 2'/%3E%3C/svg%3E")!important}
+html.pf164 body input.pcf121-dt-nativo:not(#pf164)[type="date"],html.pf164 body .section-body input.pcf121-dt-nativo:not(#pf164)[type="date"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e2e8f0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E")!important}
+html.pf164.pf129 body input.pcf121-dt-nativo:not(#pf164)[type],html.pf164.pf129 body .section-body input.pcf121-dt-nativo:not(#pf164)[type]{background-color:#e2e8f0!important;border:1.5px solid #64748b!important}
+html.pf164.pf129 body input.pcf121-dt-nativo:not(#pf164)[type="time"],html.pf164.pf129 body .section-body input.pcf121-dt-nativo:not(#pf164)[type="time"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.2 2'/%3E%3C/svg%3E")!important}
+html.pf164.pf129 body input.pcf121-dt-nativo:not(#pf164)[type="date"],html.pf164.pf129 body .section-body input.pcf121-dt-nativo:not(#pf164)[type="date"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E")!important}
+html.pf164 body input.pcf121-dt-nativo:not(#pf164):active{filter:brightness(.9)}
+html.pf164 input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;opacity:0!important;filter:none!important;cursor:pointer}
+/* "Data da leitura" dividia a linha com o "↧ Usar estimado": no celular a data digitada (02/12/2026) não cabia — a data fica com a
+   linha inteira e o botão desce para baixo dela */
+html.pf164 .field-input .row2:not(#pf164):has(.pcf121-dt-date){grid-template-columns:1fr!important}
+/* o ✕ que remove a faixa de horário: era um círculo branco igual às caixas; agora tem a cara de "remover" */
+html.pf164.pf129 .turno-del{background:#fef2f2!important;border:1.5px solid #fca5a5!important;color:#b91c1c!important;font-weight:800!important}
+html.pf164.pf129 .turno-del:active{background:#fee2e2!important}
+/* 7 · MINHAS OS e TODAS: a máquina inteira (até 2 linhas) e o tipo da OS numa pílula */
+html.pf164 .pf129-tx .s.pf164-maq,html.pf164 .pf129-oc .s.pf164-maq{white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;line-height:1.3;color:#334155}
+html.pf164 .pf129-p.pf164-tipo{background:#e0e7ff;color:#3730a3;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.pf164 .pf129-p.pf164-mais{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1}
+html.pf164 .pf129-p.pf164-local{background:transparent;color:#475569;font-weight:600;padding-left:2px;padding-right:2px}
+html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
+</style>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════════════
+   PCF_V164 (PF164) — ProperCare-backlog#383 · 02/12/2026 · zero SQL · zero GAS. Conserto pontual de leitura (não espera a #309).
+   4. Sugestão de peça ("💡 Outras … usam também"): chip legível no tema claro (só CSS).
+   5–6. Regime (Início/Fim) e "Data da leitura": o botão do relógio/calendário ganha ícone próprio — o do navegador não aparece
+        no Android e a caixa ficava vazia; o ✕ da faixa ganha a cara de remover (só CSS).
+   7. Minhas OS (Atrasadas, Hoje, Próximos dias, Sem data, Aguardando, Travadas, Depois desta) e Todas: a máquina inteira em até
+      2 linhas, a pílula do tipo da OS (Preventiva, Corretiva, Inspeção…) e "+N máquinas" numa pílula (nunca cortada no nome).
+      Embrulha o PF129.render por FORA e ajusta os cartões que ele acabou de desenhar (lê a OS da mesma lista do motor);
+      nada do motor muda, e a linha do cartão é refeita só uma vez (marca data-pf164).
+   Chave de volta: localStorage pcf164 = 'off' ⇒ o V163 (nem CSS nem cartão).
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.PF164) return;
+  var PF164 = window.PF164 = { versao: 'PCF_V164', erros: [] };
+  function nota(e, onde) { try { PF164.erros.push({ onde: onde, msg: String(e && e.message || e) }); if (PF164.erros.length > 30) PF164.erros.shift(); } catch (x) {} }
+  function ativo() { try { return localStorage.getItem('pcf164') !== 'off'; } catch (e) { return true; } }
+  PF164.ativo = ativo;
+  if (ativo()) document.documentElement.classList.add('pf164');
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function lista() { try { return (typeof _pfOsList !== 'undefined' && Array.isArray(_pfOsList)) ? _pfOsList : []; } catch (e) { return []; } }
+  function porId(id) { var L = lista(); for (var i = 0; i < L.length; i++) if (String(L[i] && L[i].id_os) === String(id)) return L[i]; return null; }
+
+  // as máquinas da OS, cada uma com o nome inteiro (a mesma fonte do _pf108Maq: rótulos do servidor, senão o vínculo)
+  function maquinas(o) {
+    if (!o) return [];
+    var r = Array.isArray(o.maquinas_rotulos) ? o.maquinas_rotulos.filter(function (x) { return x && (x.rotulo || x.id); }) : [];
+    if (r.length) return r.map(function (x) { return String(x.rotulo || x.id); });
+    var v = o.maquinas_vinculadas;
+    if (Array.isArray(v)) return v.filter(function (x) { return x != null && String(x).trim(); }).map(String);
+    v = String(v == null ? '' : v).trim();
+    return v ? [v] : [];
+  }
+  PF164.maquinas = maquinas;
+  // o tipo numa palavra quando é um dos conhecidos; os outros vão com o nome do cadastro (a pílula corta no fim, o nome inteiro na dica)
+  var CURTOS = [[/prevent/, 'Preventiva'], [/corret/, 'Corretiva'], [/inspec/, 'Inspeção'], [/diagnost/, 'Diagnóstico']];
+  function tipoCurto(o) {
+    var t = String((o && (o.tipo_os_nome || o.tipo_os)) || '').trim(); if (!t) return '';
+    var n = t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    for (var i = 0; i < CURTOS.length; i++) if (CURTOS[i][0].test(n)) return CURTOS[i][1];
+    return t;
+  }
+  PF164.tipoCurto = tipoCurto;
+  function localTxt(o) {
+    try { if (typeof pfOsSemLocal === 'function' && pfOsSemLocal(o)) return '⚠ sem local'; } catch (e) {}
+    try { return (typeof pfOsEhExterna === 'function' && pfOsEhExterna(o)) ? '🚗 campo' : '🏭 oficina'; } catch (e) { return ''; }
+  }
+  function pilula(cls, txt, dica) { return '<span class="pf129-p ' + cls + '"' + (dica ? ' title="' + esc(dica) + '"' : '') + '>' + esc(txt) + '</span>'; }
+  function maisTxt(n) { return '+' + n + (n > 1 ? ' máquinas' : ' máquina'); }
+
+  // cartão das listas de Minhas OS (o linha() do PF129): cliente · máquina (2 linhas) · [tipo] [+N] [pílulas do motor] [local]
+  function ajustarLinha(row) {
+    var o = porId(row.getAttribute('data-pf129-os')); if (!o) return;
+    var tx = row.querySelector('.pf129-tx'); if (!tx) return;
+    var s = tx.querySelector('.s'), m = maquinas(o), t = tipoCurto(o);
+    if (s) { if (m.length) { s.textContent = m[0]; s.title = m.join(' · '); s.classList.add('pf164-maq'); } else s.remove(); }
+    var p = tx.querySelector('.pf129-pills');
+    if (!p) { p = document.createElement('div'); p.className = 'pf129-pills'; tx.appendChild(p); }
+    var antes = (t ? pilula('pf164-tipo', t, String(o.tipo_os_nome || o.tipo_os || '')) : '') +
+                (m.length > 1 ? pilula('pf164-mais', maisTxt(m.length - 1), m.slice(1).join(' · ')) : '');
+    if (antes) p.insertAdjacentHTML('afterbegin', antes);
+    var l = localTxt(o); if (l) p.insertAdjacentHTML('beforeend', pilula('pf164-local', l));
+    row.setAttribute('data-pf164', '1');
+  }
+  // cartão de Todas as OS (o cartaoTodas() do PF129): a linha que juntava máquina · tipo · etapa · dias vira máquina (2 linhas)
+  // + etapa/dias embaixo; tipo e +N vão para as pílulas do rodapé do cartão
+  function ajustarTodas(card) {
+    var o = porId(card.getAttribute('data-pf129-os')); if (!o) return;
+    var s = card.querySelector('.s'), ft = card.querySelector('.ft'), m = maquinas(o), t = tipoCurto(o);
+    if (s && m.length) {
+      var tn = String(o.tipo_os_nome || o.tipo_os || ''), et = String(o.estagio || ''); if (et === '—') et = '';
+      var dias = (typeof o.dias_na_fase === 'number') ? o.dias_na_fase + ' dia' + (o.dias_na_fase === 1 ? '' : 's') + ' na etapa' + (o.fase_alerta_dias > 0 ? ' (meta ' + o.fase_alerta_dias + ')' : '') : '';
+      var resto = [et && et !== tn ? et : '', dias].filter(Boolean).join(' · ');
+      s.textContent = m[0]; s.title = m.join(' · '); s.classList.add('pf164-maq');
+      if (resto) s.insertAdjacentHTML('afterend', '<div class="pf164-et">' + esc(resto) + '</div>');
+    }
+    if (ft) {
+      var antes = (t ? pilula('pf164-tipo', t, String(o.tipo_os_nome || o.tipo_os || '')) : '') +
+                  (m.length > 1 ? pilula('pf164-mais', maisTxt(m.length - 1), m.slice(1).join(' · ')) : '');
+      if (antes) ft.insertAdjacentHTML('afterbegin', antes);
+    }
+    card.setAttribute('data-pf164', '1');
+  }
+  function ajustar() {
+    if (!ativo()) return;
+    var box = document.getElementById('pf129Os'); if (!box) return;
+    [].forEach.call(box.querySelectorAll('.pf129-row[data-pf129-os]:not([data-pf164])'), function (r) { try { ajustarLinha(r); } catch (e) { nota(e, 'linha'); } });
+    [].forEach.call(box.querySelectorAll('.pf129-oc[data-pf129-os]:not([data-pf164])'), function (c) { try { ajustarTodas(c); } catch (e) { nota(e, 'todas'); } });
+  }
+  PF164.ajustar = ajustar;
+  // embrulho por FORA do PF129.render (o PF138 já embrulhou por dentro); o cartão é refeito logo depois de desenhado, na mesma
+  // tarefa — nada pinta entre um e outro. O cache do render (box.__pf129) mantém os cartões já ajustados quando nada mudou.
+  try {
+    if (window.PF129 && typeof PF129.render === 'function' && !PF129.render.__pf164) {
+      var r0 = PF129.render;
+      var novo = function () { var r = r0.apply(this, arguments); try { ajustar(); } catch (e) { nota(e, 'render'); } return r; };
+      Object.keys(r0).forEach(function (k) { novo[k] = r0[k]; });
+      novo.__pf164 = true;
+      PF129.render = novo;
+    }
+  } catch (e) { nota(e, 'embrulho'); }
+  try { ajustar(); } catch (e) { nota(e, 'inicio'); }
+})();
+</script>
+<!-- ████ FIM PCF_V164 (PF164) ████ -->
 
 </body>
 </html>
