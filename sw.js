@@ -9,7 +9,8 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v166';  // 02/12/2026 — par do PCF_V164 (🔎 ler bem: sugestão de peça, caixas de hora e data, cartão de Minhas OS — ProperCare-backlog#383). Sem bump, o celular serve o V163 do cache.
+const CACHE = CACHE_BASE + 'v167';  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
+// antes: 'v166'  // 02/12/2026 — par do PCF_V164 (🔎 ler bem: sugestão de peça, caixas de hora e data, cartão de Minhas OS — ProperCare-backlog#383)
 // antes: 'v165'  // 22/11/2026 — par do PCF_V163 (🔧 o envio diz o que já foi e o que falta — ProperCare-backlog#300)
 // antes: 'v164'  // 22/11/2026 — par do PCF_V162 (✋ nada troca de lugar debaixo do dedo — ProperCare-backlog#317)
 // antes: 'v162'  // 21/11/2026 — par do PCF_V160 (📸 fotos, assinaturas e o fechamento no padrão — ProperCare-backlog#309). Sem bump, o celular serve o V159 do cache.
@@ -91,6 +92,7 @@ const CACHE = CACHE_BASE + 'v166';  // 02/12/2026 — par do PCF_V164 (🔎 ler 
 //        PCF_V109 ↔  propertech-v111  (11/09 — o PDF da preventiva: compress:true + PDF na fila do IndexedDB)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
+//        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)
 //        PCF_V164 ↔  propertech-v166  (02/12 — 🔎 ler bem: sugestão de peça, ícone no relógio/calendário, tipo e máquina inteira no cartão de Minhas OS — ProperCare-backlog#383)
 //        PCF_V163 ↔  propertech-v165  (22/11 — 🔧 o envio diz o que já foi e o que falta: um selo por máquina, janela em dois grupos — ProperCare-backlog#300)
 //        PCF_V162 ↔  propertech-v164  (22/11 — ✋ fotos da etapa 05 não trocam de lugar debaixo do dedo; peças e itens recolhem sem mexer no que está sob o toque — ProperCare-backlog#317)
@@ -628,5 +630,104 @@ self.addEventListener('sync', (event) => {
     // dado como cumprido — falhar faz o navegador tentar de novo mais tarde, e aí,
     // se a aba morreu no meio, o SW termina o serviço.
     if (p.adiado) throw new Error('outro contexto estava enviando — o navegador tenta de novo');
+  })());
+});
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// PCF_V165 / propertech-v167 (02/12/2026) — ENVREG_V1 NO SERVICE WORKER. ProperCare-backlog#384 (P1 da #382).
+// SÓ MEDE: cada POST que o service worker faz ao Apps Script (postarGas) vira uma linha na base do aparelho
+// `pc_envio_reg` (a mesma do bloco ENVREG_V1 da página, que a sobe ao banco com o crachá): ação, tamanho, tempo,
+// resultado, quantas janelas do app estavam VISÍVEIS na hora e quando o app foi para o 2º plano. Linha do SW com
+// 0 janelas visíveis e resultado ok = o comprovante de que "pode fechar o app" funciona. Cada acordada do evento
+// sync também vira uma linha (resultado 'sync'), mesmo sem nada para enviar.
+// O envio é o MESMO: o embrulho chama o postarGas de antes com os mesmos argumentos e devolve o que ele devolveu
+// (ou lança o mesmo erro). Chave de volta: localStorage.pc_envreg = 'off' na página (chega aqui pelo registro "cfg").
+// ════════════════════════════════════════════════════════════════════════════
+const ER_DB = 'pc_envio_reg';
+const ER_VERSAO = CACHE;
+function erAbrir() {
+  return new Promise((res) => {
+    try {
+      const r = indexedDB.open(ER_DB, 1);
+      r.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('linhas')) db.createObjectStore('linhas', { keyPath: 'uid' }).createIndex('ts', 'ts');
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      };
+      r.onsuccess = (e) => res(e.target.result);
+      r.onerror = () => res(null);
+      r.onblocked = () => res(null);
+    } catch (e) { res(null); }
+  });
+}
+function erUid() {
+  let s = '';
+  try { const a = new Uint8Array(8); crypto.getRandomValues(a); for (let i = 0; i < a.length; i++) s += (a[i] % 36).toString(36); }
+  catch (e) { s = Math.random().toString(36).slice(2, 10); }
+  return 'w' + Date.now().toString(36) + s;
+}
+async function erJanelas() {
+  try {
+    const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    return cs.filter((c) => c.visibilityState === 'visible').length;
+  } catch (e) { return null; }
+}
+function erRede() { try { const c = self.navigator && self.navigator.connection; return c ? (String(c.effectiveType || c.type || '').slice(0, 20) || null) : null; } catch (e) { return null; } }
+async function erAnotar(l) {
+  try {
+    const db = await erAbrir();
+    if (!db) return;
+    try {
+      const cfg = await rq(db.transaction('meta', 'readonly').objectStore('meta').get('cfg'));
+      if (cfg && cfg.off) return;
+      const vis = await rq(db.transaction('meta', 'readonly').objectStore('meta').get('vis'));
+      if (vis && vis.oculto_em) l.oculto_em = vis.oculto_em;
+      await rq(db.transaction('linhas', 'readwrite').objectStore('linhas').put(l));
+    } finally { try { db.close(); } catch (e) {} }
+  } catch (e) {}
+}
+function erLinha(t0, janelas, extra) {
+  const on = self.navigator ? self.navigator.onLine : undefined;
+  return Object.assign({ uid: erUid(), quem: 'sw', app: 'SW', versao: ER_VERSAO, acao: null, ref: null, bytes: null, ts: t0, ms: Date.now() - t0,
+    res: 'outro', http: null, erro: null, vis0: janelas == null ? null : janelas > 0, vis1: null, janelas: janelas, oculto_em: null,
+    online: on === false ? false : (on === true ? true : null), rede: erRede() }, extra || {});
+}
+const _erPostarGasAntes = postarGas;
+// ⚠ SOBRESCREVE postarGas
+postarGas = async function (url, corpo, tetoMs) {
+  const t0 = Date.now();
+  let jan = null, info = { acao: null, ref: null, bytes: null };
+  try {
+    jan = await erJanelas();
+    const c = corpo || {};
+    info = { acao: c.action ? String(c.action).slice(0, 60) : null,
+             ref: String(c.visit_id || c.visitId || c.form_uid || c.os_id || c.osId || '').slice(0, 80) || null,
+             bytes: null };
+    try { info.bytes = JSON.stringify(corpo).length; } catch (e) {}
+  } catch (e) {}
+  let res;
+  try { res = await _erPostarGasAntes(url, corpo, tetoMs); }
+  catch (e) {
+    const nome = (e && e.name) || '';
+    const j1 = await erJanelas();
+    await erAnotar(erLinha(t0, jan, Object.assign({}, info, { res: (nome === 'AbortError' || nome === 'TimeoutError') ? 'tempo' : 'rede',
+      erro: String((e && (e.message || e.name)) || e || '').slice(0, 200), vis1: j1 == null ? null : j1 > 0 })));
+    throw e;
+  }
+  try {
+    const d = res && res.d;
+    const cl = res && res.ok ? 'ok' : (d ? (res.http && res.http !== 200 ? 'http' : 'recusa') : (res && res.http && res.http !== 200 ? 'http' : 'outro'));
+    const j1 = await erJanelas();
+    await erAnotar(erLinha(t0, jan, Object.assign({}, info, { res: cl, http: res ? res.http : null,
+      erro: cl === 'ok' ? null : String((d && (d.error || d.message || d.status)) || ('resposta ' + (res ? res.http : '?'))).slice(0, 200),
+      vis1: j1 == null ? null : j1 > 0 })));
+  } catch (e) {}
+  return res;
+};
+self.addEventListener('sync', (event) => {
+  if (event.tag !== SYNC_TAG) return;
+  event.waitUntil((async () => {
+    try { const t0 = Date.now(); const jan = await erJanelas(); await erAnotar(erLinha(t0, jan, { acao: '(sync)', res: 'sync', ms: 0 })); } catch (e) {}
   })());
 });
