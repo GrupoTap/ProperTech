@@ -50420,7 +50420,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
       txt = await r.text();
     } catch (e) { return { rede: true, erro: 'sem resposta do servidor (' + msg(e) + ')' }; }
     try { d = JSON.parse(txt); } catch (e) { d = null; }
-    if (r.status === 404 && d && (d.code === 'PGRST202' || /Could not find the function/i.test(d.message || ''))) return { semSql: true, erro: 'o SQL 168 ainda não rodou', http: 404 };
+    if (r.status === 404 && d && (d.code === 'PGRST202' || /Could not find the function/i.test(d.message || ''))) return { semSql: true, erro: 'o banco ainda não tem as fotos na nuvem', http: 404 };
     if (r.status === 401 || r.status === 403) return { cracha: true, erro: (d && d.message) || ('HTTP ' + r.status), http: r.status };
     if (r.status >= 500 || r.status === 0) return { rede: true, erro: 'o servidor falhou (' + r.status + ')', http: r.status };
     if (!r.ok) return { recusa: true, erro: (d && (d.message || d.hint)) || ('HTTP ' + r.status), http: r.status };
@@ -50565,7 +50565,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
       var mime = String(b.mime || 'image/jpeg');
       var rv = await rpc('pc_coleta_midia_reservar', { p: { uid: b.cm_uid, mime: mime, bytes: bytesDe(b64), meta: metaDe(b) } }, tok);
       if (rv.rede) return adiar(e, rv.erro);
-      if (rv.semSql) { desligarPorUmTempo('o SQL 168 ainda não rodou'); return fora(e, rv.erro); }
+      if (rv.semSql) { desligarPorUmTempo('o banco ainda não tem as fotos na nuvem'); return fora(e, rv.erro); }
       if (!rv.ok) return fora(e, 'reserva: ' + rv.erro);
       var d = rv.d || {};
       if (d.ok !== true) {
