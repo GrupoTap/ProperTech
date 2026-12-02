@@ -1922,8 +1922,270 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   maquina inteira (ate 2 linhas), o tipo da OS numa pilula e "+N maquinas". Chave de volta pcf164=off. Bloco PF164 no fim do
   body; nenhuma linha do corpo mudou.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V164</title>
-<meta name="app-build" content="PCF_V164" data-date="2026-12-02">
+<!--
+  PCF_V165 · REGISTRO DE CADA ENVIO (MEDIR E COMPROVAR O 2o PLANO) · 02/12/2026 · feito SOBRE o PCF_V164 no ar ·
+  par sw propertech-v167 · SQL 167_ENVIO_REGISTRO (roda ANTES), zero GAS. ProperCare-backlog#384 (P1 da #382). So mede: cada POST
+  ao Apps Script (pagina e service worker) vira uma linha no aparelho (acao, tamanho, tempo, resultado, tela visivel, quem enviou)
+  e sobe em lote para o banco com o cracha (rpc pc_envio_registrar). Nada muda no envio. Chave de volta pc_envreg=off. Bloco
+  ENVREG_V1 no comeco do head (o mesmo dos formularios); nenhuma linha do corpo mudou.
+-->
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V165</title>
+<meta name="app-build" content="PCF_V165" data-date="2026-12-02">
+<!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
+<script>
+/* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
+   Bloco IDÊNTICO no PCF e nos formulários: a fonte é entregas/384/envreg_pagina.html do backlog, posta por entregas/384/montar.py
+   logo no começo do <head> (antes de qualquer outro script, para ver todo envio).
+   O que faz: anota no aparelho (IndexedDB "pc_envio_reg", a mesma do service worker) cada POST ao Apps Script — ação, tamanho,
+   tempo até a resposta, resultado (ok · recusa · http · html · rede · tempo), tela visível no começo e no fim, hora em que o app foi
+   para o 2º plano, online e tipo de rede — e sobe as anotações em lote para o banco (rpc pc_envio_registrar, com o crachá do PIN).
+   NADA muda no envio: o fetch original é chamado com os MESMOS argumentos e a MESMA promessa volta para quem chamou; a anotação
+   lê uma CÓPIA da resposta (clone) e tudo dela é engolido em erro. O corpo do envio nunca é guardado (só o nome da ação e o
+   visit_id/form_uid/os_id, para juntar as tentativas de uma coleta).
+   Chave de volta: localStorage.pc_envreg = 'off' (vale também para o service worker, pelo registro "cfg" da mesma base). */
+(function () {
+  'use strict';
+  try { if (window.__ENVREG) return; } catch (e) { return; }
+  var ER = window.__ENVREG = { versao: 'ENVREG_V1', erros: [], anotadas: 0, subidas: 0 };
+  function msg(e) { try { return String((e && (e.message || e.name)) || e || '').slice(0, 200); } catch (x) { return '?'; } }
+  function nota(e, onde) { try { ER.erros.push(onde + ': ' + msg(e)); if (ER.erros.length > 30) ER.erros.shift(); } catch (x) {} }
+  var desligado = false;
+  try { desligado = localStorage.getItem('pc_envreg') === 'off'; } catch (e) {}
+  var orig = window.fetch;
+  if (typeof orig !== 'function' || typeof indexedDB === 'undefined') { ER.sem = true; return; }
+
+  var DBN = 'pc_envio_reg', MAXL = 3000, LOTE = 200;
+  var SUPA = 'https://mxczeemglrehadjualvi.supabase.co';
+  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14Y3plZW1nbHJlaGFkanVhbHZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0Mjg4NzUsImV4cCI6MjEwMDAwNDg3NX0.TPToXpuPS6PvNzADaFqc7r7P9TIsS4DtGwm-n-0IXDw';   // chave anon: pública por design (a mesma do PCF)
+  var GAS_RE = /^https:\/\/script\.google(?:usercontent)?\.com\//;
+  var APP = (function () {
+    var p = String(location.pathname || '');
+    if (/\/ProperTech\//i.test(p)) return 'PCF';
+    var m = p.match(/\/ProperForms\/([^\/?#]+?)(?:\.html)?$/i);
+    return m ? 'FORM:' + m[1] : 'PAG:' + p.slice(-40);
+  })();
+  function versao() {
+    try { var m = document.querySelector('meta[name="app-build"]'); if (m && m.content) return String(m.content).slice(0, 60); } catch (e) {}
+    return 'ENVREG_V1';
+  }
+  ER.app = APP;
+
+  // ── a base no aparelho (a mesma do service worker; quem abrir primeiro cria) ─────────────────────────────────────────
+  var _db = null;
+  function abrir() {
+    if (_db) return _db;
+    _db = new Promise(function (res) {
+      try {
+        var rq = indexedDB.open(DBN, 1);
+        rq.onupgradeneeded = function (e) {
+          var db = e.target.result;
+          if (!db.objectStoreNames.contains('linhas')) db.createObjectStore('linhas', { keyPath: 'uid' }).createIndex('ts', 'ts');
+          if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+        };
+        rq.onsuccess = function (e) { var db = e.target.result; db.onversionchange = function () { try { db.close(); } catch (x) {} _db = null; }; res(db); };
+        rq.onerror = function () { res(null); };
+        rq.onblocked = function () { res(null); };
+      } catch (e) { res(null); }
+    }).then(function (db) { if (!db) _db = null; return db; });
+    return _db;
+  }
+  function tx(db, store, modo, fn) {
+    return new Promise(function (res) {
+      try {
+        var t = db.transaction(store, modo), out = { v: null };
+        fn(t.objectStore(store), out);
+        t.oncomplete = function () { res(out.v); };
+        t.onerror = t.onabort = function () { res(null); };
+      } catch (e) { nota(e, 'tx'); res(null); }
+    });
+  }
+  function metaPor(chave, obj) {
+    return abrir().then(function (db) {
+      if (!db) return;
+      return tx(db, 'meta', 'readwrite', function (st) {
+        var g = st.get(chave);
+        g.onsuccess = function () { st.put(Object.assign({}, g.result || {}, obj), chave); };
+      });
+    }).catch(function (e) { nota(e, 'meta'); });
+  }
+  // a chave de volta chega ao service worker (ele não lê o localStorage)
+  metaPor('cfg', { off: desligado, por: APP, em: Date.now() });
+  if (desligado) { ER.desligado = true; return; }
+
+  // ── 2º plano: a hora em que o app saiu da frente ──────────────────────────────────────────────────────────────────────
+  var ocultoEm = null;
+  function visivel() { try { return document.visibilityState !== 'hidden'; } catch (e) { return null; } }
+  function saiu() { ocultoEm = Date.now(); metaPor('vis', { oculto_em: ocultoEm, por: APP }); }
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') saiu();
+      else { metaPor('vis', { visivel_em: Date.now(), por: APP }); agendar(3000); }
+    });
+    window.addEventListener('pagehide', saiu);
+  } catch (e) { nota(e, 'vis'); }
+
+  // ── o que se anota de cada envio (nunca o corpo) ──────────────────────────────────────────────────────────────────────
+  function medir(b) {
+    var r = { bytes: null, acao: null, ref: null }, s = null;
+    try {
+      if (typeof b === 'string') s = b;
+      else if (b && typeof URLSearchParams !== 'undefined' && b instanceof URLSearchParams) s = b.toString();
+      else if (b && typeof Blob !== 'undefined' && b instanceof Blob) r.bytes = b.size;
+      if (s != null) {
+        r.bytes = s.length;
+        // ação e ids moram no começo (ou no fim) do JSON: nunca varrer o base64 de vários MB da foto
+        if (s.length > 6000) s = s.slice(0, 4000) + ' ' + s.slice(-2000);
+        var m = s.match(/"action"\s*:\s*"([A-Za-z0-9_]{1,60})"/) || s.match(/(?:^|&)action=([A-Za-z0-9_]{1,60})/);
+        if (m) r.acao = m[1];
+        var ks = ['visit_id', 'visitId', 'form_uid', 'os_id', 'osId'];
+        for (var i = 0; i < ks.length && !r.ref; i++) {
+          var mr = s.match(new RegExp('"' + ks[i] + '"\\s*:\\s*"([^"\\\\]{1,80})"'));
+          if (mr) r.ref = mr[1];
+        }
+      }
+    } catch (e) { nota(e, 'medir'); }
+    return r;
+  }
+  function classe(r, txt) {
+    var t = String(txt == null ? '' : txt), d = null;
+    if (/^\s*</.test(t)) return { res: 'html', erro: 'o Apps Script respondeu HTML' };
+    if (t.length < 400000) { try { d = JSON.parse(t); } catch (e) { d = null; } }
+    else if (/"status"\s*:\s*"ok"/.test(t.slice(0, 4000))) d = { status: 'ok' };
+    if (!r.ok) return { res: 'http', erro: d ? String(d.error || d.message || '') : 'HTTP ' + r.status };
+    if (!d) return { res: 'outro', erro: 'resposta sem JSON' };
+    if (d.status === 'ok' || d.ok === true) return { res: 'ok' };
+    return { res: 'recusa', erro: String(d.error || d.message || d.status || 'recusado') };
+  }
+  function novoUid() {
+    var s = '';
+    try { var a = new Uint8Array(8); crypto.getRandomValues(a); for (var i = 0; i < a.length; i++) s += (a[i] % 36).toString(36); }
+    catch (e) { s = Math.random().toString(36).slice(2, 10); }
+    return 'e' + Date.now().toString(36) + s;
+  }
+  function rede() { try { var c = navigator.connection; return c ? String(c.effectiveType || c.type || '').slice(0, 20) || null : null; } catch (e) { return null; } }
+  var _desdeAparar = 0;
+  function anotar(t0, ms, v0, info, cl, http) {
+    // o motivo vai sem números longos (nº de OS, CNPJ, valores que o servidor pôs na mensagem)
+    var l = { uid: novoUid(), quem: 'pagina', app: APP, versao: versao(), acao: info.acao, ref: info.ref, bytes: info.bytes, ts: t0, ms: ms,
+              res: cl.res, http: (http == null ? null : http), erro: cl.erro ? String(cl.erro).replace(/\d{5,}/g, '#').slice(0, 200) : null, vis0: v0, vis1: visivel(),
+              oculto_em: ocultoEm, online: (navigator.onLine === false ? false : (navigator.onLine === true ? true : null)), rede: rede() };
+    ER.anotadas++; ER.ultima = l;
+    abrir().then(function (db) {
+      if (!db) return;
+      return tx(db, 'linhas', 'readwrite', function (st) { st.put(l); }).then(function () {
+        if (++_desdeAparar >= 50) { _desdeAparar = 0; return aparar(db); }
+      });
+    }).catch(function (e) { nota(e, 'anotar'); });
+  }
+  // teto no aparelho: passou de 3.000 linhas sem subir, saem as mais velhas
+  function aparar(db) {
+    return tx(db, 'linhas', 'readonly', function (st, out) { var c = st.count(); c.onsuccess = function () { out.v = c.result; }; }).then(function (n) {
+      if (!(n > MAXL)) return;
+      var sobra = n - MAXL + 200;
+      return tx(db, 'linhas', 'readwrite', function (st) {
+        var cur = st.index('ts').openCursor();
+        cur.onsuccess = function () { var c = cur.result; if (!c || sobra-- <= 0) return; c.delete(); c.continue(); };
+      });
+    });
+  }
+
+  // ── o embrulho do fetch: só POST ao Apps Script; o resto passa direto ─────────────────────────────────────────────────
+  var novo = function (input, init) {
+    var url = '', metodo = 'GET';
+    try {
+      url = typeof input === 'string' ? input : String((input && input.url) || input || '');
+      metodo = String((init && init.method) || (input && typeof input === 'object' && input.method) || 'GET').toUpperCase();
+    } catch (e) { url = ''; }
+    if (metodo !== 'POST' || !GAS_RE.test(url)) return orig.apply(this, arguments);
+    var t0 = Date.now(), v0 = visivel(), info = medir(init && init.body);
+    var p = orig.apply(this, arguments);
+    try {
+      p.then(function (r) {
+        var ms = Date.now() - t0, c = null;
+        try { c = r.clone(); } catch (e) { c = null; }
+        if (!c) { anotar(t0, ms, v0, info, { res: r.ok ? 'outro' : 'http', erro: 'sem cópia da resposta' }, r.status); return; }
+        c.text().then(function (txt) { anotar(t0, ms, v0, info, classe(r, txt), r.status); },
+                      function (e) { anotar(t0, ms, v0, info, { res: 'rede', erro: 'resposta cortada: ' + msg(e) }, r.status); });
+      }, function (e) {
+        var nome = (e && e.name) || '';
+        anotar(t0, Date.now() - t0, v0, info, { res: (nome === 'AbortError' || nome === 'TimeoutError') ? 'tempo' : 'rede', erro: msg(e) }, null);
+      });
+    } catch (e) { nota(e, 'fetch'); }
+    return p;
+  };
+  novo.__envreg = true;
+  window.fetch = novo;
+
+  // ── a subida em lote (com o crachá do PIN; sem crachá, espera) ────────────────────────────────────────────────────────
+  function tokenSessao() {
+    try {
+      var s = JSON.parse(localStorage.getItem('proper_session') || sessionStorage.getItem('proper_session') || 'null');
+      var uid = s && (s.id_tecnico || (s.tecnico && s.tecnico.id));
+      if (!s || !s.supa_token || !uid) return null;
+      var c = JSON.parse(atob(String(s.supa_token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) || {};
+      if (String(c.sub) !== String(uid) || c.pc_pin !== '1' || !((c.exp || 0) - Date.now() / 1000 > 120)) return null;
+      return s.supa_token;
+    } catch (e) { return null; }
+  }
+  function token() {
+    var f = null;
+    try { f = window._pcfSupaToken; } catch (e) {}
+    if (typeof f !== 'function') return Promise.resolve(tokenSessao());
+    return Promise.resolve().then(function () { return f(); }).then(function (t) { return t || tokenSessao(); }, function () { return tokenSessao(); });
+  }
+  function aparelho() {
+    try { var a = JSON.parse(localStorage.getItem('pcf123_aparelho_v1') || 'null'); if (a && a.id) return String(a.id).slice(0, 80); } catch (e) {}
+    return null;
+  }
+  var subindo = false, esperaAte = 0, _tm = 0;
+  function agendar(ms) { try { clearTimeout(_tm); _tm = setTimeout(subir, ms); } catch (e) {} }
+  function subir(rodada) {
+    rodada = rodada || 0;
+    if (subindo || Date.now() < esperaAte || navigator.onLine === false || !visivel()) return;
+    subindo = true;
+    var db0 = null, uids = [];
+    abrir().then(function (db) {
+      db0 = db;
+      if (!db) return null;
+      return tx(db, 'linhas', 'readonly', function (st, out) {
+        var ls = []; out.v = ls;
+        var cur = st.index('ts').openCursor();
+        cur.onsuccess = function () { var c = cur.result; if (!c || ls.length >= LOTE) return; ls.push(c.value); c.continue(); };
+      });
+    }).then(function (ls) {
+      if (!ls || !ls.length) return null;
+      uids = ls.map(function (l) { return l.uid; });
+      return token().then(function (tok) {
+        if (!tok) { esperaAte = Date.now() + 60000; ER.semCracha = true; return null; }
+        ER.semCracha = false;
+        var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined;
+        return orig.call(window, SUPA + '/rest/v1/rpc/pc_envio_registrar', { method: 'POST', signal: ctl,
+          headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p: { aparelho: aparelho(), linhas: ls } }) }).then(function (r) {
+          return r.text().then(function (t) {
+            if (r.ok) {
+              ER.subidas++; ER.ultimaSubida = { em: Date.now(), n: ls.length, resp: String(t).slice(0, 160) };
+              return tx(db0, 'linhas', 'readwrite', function (st) { uids.forEach(function (u) { st.delete(u); }); }).then(function () { return ls.length; });
+            }
+            // 404 = o SQL ENVIO_REGISTRO ainda não rodou: espera 30 min · outra recusa: 5 min
+            esperaAte = Date.now() + (r.status === 404 ? 1800000 : 300000);
+            ER.ultimaRecusa = { em: Date.now(), http: r.status, resp: String(t).slice(0, 160) };
+            return null;
+          });
+        });
+      });
+    }).catch(function (e) { esperaAte = Date.now() + 120000; nota(e, 'subir'); return null; })
+      .then(function (n) { subindo = false; if (n === LOTE && rodada < 5) setTimeout(function () { subir(rodada + 1); }, 2000); });
+  }
+  ER.subir = function () { esperaAte = 0; subir(); };
+  try {
+    window.addEventListener('online', function () { agendar(5000); });
+    setInterval(function () { subir(); }, 180000);
+    agendar(20000);
+  } catch (e) { nota(e, 'inicio'); }
+})();
+</script>
+<!-- ████ FIM ENVREG_V1 ████ -->
 <!-- ══════════════════════════════════════════════════════════════════════════
      PCF V89 — 13/08/2026 — O CARD TRAVADO EM "⏳ sincronizando…" E O PIPELINE
      QUE ÀS VEZES ERA DE OUTRA OS. Feita EM CIMA da V88. 100% ADITIVA.
