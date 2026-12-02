@@ -2033,6 +2033,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
       else if (b && typeof Blob !== 'undefined' && b instanceof Blob) r.bytes = b.size;
       if (s != null) {
         r.bytes = s.length;
+        // ação e ids moram no começo (ou no fim) do JSON: nunca varrer o base64 de vários MB da foto
+        if (s.length > 6000) s = s.slice(0, 4000) + ' ' + s.slice(-2000);
         var m = s.match(/"action"\s*:\s*"([A-Za-z0-9_]{1,60})"/) || s.match(/(?:^|&)action=([A-Za-z0-9_]{1,60})/);
         if (m) r.acao = m[1];
         var ks = ['visit_id', 'visitId', 'form_uid', 'os_id', 'osId'];
@@ -2063,8 +2065,9 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   function rede() { try { var c = navigator.connection; return c ? String(c.effectiveType || c.type || '').slice(0, 20) || null : null; } catch (e) { return null; } }
   var _desdeAparar = 0;
   function anotar(t0, ms, v0, info, cl, http) {
+    // o motivo vai sem números longos (nº de OS, CNPJ, valores que o servidor pôs na mensagem)
     var l = { uid: novoUid(), quem: 'pagina', app: APP, versao: versao(), acao: info.acao, ref: info.ref, bytes: info.bytes, ts: t0, ms: ms,
-              res: cl.res, http: (http == null ? null : http), erro: cl.erro ? String(cl.erro).slice(0, 200) : null, vis0: v0, vis1: visivel(),
+              res: cl.res, http: (http == null ? null : http), erro: cl.erro ? String(cl.erro).replace(/\d{5,}/g, '#').slice(0, 200) : null, vis0: v0, vis1: visivel(),
               oculto_em: ocultoEm, online: (navigator.onLine === false ? false : (navigator.onLine === true ? true : null)), rede: rede() };
     ER.anotadas++; ER.ultima = l;
     abrir().then(function (db) {

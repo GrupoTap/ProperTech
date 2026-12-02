@@ -674,6 +674,7 @@ async function erJanelas() {
   } catch (e) { return null; }
 }
 function erRede() { try { const c = self.navigator && self.navigator.connection; return c ? (String(c.effectiveType || c.type || '').slice(0, 20) || null) : null; } catch (e) { return null; } }
+const ER_MAXL = 3000;   // teto no aparelho (o mesmo da página): passou, saem as mais velhas
 async function erAnotar(l) {
   try {
     const db = await erAbrir();
@@ -684,8 +685,41 @@ async function erAnotar(l) {
       const vis = await rq(db.transaction('meta', 'readonly').objectStore('meta').get('vis'));
       if (vis && vis.oculto_em) l.oculto_em = vis.oculto_em;
       await rq(db.transaction('linhas', 'readwrite').objectStore('linhas').put(l));
+      const n = await rq(db.transaction('linhas', 'readonly').objectStore('linhas').count());
+      if (n > ER_MAXL) {
+        let sobra = n - ER_MAXL + 200;
+        await new Promise((res) => {
+          const t = db.transaction('linhas', 'readwrite'), cur = t.objectStore('linhas').index('ts').openCursor();
+          cur.onsuccess = () => { const c = cur.result; if (c && sobra-- > 0) { c.delete(); c.continue(); } };
+          t.oncomplete = t.onerror = t.onabort = () => res();
+        });
+      }
     } finally { try { db.close(); } catch (e) {} }
   } catch (e) {}
+}
+// o motivo do erro vai sem números longos (nº de OS, CNPJ, valores que o servidor pôs na mensagem)
+function erMotivo(x) { try { return String(x == null ? '' : x).replace(/\d{5,}/g, '#').slice(0, 200) || null; } catch (e) { return null; } }
+// tamanho do corpo SEM serializar de novo o base64 da foto/PDF (o postarGas já serializa uma vez): soma os textos do 1º nível
+function erTamanho(c) {
+  try {
+    let n = 2;
+    for (const k of Object.keys(c || {})) {
+      const v = c[k];
+      n += k.length + 4;
+      if (typeof v === 'string') n += v.length;
+      else if (v && typeof v === 'object') { try { n += JSON.stringify(v).length; } catch (e) {} }
+      else n += String(v).length;
+    }
+    return n;
+  } catch (e) { return null; }
+}
+// a anotação nunca segura o envio: no máximo ER_TETO_MS depois da resposta (IndexedDB lento ou pendurado não trava o dreno)
+const ER_TETO_MS = 500;
+function erComTeto(p) { return Promise.race([Promise.resolve(p).catch(() => {}), new Promise((r) => setTimeout(r, ER_TETO_MS))]); }
+async function erRegistrar(t0, pJan, info, extra) {
+  const jan = await pJan;
+  const j1 = await erJanelas();
+  await erAnotar(erLinha(t0, jan, Object.assign({}, info, extra, { vis1: j1 == null ? null : j1 > 0 })));
 }
 function erLinha(t0, janelas, extra) {
   const on = self.navigator ? self.navigator.onLine : undefined;
@@ -697,31 +731,29 @@ const _erPostarGasAntes = postarGas;
 // ⚠ SOBRESCREVE postarGas
 postarGas = async function (url, corpo, tetoMs) {
   const t0 = Date.now();
-  let jan = null, info = { acao: null, ref: null, bytes: null };
+  let pJan = Promise.resolve(null), info = { acao: null, ref: null, bytes: null };
   try {
-    jan = await erJanelas();
+    pJan = erJanelas().catch(() => null);   // a foto das janelas no começo, sem esperar por ela
     const c = corpo || {};
     info = { acao: c.action ? String(c.action).slice(0, 60) : null,
              ref: String(c.visit_id || c.visitId || c.form_uid || c.os_id || c.osId || '').slice(0, 80) || null,
-             bytes: null };
-    try { info.bytes = JSON.stringify(corpo).length; } catch (e) {}
+             bytes: erTamanho(c) };
   } catch (e) {}
   let res;
   try { res = await _erPostarGasAntes(url, corpo, tetoMs); }
   catch (e) {
-    const nome = (e && e.name) || '';
-    const j1 = await erJanelas();
-    await erAnotar(erLinha(t0, jan, Object.assign({}, info, { res: (nome === 'AbortError' || nome === 'TimeoutError') ? 'tempo' : 'rede',
-      erro: String((e && (e.message || e.name)) || e || '').slice(0, 200), vis1: j1 == null ? null : j1 > 0 })));
+    try {
+      const nome = (e && e.name) || '';
+      await erComTeto(erRegistrar(t0, pJan, info, { ms: Date.now() - t0, res: (nome === 'AbortError' || nome === 'TimeoutError') ? 'tempo' : 'rede',
+        erro: erMotivo((e && (e.message || e.name)) || e) }));
+    } catch (x) {}
     throw e;
   }
   try {
     const d = res && res.d;
     const cl = res && res.ok ? 'ok' : (d ? (res.http && res.http !== 200 ? 'http' : 'recusa') : (res && res.http && res.http !== 200 ? 'http' : 'outro'));
-    const j1 = await erJanelas();
-    await erAnotar(erLinha(t0, jan, Object.assign({}, info, { res: cl, http: res ? res.http : null,
-      erro: cl === 'ok' ? null : String((d && (d.error || d.message || d.status)) || ('resposta ' + (res ? res.http : '?'))).slice(0, 200),
-      vis1: j1 == null ? null : j1 > 0 })));
+    await erComTeto(erRegistrar(t0, pJan, info, { ms: Date.now() - t0, res: cl, http: res ? res.http : null,
+      erro: cl === 'ok' ? null : erMotivo((d && (d.error || d.message || d.status)) || ('resposta ' + (res ? res.http : '?'))) }));
   } catch (e) {}
   return res;
 };
