@@ -50490,10 +50490,23 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   }
 
   // ── os desfechos de uma foto ─────────────────────────────────────────────────────────────────────────────────────────
+  var feitos = {};   // (auditoria 2, B11) o que já está no servidor nesta abertura não volta a ser candidato, mesmo se a fila não regravar
+  function sumiuDaFila(e) { try { return !!e && !_pf113DqAinda(_pf113DqId(e)); } catch (x) { return false; } }
+  // (auditoria 1 A10 · auditoria 2 B3) o aparelho não guardou a foto (o IndexedDB recusou e a fila a tirou), ANTES ou DEPOIS do 1º envio:
+  // ela ainda está na memória — vai pelo envio direto de antes (o V113 fazia isso), sem perder a foto
+  function direto(e, motivo) {
+    var qid = e && e.qid;
+    if (!qid || !b64mem[qid] || !corpoMem[qid]) return false;
+    var cb = Object.assign({}, corpoMem[qid], { dataBase64: b64mem[qid] }), ui0 = uis[qid];
+    delete b64mem[qid]; delete corpoMem[qid]; delete uis[qid];
+    PF166.caidas++; log('↩ envio direto:', motivo); rastro('cm_envio_direto', 'recusa', motivo);
+    try { Promise.resolve(_antes('photo', 'salvarFotosDrivePGP', cb, ui0)).catch(function (x) { nota(x, 'direto'); }); } catch (x) { nota(x, 'direto'); }
+    return true;
+  }
   function pronto(e, quando) {
     var saiu = marcar(e, function () { return null; });
     try { _pf113DqLimparBlob(saiu || e); } catch (x) {}
-    delete b64mem[e.qid]; delete corpoMem[e.qid];
+    delete b64mem[e.qid]; delete corpoMem[e.qid]; feitos[e.qid] = 1;
     marcarNuvem(e.qid, e.body && e.body.fileName, quando);
     PF166.subidas++; log('☁', e.body && e.body.fileName);
     try { pgpUpdatePendingBadge(); } catch (x) {}
@@ -50519,6 +50532,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     } catch (e) { nota(e, 'rastro'); }
   }
   function fora(e, motivo) {   // o caminho antigo cuida desta foto daqui em diante (mesmo Client_UID)
+    if (sumiuDaFila(e) && direto(e, 'fora da fila: ' + motivo)) return 'direto';
     marcar(e, function (x) { x.cm_fora = String(motivo || '?').slice(0, 160); delete x.emVoo; delete x.cmProx; return x; });
     dqiMudar(e.qid, function (d) { d.cm_fora = String(motivo || '?').slice(0, 160); delete d.lease_por; delete d.lease_ate; return d; });
     delete b64mem[e.qid];
@@ -50527,6 +50541,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     return 'fora';
   }
   function adiar(e, motivo, ms, naoConta, manterLease) {
+    if (sumiuDaFila(e) && direto(e, 'fora da fila: ' + motivo)) return 'direto';
     var conta = !naoConta && !semSinal();   // sem sinal (ou esperando outro) não gasta tentativa: o caminho antigo também precisa de sinal
     var t = (e.cmTent || 0) + (conta ? 1 : 0);
     if (t >= MAX_TENT) return fora(e, 'tentou ' + t + '×: ' + motivo);
@@ -50564,15 +50579,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     try {
       var id = _pf113DqId(e0);
       var e = _pf113DqAinda(id);
-      if (!e && b64mem[qid] && corpoMem[qid] && Date.now() - (e0.ts || 0) < 60000) {
-        // (auditoria 1, A10) o aparelho não guardou a foto (o IndexedDB recusou e a fila a tirou): ela ainda está na memória — o envio
-        // direto de antes (o V113 fazia isso), sem perder a foto
-        var cb = Object.assign({}, corpoMem[qid], { dataBase64: b64mem[qid] }); var ui0 = uis[qid];
-        delete b64mem[qid]; delete corpoMem[qid]; delete uis[qid];
-        fora(e0, 'o aparelho não guardou a foto');
-        try { await _antes('photo', 'salvarFotosDrivePGP', cb, ui0); } catch (x) { nota(x, 'direto'); }
-        return 'direto';
-      }
+      if (!e && direto(e0, 'o aparelho não guardou a foto')) return 'direto';
       if (!ehNosso(e)) return 'saiu';
       marcar(e, function (x) { x.emVoo = Date.now(); return x; });
       await dqiMudar(qid, function (d) { if (d.lease_por === 'sw' && d.lease_ate > Date.now()) return d; d.lease_por = 'page'; d.lease_ate = Date.now() + 180000; return d; });
@@ -50595,7 +50602,8 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
         dqiMudar(qid, function (d) { d.body = Object.assign({}, d.body || {}, { os_id: os }); return d; });
       }
       var tok = await cracha();
-      if (!tok) return semSinal() ? adiar(e, 'sem sinal') : fora(e, 'sem o crachá do login com PIN');
+      // (auditoria 2, B8) o arquivo já subiu e só a confirmação ficou: sem crachá agora, ESPERA (o caminho antigo duplicaria no Drive)
+      if (!tok) return (semSinal() || e.cmSubiu) ? adiar(e, 'sem sinal ou sem crachá (o arquivo já está no bucket)') : fora(e, 'sem o crachá do login com PIN');
       if (b.cm_sub && String(claims(tok).sub || '') !== String(b.cm_sub)) return fora(e, 'a foto é de outra pessoa (trocou o login)');
       var b64 = b64mem[qid] || (e.blobKey ? await pgpIdbGet(e.blobKey) : null);
       if (!b64) {
@@ -50620,6 +50628,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
         if (up.rls && !e.cmRe) { marcar(e, function (x) { x.cmRe = 1; return x; }); return adiar(e, up.erro, 1500); }
         return fora(e, up.erro);
       }
+      marcar(e, function (x) { x.cmSubiu = 1; return x; });
       var cf = await rpc('pc_coleta_midia_confirmar', { p: { uid: b.cm_uid, quem: 'pagina', vis: visivel() } }, tok);
       if (cf.rede) return adiar(e, cf.erro);
       if (!cf.ok) return fora(e, 'confirmar: ' + cf.erro);
@@ -50639,7 +50648,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   // ── a bomba: com a tela na frente, até 2 por vez; a trava 'proper-cm' é a mesma do service worker ─────────────────────
   function candidatos() {
     var agora = Date.now(), out = [];
-    try { pgpGetDriveQueue().forEach(function (e) { if (ehNosso(e) && !emMao[e.qid] && !(e.cmProx && e.cmProx > agora)) out.push(e); }); } catch (x) { nota(x, 'candidatos'); }
+    try { pgpGetDriveQueue().forEach(function (e) { if (ehNosso(e) && !emMao[e.qid] && !feitos[e.qid] && !(e.cmProx && e.cmProx > agora)) out.push(e); }); } catch (x) { nota(x, 'candidatos'); }
     out.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
     return out;
   }
@@ -50705,6 +50714,11 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     marcar(item, function (x) { x.emVoo = Date.now(); return x; });
     b64mem[item.qid] = body.dataBase64;
     corpoMem[item.qid] = Object.assign({}, item.body);
+    // (auditoria 2, B10) a foto não fica na memória à toa: 60 s depois, se o corpo já está no IndexedDB, a cópia da memória sai
+    (function (q, bk) { setTimeout(function () {
+      if (!b64mem[q] || !bk) return;
+      pgpIdbGet(bk).then(function (v) { if (v) delete b64mem[q]; }).catch(function () {});
+    }, 60000); })(item.qid, item.blobKey);
     if (ui && ui.fotoObj) { uis[item.qid] = ui; ui.fotoObj.driveStatus = 'pending'; pintar(ui); }
     try { if (typeof _pf113PedirSync === 'function') _pf113PedirSync(); } catch (e) {}
     bombear();
@@ -50730,12 +50744,12 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     });
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
       var d = ev && ev.data; if (!d || d.tipo !== 'proper-outbox-enviado') return;
-      setTimeout(function () {   // o reconciliar da V121 tira da fila o que o SW mandou: a miniatura acompanha
-        Object.keys(uis).forEach(function (qid) {
-          var ainda = false; try { pgpGetDriveQueue().forEach(function (e) { if (e && e.qid === qid) ainda = true; }); } catch (x) { ainda = true; }
-          if (!ainda) marcarNuvem(qid, null, null);
-        });
-      }, 2500);
+      // (auditoria 2, B5) o ☁ só nas fotos que o SW diz que subiu (a lista vem na mensagem), nunca em "sumiu da fila"
+      (Array.isArray(d.cm) ? d.cm : []).forEach(function (qid) {
+        if (!uis[qid]) return;
+        feitos[qid] = 1; delete b64mem[qid]; delete corpoMem[qid];
+        marcarNuvem(qid, null, null);
+      });
     });
     setInterval(function () { if (PF166.fila().some(ehNosso)) bombear(); }, 30000);
     setTimeout(function () { cracha().then(function () { bombear(); }); }, 4000);

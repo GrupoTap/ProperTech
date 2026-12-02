@@ -619,10 +619,10 @@ async function cmCfgLer() {
   if (!((c.exp || 0) - Date.now() / 1000 > 120)) return null;    // crachá vencido: o SW não renova (é com a página) — caminho antigo
   return c;
 }
-async function cmRpc(c, fn, args) {
+async function cmRpc(c, fn, args, tetoMs) {
   let r, d = null;
   try {
-    const ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined;
+    const ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(tetoMs || 20000) : undefined;
     r = await fetch(c.url + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
       headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
     const t = await r.text(); try { d = JSON.parse(t); } catch (e) {}
@@ -645,17 +645,19 @@ function cmMeta(b) {
   return m;
 }
 // UMA foto → { ok } · { rede } (para e tenta depois) · { fora: motivo } (o caminho antigo cuida)
-async function cmEnviarUm(c, b, b64, vis) {
+async function cmEnviarUm(c, b, b64, vis, ate) {
   const mime = String(b.mime || 'image/jpeg');
+  // (auditoria 2, B4) cada chamada só espera o que sobra da parte do caminho novo (o dreno antigo tem a vez dele)
+  const teto = (ms) => Math.max(5000, Math.min(ms, (ate || Infinity) - Date.now()));
   const pad = b64.slice(-2) === '==' ? 2 : (b64.slice(-1) === '=' ? 1 : 0);
-  const rv = await cmRpc(c, 'pc_coleta_midia_reservar', { p: { uid: b.cm_uid, mime, bytes: Math.floor(b64.length * 3 / 4) - pad, meta: cmMeta(b) } });
+  const rv = await cmRpc(c, 'pc_coleta_midia_reservar', { p: { uid: b.cm_uid, mime, bytes: Math.floor(b64.length * 3 / 4) - pad, meta: cmMeta(b) } }, teto(20000));
   if (rv.rede) return rv;
   if (!rv.ok) return { fora: 'reserva: ' + rv.erro };
   if (rv.d.ok !== true) return { fora: 'reserva: ' + (rv.d.motivo || '?') };
   if (!rv.d.ja) {
     let r, d = null;
     try {
-      const ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(120000) : undefined;
+      const ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(teto(120000)) : undefined;
       r = await fetch(c.url + '/storage/v1/object/coleta-midia/' + String(rv.d.path), { method: 'POST', signal: ctl,
         headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': mime, 'x-upsert': 'false' }, body: cmBlob(b64, mime) });
       const t = await r.text(); try { d = JSON.parse(t); } catch (e) {}
@@ -666,7 +668,7 @@ async function cmEnviarUm(c, b, b64, vis) {
       return { fora: 'o bucket recusou (HTTP ' + r.status + ')' };
     }
   }
-  const cf = await cmRpc(c, 'pc_coleta_midia_confirmar', { p: { uid: b.cm_uid, quem: 'sw', vis } });
+  const cf = await cmRpc(c, 'pc_coleta_midia_confirmar', { p: { uid: b.cm_uid, quem: 'sw', vis } }, teto(20000));
   if (cf.rede) return cf;
   if (!cf.ok) return { fora: 'confirmar: ' + cf.erro };
   if (cf.d.ok === true) return { ok: true };
@@ -699,13 +701,13 @@ async function drenarCm(c, t0, placar) {
       const b64 = rec.blobKey ? await rq(db.transaction('photos', 'readonly').objectStore('photos').get(rec.blobKey)) : null;
       let res;
       if (!b64) res = { solta: true };
-      else { try { res = await cmEnviarUm(c, b, b64, jan == null ? null : jan > 0); } catch (e) { res = { rede: true, erro: String((e && e.message) || e) }; } }
+      else { try { res = await cmEnviarUm(c, b, b64, jan == null ? null : jan > 0, t0 + ORCAMENTO_MS * 0.6); } catch (e) { res = { rede: true, erro: String((e && e.message) || e) }; } }
       st = db.transaction('photos', 'readwrite').objectStore('photos');
       if (res.ok) {
         await rq(st.put({ ts: Date.now(), cm: true }, 'dqd::' + rec.qid));
         await rq(st.delete(k));
         if (rec.blobKey) await rq(st.delete(rec.blobKey));
-        placar.n++;
+        placar.n++; (placar.cm = placar.cm || []).push(rec.qid);   // (auditoria 2, B5) a página põe o ☁ só nestas
         continue;
       }
       const atual = await rq(st.get(k));
@@ -749,7 +751,7 @@ async function drenarTudo() {
       const cs = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
       const semEsp = _v117SemEspelho;
       if (cs.some((c) => /\/ProperTech\//.test(c.url || ''))) _v117SemEspelho = false;   // só o PCF age no aviso
-      cs.forEach((c) => { try { c.postMessage({ tipo: 'proper-outbox-enviado', n: placar.n, semEspelho: semEsp }); } catch (e) {} });
+      cs.forEach((c) => { try { c.postMessage({ tipo: 'proper-outbox-enviado', n: placar.n, semEspelho: semEsp, cm: placar.cm || [] }); } catch (e) {} });
     } catch (e) {}
   }
   return placar;
