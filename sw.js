@@ -682,10 +682,14 @@ async function drenarCm(c, t0, placar) {
     let jan = null;
     try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
     for (const k of chaves) {
-      if (Date.now() - t0 > ORCAMENTO_MS) { placar.sobrou = true; break; }
+      // (auditoria 1, A8) o caminho novo usa no máximo 60% do orçamento: o dreno antigo (PDF, assinatura) sempre tem a vez dele
+      if (Date.now() - t0 > ORCAMENTO_MS * 0.6) { placar.sobrou = true; break; }
       let st = db.transaction('photos', 'readwrite').objectStore('photos');
       const rec = await rq(st.get(k));
       if (!rec || !rec.body || !rec.body.cm_uid || rec.cm_fora) continue;
+      if (rec.body.cm_sub && String(rec.body.cm_sub) !== String(c.sub || '')) {   // (auditoria 1, A4) foto de outra pessoa: caminho antigo
+        rec.cm_fora = 'a foto é de outra pessoa (trocou o login)'; await rq(st.put(rec, k)); continue;
+      }
       if (rec.lease_ate && rec.lease_ate > Date.now()) { placar.adiado = true; continue; }   // a página está enviando esta
       const b = rec.body;
       const tipo = String(b.tipo_visita || b.tipoVisita || rec.tipoVisita || '').toLowerCase();
@@ -733,8 +737,10 @@ async function drenarTudo() {
   const cs = await cmCfgLer();
   _cmPodeSw = !!cs;
   if (cs) {
-    const c = await comLock('proper-cm', () => drenarCm(cs, t0, placar));
-    if (c && c.pulou) placar.adiado = true;
+    try {   // (auditoria 1, A8) erro no caminho novo nunca impede o dreno antigo
+      const c = await comLock('proper-cm', () => drenarCm(cs, t0, placar));
+      if (c && c.pulou) placar.adiado = true;
+    } catch (e) { placar.falhaRede = true; }
   }
   const b = await comLock('proper-dq', () => drenarPcf(cfg, t0, placar));
   if (b && b.pulou) placar.adiado = true;

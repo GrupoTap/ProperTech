@@ -50375,15 +50375,24 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   function ehNosso(e) { return !!(e && e.qid && e.body && e.body.cm_uid && !e.cm_fora); }
 
   // ── a configuração que o service worker lê (ele não vê o localStorage): endereço, chave anon, crachá e a chave de volta ──
-  function gravarCfgSw(tok) {
+  // (auditoria 1, A4) o crachá guardado leva o DONO (sub); sem sessão (saiu do Hub) ou com outra pessoa logada ele é APAGADO, e o
+  // service worker só sobe a foto de quem a tirou (body.cm_sub = sub do crachá).
+  function subSessao() {
+    try {
+      var s = JSON.parse(localStorage.getItem('proper_session') || sessionStorage.getItem('proper_session') || 'null');
+      var u = s && (s.id_tecnico || (s.tecnico && s.tecnico.id));
+      return u ? String(u) : '';
+    } catch (e) { return ''; }
+  }
+  function claims(tok) { try { return JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) || {}; } catch (e) { return {}; } }
+  function gravarCfgSw(tok, apagar) {
     try {
       var c = { url: SUPA, anon: ANON, ligado: ligado(), ts: Date.now() };
-      if (tok) {
-        var exp = 0; try { exp = (JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) || {}).exp || 0; } catch (e) {}
-        c.tok = tok; c.exp = exp;
-      }
+      if (tok) { var cl = claims(tok); c.tok = tok; c.exp = cl.exp || 0; c.sub = String(cl.sub || ''); }
       return pgpIdbGet('cfg::supa').then(function (v) {
-        if (!tok && v && v.tok) { c.tok = v.tok; c.exp = v.exp; }   // só a chave mudou: o crachá que estava fica
+        var dono = subSessao();
+        // só a chave mudou: o crachá que estava fica — se ainda for de quem está logado
+        if (!tok && !apagar && v && v.tok && v.sub && v.sub === dono) { c.tok = v.tok; c.exp = v.exp; c.sub = v.sub; }
         return pgpIdbSet('cfg::supa', c);
       }).catch(function (e) { nota(e, 'cfg sw'); });
     } catch (e) { nota(e, 'cfg sw'); }
@@ -50391,7 +50400,8 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   async function cracha() {
     var t = null;
     try { t = await _pcfSupaToken(); } catch (e) { t = null; }
-    if (t) gravarCfgSw(t);
+    if (t && String(claims(t).sub || '') === subSessao()) gravarCfgSw(t);
+    else { gravarCfgSw(null, true); t = null; }   // sem crachá desta pessoa: nada de crachá guardado para o SW
     return t;
   }
 
@@ -50460,6 +50470,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   // ── a miniatura ────────────────────────────────────────────────────────────────────────────────────────────────────────
   var uis = {};      // qid → { fotoObj, midx, photoKey } (a foto tirada nesta abertura)
   var b64mem = {};   // qid → base64 até o 1º envio (o IndexedDB ainda pode estar gravando)
+  var corpoMem = {}; // qid → o corpo leve (para o envio direto, se o aparelho não guardar a foto)
   function pintar(ui) { try { if (ui && ui.fotoObj && typeof renderPhotoThumbs === 'function') renderPhotoThumbs(ui.midx, ui.photoKey); } catch (e) {} }
   function fotoPorNome(nome) {   // a foto reaberta (sem ui): achada pelo nome congelado na captura
     var achou = null;
@@ -50482,27 +50493,46 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   function pronto(e, quando) {
     var saiu = marcar(e, function () { return null; });
     try { _pf113DqLimparBlob(saiu || e); } catch (x) {}
-    delete b64mem[e.qid];
+    delete b64mem[e.qid]; delete corpoMem[e.qid];
     marcarNuvem(e.qid, e.body && e.body.fileName, quando);
     PF166.subidas++; log('☁', e.body && e.body.fileName);
     try { pgpUpdatePendingBadge(); } catch (x) {}
     return 'ok';
   }
+  // (auditoria 1, A12) a queda para o caminho antigo deixa RASTRO no banco: uma linha na base do ENVREG (sobe com as outras)
+  function rastro(acao, res, motivo) {
+    try {
+      var r = indexedDB.open('pc_envio_reg', 1);
+      r.onupgradeneeded = function (ev) { var db = ev.target.result;
+        if (!db.objectStoreNames.contains('linhas')) db.createObjectStore('linhas', { keyPath: 'uid' }).createIndex('ts', 'ts');
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta'); };
+      r.onsuccess = function (ev) {
+        var db = ev.target.result;
+        try {
+          var t = db.transaction('linhas', 'readwrite');
+          t.objectStore('linhas').put({ uid: 'k' + novoUid().slice(2, 30), quem: 'pagina', app: 'PCF', versao: PF166.versao, acao: acao, ref: null, bytes: null,
+                                        ts: Date.now(), ms: 0, res: res, http: null, erro: String(motivo || '').replace(/\d{5,}/g, '#').slice(0, 200),
+                                        vis0: visivel(), vis1: visivel(), oculto_em: null, online: navigator.onLine !== false, rede: null });
+          t.oncomplete = t.onerror = t.onabort = function () { try { db.close(); } catch (x) {} };
+        } catch (x) { try { db.close(); } catch (x2) {} }
+      };
+    } catch (e) { nota(e, 'rastro'); }
+  }
   function fora(e, motivo) {   // o caminho antigo cuida desta foto daqui em diante (mesmo Client_UID)
     marcar(e, function (x) { x.cm_fora = String(motivo || '?').slice(0, 160); delete x.emVoo; delete x.cmProx; return x; });
     dqiMudar(e.qid, function (d) { d.cm_fora = String(motivo || '?').slice(0, 160); delete d.lease_por; delete d.lease_ate; return d; });
     delete b64mem[e.qid];
-    PF166.caidas++; log('↩ caminho antigo:', motivo);
+    PF166.caidas++; log('↩ caminho antigo:', motivo); rastro('cm_caminho_antigo', 'recusa', motivo);
     try { setTimeout(function () { try { _flushAntes(); } catch (x) {} }, 500); } catch (x) {}
     return 'fora';
   }
-  function adiar(e, motivo, ms, naoConta) {
+  function adiar(e, motivo, ms, naoConta, manterLease) {
     var conta = !naoConta && !semSinal();   // sem sinal (ou esperando outro) não gasta tentativa: o caminho antigo também precisa de sinal
     var t = (e.cmTent || 0) + (conta ? 1 : 0);
     if (t >= MAX_TENT) return fora(e, 'tentou ' + t + '×: ' + motivo);
     var prox = Date.now() + (ms || Math.min(Math.pow(2, Math.max(t, 1)) * 5000, 300000));
     marcar(e, function (x) { x.cmTent = t; x.cmProx = prox; x.emVoo = prox; x.cmErro = String(motivo || '').slice(0, 160); return x; });
-    dqiMudar(e.qid, function (d) { delete d.lease_por; delete d.lease_ate; d.cm_tent = t; return d; });   // o service worker pode tentar
+    if (!manterLease) dqiMudar(e.qid, function (d) { delete d.lease_por; delete d.lease_ate; d.cm_tent = t; return d; });   // o service worker pode tentar
     PF166.adiadas++; log('⏳', motivo);
     return 'adiado';
   }
@@ -50534,11 +50564,20 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     try {
       var id = _pf113DqId(e0);
       var e = _pf113DqAinda(id);
+      if (!e && b64mem[qid] && corpoMem[qid] && Date.now() - (e0.ts || 0) < 60000) {
+        // (auditoria 1, A10) o aparelho não guardou a foto (o IndexedDB recusou e a fila a tirou): ela ainda está na memória — o envio
+        // direto de antes (o V113 fazia isso), sem perder a foto
+        var cb = Object.assign({}, corpoMem[qid], { dataBase64: b64mem[qid] }); var ui0 = uis[qid];
+        delete b64mem[qid]; delete corpoMem[qid]; delete uis[qid];
+        fora(e0, 'o aparelho não guardou a foto');
+        try { await _antes('photo', 'salvarFotosDrivePGP', cb, ui0); } catch (x) { nota(x, 'direto'); }
+        return 'direto';
+      }
       if (!ehNosso(e)) return 'saiu';
       marcar(e, function (x) { x.emVoo = Date.now(); return x; });
       await dqiMudar(qid, function (d) { if (d.lease_por === 'sw' && d.lease_ate > Date.now()) return d; d.lease_por = 'page'; d.lease_ate = Date.now() + 180000; return d; });
       var dq = await pgpIdbGet('dqi::' + qid);
-      if (dq && dq.lease_por === 'sw' && dq.lease_ate > Date.now()) return adiar(e, 'o service worker está enviando', 60000, true);
+      if (dq && dq.lease_por === 'sw' && dq.lease_ate > Date.now()) return adiar(e, 'o service worker está enviando', 60000, true, true);   // (auditoria 1, A9) o arrendamento é DELE
       if (dq && dq.cm_fora) return fora(e, 'service worker: ' + dq.cm_fora);   // o SW viu a recusa: o caminho antigo
       hb = setInterval(function () {   // o envio lento (sinal fraco) continua "em voo" para os outros
         marcar(e, function (x) { x.emVoo = Date.now(); return x; });
@@ -50557,6 +50596,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
       }
       var tok = await cracha();
       if (!tok) return semSinal() ? adiar(e, 'sem sinal') : fora(e, 'sem o crachá do login com PIN');
+      if (b.cm_sub && String(claims(tok).sub || '') !== String(b.cm_sub)) return fora(e, 'a foto é de outra pessoa (trocou o login)');
       var b64 = b64mem[qid] || (e.blobKey ? await pgpIdbGet(e.blobKey) : null);
       if (!b64) {
         if (Date.now() - (e.ts || 0) < 60000) return adiar(e, 'a foto ainda está sendo gravada no aparelho', 4000, true);
@@ -50658,11 +50698,13 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     try {
       if (!body.cm_uid) body.cm_uid = novoUid();
       if (!body.client_uid) body.client_uid = 'cmf:' + body.cm_uid;   // o mesmo no caminho antigo: a foto nunca vira duas no Drive
+      if (!body.cm_sub) body.cm_sub = subSessao();                    // de quem é a foto (o SW só sobe com o crachá desta pessoa)
       item = pgpEnqueueDriveUpload({ kind: kind, action: action, body: body, ts: Date.now(), emVoo: true });   // persist-first
     } catch (e) { nota(e, 'fila'); item = null; }
     if (!item || !item.qid) return _antes.apply(this, arguments);       // nem a fila aceitou: o envio direto de antes
     marcar(item, function (x) { x.emVoo = Date.now(); return x; });
     b64mem[item.qid] = body.dataBase64;
+    corpoMem[item.qid] = Object.assign({}, item.body);
     if (ui && ui.fotoObj) { uis[item.qid] = ui; ui.fotoObj.driveStatus = 'pending'; pintar(ui); }
     try { if (typeof _pf113PedirSync === 'function') _pf113PedirSync(); } catch (e) {}
     bombear();
@@ -50697,7 +50739,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     });
     setInterval(function () { if (PF166.fila().some(ehNosso)) bombear(); }, 30000);
     setTimeout(function () { cracha().then(function () { bombear(); }); }, 4000);
-    gravarCfgSw(null);
+    gravarCfgSw(null, !subSessao());   // sem sessão (saiu do Hub): o crachá guardado para o SW é apagado
   } catch (e) { nota(e, 'inicio'); }
 })();
 </script>
