@@ -1929,8 +1929,17 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   e sobe em lote para o banco com o cracha (rpc pc_envio_registrar). Nada muda no envio. Chave de volta pc_envreg=off. Bloco
   ENVREG_V1 no comeco do head (o mesmo dos formularios); nenhuma linha do corpo mudou.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V165</title>
-<meta name="app-build" content="PCF_V165" data-date="2026-12-02">
+<!--
+  PCF_V166 · A FOTO SOBE DIRETO PARA A NUVEM NA CAPTURA · 02/12/2026 · feito SOBRE o PCF_V165 no ar · par sw propertech-v168 ·
+  SQL 168_COLETA_MIDIA (roda ANTES) · GAS v193 (merge ANTES deste). ProperCare-backlog#385 (P2 da #382). A foto do campo sobe do
+  celular para o bucket privado coleta-midia como arquivo (sem base64, sem Apps Script), ate 2 ao mesmo tempo, na hora da captura;
+  reserva e confirmacao no banco com o cracha do PIN; miniatura com o selo de nuvem quando o banco confirma; o GAS copia para o Drive
+  a cada 5 min. Persist-first na mesma fila de anexos; o service worker continua com o app fechado. Caminho antigo de reserva (mesmo
+  Client_UID). Chave de volta: pc_coleta_midia_chave(false) no banco ou pcf166_cm=off no aparelho. Bloco PF166 no fim do body;
+  nenhuma linha do corpo mudou.
+-->
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V166</title>
+<meta name="app-build" content="PCF_V166" data-date="2026-12-02">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -50309,6 +50318,390 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 })();
 </script>
 <!-- ████ FIM PCF_V164 (PF164) ████ -->
+
+<!-- ████ PCF_V166 (PF166) · ☁️ A FOTO SOBE DIRETO PARA A NUVEM NA CAPTURA · ProperCare-backlog#385 (P2 da #382) ████ -->
+<script>
+/* PCF_V166 (PF166) — 02/12/2026. Par: SQL 168_COLETA_MIDIA (roda ANTES) · GAS v193 (a cópia para o Drive; merge ANTES deste) ·
+   sw propertech-v168 (o mesmo envio com o app fechado).
+   O caso (#382): toda foto ia ao Apps Script em base64, UMA por vez, cada uma uma execução inteira do GAS; o técnico ficava com a
+   tela ligada dentro da OS esperando. Agora a foto do campo (foto_pcf, foto_tarefa) sobe do celular DIRETO para o bucket privado
+   "coleta-midia" do Supabase, como ARQUIVO (sem base64), até 2 ao mesmo tempo, no momento em que é tirada:
+     reserva (pc_coleta_midia_reservar, com o crachá do PIN) → arquivo no bucket (só no caminho reservado) → confirma
+     (pc_coleta_midia_confirmar) → a miniatura ganha o ☁ (driveStatus 'ok': a foto está no servidor). O GAS copia para a pasta da
+     OS no Drive a cada 5 min, com o MESMO salvarFotosDrivePGP e Client_UID = 'cmf:<uid da foto>'.
+   Persist-first: a foto entra na MESMA fila de anexos de hoje (pgp_pending_drive + corpo no IndexedDB) ANTES do 1º envio — conta no
+     selo, no ⏳, no exportar/importar e no "Conferir" como qualquer anexo. Sem sinal, fica e sobe depois (a página com a tela na
+     frente; o service worker com o app fechado — Android).
+   Caminho antigo de reserva (até a P6, #389): a foto vai pelo salvarFotosDrivePGP de sempre quando o caminho novo não serve — chave
+     desligada no banco (pc_coleta_midia_chave(false)) ou no aparelho (localStorage.pcf166_cm = 'off'), sem crachá do PIN, SQL ainda
+     não rodou, o bucket/servidor recusou, ou 10 tentativas sem sucesso com sinal. O Client_UID é o mesmo: nunca vira duas no Drive.
+   Enquanto o caminho novo cuida da foto, o envio antigo (flushPendingDriveUploads da V113 e drenarPcf do service worker) não a pega:
+     a foto fica "em voo" (emVoo) no índice; o service worker só a manda pelo caminho antigo quando ele mesmo não tem crachá válido. */
+(function () {
+  'use strict';
+  try { if (window.PF166) return; } catch (e) { return; }
+  var PF166 = window.PF166 = { versao: 'PCF_V166', erros: [], log: [], subidas: 0, caidas: 0, adiadas: 0 };
+  function msg(e) { try { return String((e && (e.message || e.name)) || e || '').slice(0, 200); } catch (x) { return '?'; } }
+  function nota(e, onde) { try { PF166.erros.push(onde + ': ' + msg(e)); if (PF166.erros.length > 40) PF166.erros.shift(); } catch (x) {} }
+  function log() { try { var a = [].slice.call(arguments).join(' '); PF166.log.push(new Date().toISOString().slice(11, 19) + ' ' + a); if (PF166.log.length > 80) PF166.log.shift(); } catch (x) {} }
+
+  var BUCKET = 'coleta-midia', CHAVE_LS = 'pcf166_cm', CONC = 2, MAX_TENT = 10, DESLIGA_MS = 30 * 60000;
+  var TIPOS = { foto_pcf: 1, foto_tarefa: 1 };
+  var EXIGE = ['pgpEnqueueDriveUpload', 'pgpGetDriveQueue', '_pf113DqMudar', '_pf113DqId', '_pf113DqAinda', '_pf113DqLimparBlob',
+               'pgpIdbGet', 'pgpIdbSet', 'pgpIdbDel', '_pcfSupaToken'];
+  for (var i = 0; i < EXIGE.length; i++) if (typeof window[EXIGE[i]] !== 'function') { PF166.sem = EXIGE[i]; return; }
+  if (typeof window.pgpSendOrQueueDrive !== 'function' || typeof window.flushPendingDriveUploads !== 'function') { PF166.sem = 'envio de anexos'; return; }
+  var SUPA = (typeof PCF_SUPA_URL === 'string' && PCF_SUPA_URL) ? PCF_SUPA_URL : '';
+  var ANON = (typeof PCF_SUPA_ANON === 'string' && PCF_SUPA_ANON) ? PCF_SUPA_ANON : '';
+  if (!SUPA || !ANON) { PF166.sem = 'endereço do banco'; return; }
+
+  var desligadoAte = 0;
+  function chaveLocal() { try { return localStorage.getItem(CHAVE_LS) !== 'off'; } catch (e) { return true; } }
+  function ligado() { return chaveLocal() && Date.now() >= desligadoAte; }
+  function desligarPorUmTempo(motivo) { desligadoAte = Date.now() + DESLIGA_MS; log('caminho novo pausado 30 min:', motivo); gravarCfgSw(null); }
+  PF166.ligado = ligado;
+  function visivel() { try { return document.visibilityState !== 'hidden'; } catch (e) { return true; } }
+  function semSinal() {
+    try { if (navigator.onLine === false) return true; } catch (e) {}
+    try { if (typeof pgpRedeBloqueada === 'function' && pgpRedeBloqueada()) return true; } catch (e) {}
+    return false;
+  }
+  function novoUid() {
+    var s = '';
+    try { var a = new Uint8Array(12); crypto.getRandomValues(a); for (var i = 0; i < a.length; i++) s += (a[i] % 36).toString(36); }
+    catch (e) { s = (Math.random().toString(36) + Math.random().toString(36)).replace(/[^a-z0-9]/g, '').slice(0, 12); }
+    return 'cm' + Date.now().toString(36) + s;
+  }
+  function ehNosso(e) { return !!(e && e.qid && e.body && e.body.cm_uid && !e.cm_fora); }
+
+  // ── a configuração que o service worker lê (ele não vê o localStorage): endereço, chave anon, crachá e a chave de volta ──
+  function gravarCfgSw(tok) {
+    try {
+      var c = { url: SUPA, anon: ANON, ligado: ligado(), ts: Date.now() };
+      if (tok) {
+        var exp = 0; try { exp = (JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) || {}).exp || 0; } catch (e) {}
+        c.tok = tok; c.exp = exp;
+      }
+      return pgpIdbGet('cfg::supa').then(function (v) {
+        if (!tok && v && v.tok) { c.tok = v.tok; c.exp = v.exp; }   // só a chave mudou: o crachá que estava fica
+        return pgpIdbSet('cfg::supa', c);
+      }).catch(function (e) { nota(e, 'cfg sw'); });
+    } catch (e) { nota(e, 'cfg sw'); }
+  }
+  async function cracha() {
+    var t = null;
+    try { t = await _pcfSupaToken(); } catch (e) { t = null; }
+    if (t) gravarCfgSw(t);
+    return t;
+  }
+
+  // ── a fila (a MESMA dos anexos): leitura-modificação-escrita do índice atual ─────────────────────────────────────────
+  function marcar(e, fn) { try { return _pf113DqMudar(_pf113DqId(e), fn); } catch (x) { nota(x, 'marcar'); return null; } }
+  function dqiMudar(qid, fn) {
+    return pgpIdbGet('dqi::' + qid).then(function (d) { if (!d) return; var n = fn(d) || d; return pgpIdbSet('dqi::' + qid, n); })
+      .catch(function (x) { nota(x, 'dqi'); });
+  }
+  // o envio antigo (V113) deixa em paz o que está "em voo" há menos de 3 min: a foto do caminho novo fica sempre em voo
+  function emVooTodos(ate) {
+    try {
+      pgpGetDriveQueue().forEach(function (e) {
+        if (ehNosso(e) && !(e.emVoo && e.emVoo >= (ate || Date.now()))) marcar(e, function (x) { x.emVoo = Math.max(ate || Date.now(), x.cmProx || 0); return x; });
+      });
+    } catch (x) { nota(x, 'emVoo'); }
+  }
+
+  // ── o banco e o bucket ─────────────────────────────────────────────────────────────────────────────────────────────────
+  async function rpc(fn, args, tok) {
+    var r, txt = '', d = null;
+    try {
+      var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined;
+      r = await fetch(SUPA + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
+        headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+      txt = await r.text();
+    } catch (e) { return { rede: true, erro: 'sem resposta do servidor (' + msg(e) + ')' }; }
+    try { d = JSON.parse(txt); } catch (e) { d = null; }
+    if (r.status === 404 && d && (d.code === 'PGRST202' || /Could not find the function/i.test(d.message || ''))) return { semSql: true, erro: 'o SQL 168 ainda não rodou', http: 404 };
+    if (r.status === 401 || r.status === 403) return { cracha: true, erro: (d && d.message) || ('HTTP ' + r.status), http: r.status };
+    if (r.status >= 500 || r.status === 0) return { rede: true, erro: 'o servidor falhou (' + r.status + ')', http: r.status };
+    if (!r.ok) return { recusa: true, erro: (d && (d.message || d.hint)) || ('HTTP ' + r.status), http: r.status };
+    return { ok: true, d: d };
+  }
+  function blobDe(b64, mime) {
+    var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: mime });
+  }
+  async function subir(path, b64, mime, tok) {
+    var r, txt = '', d = null;
+    try {
+      var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(120000) : undefined;
+      r = await fetch(SUPA + '/storage/v1/object/' + BUCKET + '/' + path, { method: 'POST', signal: ctl,
+        headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': mime, 'x-upsert': 'false' }, body: blobDe(b64, mime) });
+      txt = await r.text();
+    } catch (e) { return { rede: true, erro: 'o arquivo não subiu (' + msg(e) + ')' }; }
+    try { d = JSON.parse(txt); } catch (e) { d = null; }
+    if (r.ok) return { ok: true };
+    // o Storage responde "já existe" (409, às vezes 400 com statusCode "409"): o arquivo desta reserva JÁ está lá — confirma
+    if (r.status === 409 || (d && (String(d.statusCode) === '409' || /duplicate|already exists/i.test(String(d.error || d.message || ''))))) return { ok: true, duplicado: true };
+    if (r.status >= 500 || r.status === 0) return { rede: true, erro: 'o bucket falhou (' + r.status + ')', http: r.status };
+    return { recusa: true, http: r.status, rls: r.status === 403 || r.status === 401 || /row-level|security/i.test(txt), erro: 'o bucket recusou (HTTP ' + r.status + ') ' + String((d && (d.message || d.error)) || txt).slice(0, 120) };
+  }
+  // o corpo que acompanha a foto (o mesmo do salvarFotosDrivePGP, sem a foto): o GAS usa para a pasta e o índice
+  function metaDe(b) {
+    var m = {};
+    ['clientName', 'os_id', 'id_os', 'osNumero', 'maquina_id', 'maquina_label', 'mime', 'fileName', 'attachmentType', 'caption',
+     'entityType', 'entityId', 'createdBy', 'client_uid', 'tipo_visita'].forEach(function (k) {
+      if (b[k] !== undefined && b[k] !== null && b[k] !== '') m[k] = String(b[k]).slice(0, 300);
+    });
+    return m;
+  }
+  function bytesDe(b64) { var n = b64.length, p = (b64.slice(-2) === '==') ? 2 : (b64.slice(-1) === '=' ? 1 : 0); return Math.floor(n * 3 / 4) - p; }
+
+  // ── a miniatura ────────────────────────────────────────────────────────────────────────────────────────────────────────
+  var uis = {};      // qid → { fotoObj, midx, photoKey } (a foto tirada nesta abertura)
+  var b64mem = {};   // qid → base64 até o 1º envio (o IndexedDB ainda pode estar gravando)
+  function pintar(ui) { try { if (ui && ui.fotoObj && typeof renderPhotoThumbs === 'function') renderPhotoThumbs(ui.midx, ui.photoKey); } catch (e) {} }
+  function fotoPorNome(nome) {   // a foto reaberta (sem ui): achada pelo nome congelado na captura
+    var achou = null;
+    try {
+      if (!nome || typeof photoStore === 'undefined') return null;
+      Object.keys(photoStore).forEach(function (mi) {
+        var byK = photoStore[mi] || {};
+        Object.keys(byK).forEach(function (pk) { (byK[pk] || []).forEach(function (f) { if (!achou && f && f.fileName === nome) achou = { fotoObj: f, midx: mi, photoKey: pk }; }); });
+      });
+    } catch (e) {}
+    return achou;
+  }
+  function marcarNuvem(qid, nome, quando) {
+    var ui = uis[qid] || fotoPorNome(nome);
+    if (ui && ui.fotoObj) { ui.fotoObj.driveStatus = 'ok'; ui.fotoObj.nuvem = quando || new Date().toISOString(); pintar(ui); }
+    delete uis[qid];
+  }
+
+  // ── os desfechos de uma foto ─────────────────────────────────────────────────────────────────────────────────────────
+  function pronto(e, quando) {
+    var saiu = marcar(e, function () { return null; });
+    try { _pf113DqLimparBlob(saiu || e); } catch (x) {}
+    delete b64mem[e.qid];
+    marcarNuvem(e.qid, e.body && e.body.fileName, quando);
+    PF166.subidas++; log('☁', e.body && e.body.fileName);
+    try { pgpUpdatePendingBadge(); } catch (x) {}
+    return 'ok';
+  }
+  function fora(e, motivo) {   // o caminho antigo cuida desta foto daqui em diante (mesmo Client_UID)
+    marcar(e, function (x) { x.cm_fora = String(motivo || '?').slice(0, 160); delete x.emVoo; delete x.cmProx; return x; });
+    dqiMudar(e.qid, function (d) { d.cm_fora = String(motivo || '?').slice(0, 160); delete d.lease_por; delete d.lease_ate; return d; });
+    delete b64mem[e.qid];
+    PF166.caidas++; log('↩ caminho antigo:', motivo);
+    try { setTimeout(function () { try { _flushAntes(); } catch (x) {} }, 500); } catch (x) {}
+    return 'fora';
+  }
+  function adiar(e, motivo, ms, naoConta) {
+    var conta = !naoConta && !semSinal();   // sem sinal (ou esperando outro) não gasta tentativa: o caminho antigo também precisa de sinal
+    var t = (e.cmTent || 0) + (conta ? 1 : 0);
+    if (t >= MAX_TENT) return fora(e, 'tentou ' + t + '×: ' + motivo);
+    var prox = Date.now() + (ms || Math.min(Math.pow(2, Math.max(t, 1)) * 5000, 300000));
+    marcar(e, function (x) { x.cmTent = t; x.cmProx = prox; x.emVoo = prox; x.cmErro = String(motivo || '').slice(0, 160); return x; });
+    dqiMudar(e.qid, function (d) { delete d.lease_por; delete d.lease_ate; d.cm_tent = t; return d; });   // o service worker pode tentar
+    PF166.adiadas++; log('⏳', motivo);
+    return 'adiado';
+  }
+
+  // OS de inspeção avulsa tirada sem sinal: a foto ganha a OS antes de reservar (o mesmo recarimbo do V78/A5, uma vez por dia/máquina)
+  var _osMemo = {};
+  async function osInspecao(b, e) {
+    var tipo = String(b.tipo_visita || b.tipoVisita || e.tipoVisita || '').toLowerCase();
+    if (b.os_id || b.id_os) return '';
+    if (tipo && tipo.indexOf('insp') < 0) return '';
+    var cli = b.clientName || b.cliente || '';
+    if (!cli || cli === 'SemCliente') return '';
+    var dia = new Date(e.ts || Date.now()).toISOString().slice(0, 10), k = cli + '|' + (b.maquina_id || '') + '|' + dia;
+    if (_osMemo[k]) return _osMemo[k];
+    try {
+      var r = await pgpPostJson('abrirOSInspecao', { cliente: cli, machine_id: b.maquina_id || '', data_ref: new Date(e.ts || Date.now()).toISOString(), usuario: b.createdBy || '' });
+      if (r && r.status === 'ok' && r.id_os) { _osMemo[k] = r.id_os; return r.id_os; }
+    } catch (x) { nota(x, 'OS de inspeção'); }
+    return '';
+  }
+
+  // ── UMA foto: reservar → subir → confirmar ───────────────────────────────────────────────────────────────────────────
+  var emMao = {};
+  async function enviarUm(e0) {
+    var qid = e0.qid;
+    if (emMao[qid]) return 'em mão';
+    emMao[qid] = 1;
+    var hb = null;
+    try {
+      var id = _pf113DqId(e0);
+      var e = _pf113DqAinda(id);
+      if (!ehNosso(e)) return 'saiu';
+      marcar(e, function (x) { x.emVoo = Date.now(); return x; });
+      await dqiMudar(qid, function (d) { if (d.lease_por === 'sw' && d.lease_ate > Date.now()) return d; d.lease_por = 'page'; d.lease_ate = Date.now() + 180000; return d; });
+      var dq = await pgpIdbGet('dqi::' + qid);
+      if (dq && dq.lease_por === 'sw' && dq.lease_ate > Date.now()) return adiar(e, 'o service worker está enviando', 60000, true);
+      if (dq && dq.cm_fora) return fora(e, 'service worker: ' + dq.cm_fora);   // o SW viu a recusa: o caminho antigo
+      hb = setInterval(function () {   // o envio lento (sinal fraco) continua "em voo" para os outros
+        marcar(e, function (x) { x.emVoo = Date.now(); return x; });
+        dqiMudar(qid, function (d) { d.lease_por = 'page'; d.lease_ate = Date.now() + 180000; return d; });
+      }, 60000);
+      if (await pgpIdbGet('dqd::' + qid)) {   // o service worker já mandou (com o app fechado)
+        await pgpIdbDel('dqd::' + qid);
+        return pronto(e, null);
+      }
+      var b = Object.assign({}, e.body);
+      var os = await osInspecao(b, e);
+      if (os) {
+        b.os_id = os;
+        marcar(e, function (x) { x.body = Object.assign({}, x.body, { os_id: os }); return x; });
+        dqiMudar(qid, function (d) { d.body = Object.assign({}, d.body || {}, { os_id: os }); return d; });
+      }
+      var tok = await cracha();
+      if (!tok) return semSinal() ? adiar(e, 'sem sinal') : fora(e, 'sem o crachá do login com PIN');
+      var b64 = b64mem[qid] || (e.blobKey ? await pgpIdbGet(e.blobKey) : null);
+      if (!b64) {
+        if (Date.now() - (e.ts || 0) < 60000) return adiar(e, 'a foto ainda está sendo gravada no aparelho', 4000, true);
+        return fora(e, 'a foto não está no armazenamento do aparelho');   // o caminho antigo diz "perdido" do jeito de sempre
+      }
+      var mime = String(b.mime || 'image/jpeg');
+      var rv = await rpc('pc_coleta_midia_reservar', { p: { uid: b.cm_uid, mime: mime, bytes: bytesDe(b64), meta: metaDe(b) } }, tok);
+      if (rv.rede) return adiar(e, rv.erro);
+      if (rv.semSql) { desligarPorUmTempo('o SQL 168 ainda não rodou'); return fora(e, rv.erro); }
+      if (!rv.ok) return fora(e, 'reserva: ' + rv.erro);
+      var d = rv.d || {};
+      if (d.ok !== true) {
+        if (d.motivo === 'desligado') desligarPorUmTempo('chave desligada no banco');
+        return fora(e, 'reserva: ' + (d.motivo || '?'));
+      }
+      if (d.ja) return pronto(e, null);   // a foto já está no servidor (resposta perdida, ou o service worker)
+      var up = await subir(String(d.path), b64, mime, tok);
+      if (up.rede) return adiar(e, up.erro);
+      if (!up.ok) {
+        // a reserva pode ter vencido no meio (sinal muito ruim): reserva de novo UMA vez e tenta; recusou de novo ⇒ caminho antigo
+        if (up.rls && !e.cmRe) { marcar(e, function (x) { x.cmRe = 1; return x; }); return adiar(e, up.erro, 1500); }
+        return fora(e, up.erro);
+      }
+      var cf = await rpc('pc_coleta_midia_confirmar', { p: { uid: b.cm_uid, quem: 'pagina', vis: visivel() } }, tok);
+      if (cf.rede) return adiar(e, cf.erro);
+      if (!cf.ok) return fora(e, 'confirmar: ' + cf.erro);
+      var c = cf.d || {};
+      if (c.ok === true) return pronto(e, c.recebido_em || null);
+      if (c.motivo === 'nao_subiu' || c.motivo === 'expirado') return adiar(e, 'o servidor ainda não vê o arquivo (' + c.motivo + ')', 5000);
+      return fora(e, 'confirmar: ' + (c.motivo || '?'));
+    } catch (x) {
+      nota(x, 'enviar');
+      try { return adiar(e0, msg(x)); } catch (x2) { return 'erro'; }
+    } finally {
+      if (hb) clearInterval(hb);
+      delete emMao[qid];
+    }
+  }
+
+  // ── a bomba: com a tela na frente, até 2 por vez; a trava 'proper-cm' é a mesma do service worker ─────────────────────
+  function candidatos() {
+    var agora = Date.now(), out = [];
+    try { pgpGetDriveQueue().forEach(function (e) { if (ehNosso(e) && !emMao[e.qid] && !(e.cmProx && e.cmProx > agora)) out.push(e); }); } catch (x) { nota(x, 'candidatos'); }
+    out.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    return out;
+  }
+  function comTrava(fn) {
+    try {
+      if (navigator.locks && typeof navigator.locks.request === 'function') {
+        return navigator.locks.request('proper-cm', { ifAvailable: true }, function (lk) { return lk ? fn() : 'ocupada'; });
+      }
+    } catch (e) {}
+    return fn();
+  }
+  var _bomba = null, _tm = 0;
+  function podeAgora() { return ligado() && !semSinal() && visivel(); }
+  function bombear() {
+    if (_bomba) { _bomba.denovo = true; return _bomba.p; }
+    var ctl = { denovo: false };
+    _bomba = ctl;
+    ctl.p = (async function () {
+      try {
+        for (var volta = 0; volta < 200; volta++) {
+          ctl.denovo = false;
+          if (!podeAgora()) break;
+          var lista = candidatos();
+          if (!lista.length) break;
+          var r = await comTrava(function () { return Promise.all(lista.slice(0, CONC).map(enviarUm)); });
+          if (r === 'ocupada') break;   // o service worker está enviando: a próxima volta tenta
+        }
+      } catch (x) { nota(x, 'bomba'); }
+      finally { _bomba = null; agendar(); }
+    })();
+    return ctl.p;
+  }
+  function agendar() {
+    try {
+      clearTimeout(_tm);
+      var prox = 0;
+      pgpGetDriveQueue().forEach(function (e) { if (ehNosso(e)) prox = prox ? Math.min(prox, e.cmProx || Date.now()) : (e.cmProx || Date.now()); });
+      if (!prox) return;
+      _tm = setTimeout(function () { bombear(); }, Math.min(Math.max(prox - Date.now(), 1500), 300000));
+    } catch (x) { nota(x, 'agendar'); }
+  }
+  PF166.bombear = bombear;
+  PF166.fila = function () { try { return pgpGetDriveQueue().filter(function (e) { return e && e.body && e.body.cm_uid; }); } catch (e) { return []; } };
+
+  // ── 1 · a captura: a foto do campo entra na fila e já sai pelo caminho novo ──────────────────────────────────────────
+  var _antes = window.pgpSendOrQueueDrive;
+  // ⚠ SOBRESCREVE pgpSendOrQueueDrive
+  window.pgpSendOrQueueDrive = async function (kind, action, body, ui) {
+    var nosso = false;
+    try {
+      nosso = ligado() && kind === 'photo' && action === 'salvarFotosDrivePGP' && body && typeof body.dataBase64 === 'string'
+              && body.dataBase64.length > 0 && !!TIPOS[body.attachmentType];
+    } catch (e) { nosso = false; }
+    if (!nosso) return _antes.apply(this, arguments);
+    var item = null;
+    try {
+      if (!body.cm_uid) body.cm_uid = novoUid();
+      if (!body.client_uid) body.client_uid = 'cmf:' + body.cm_uid;   // o mesmo no caminho antigo: a foto nunca vira duas no Drive
+      item = pgpEnqueueDriveUpload({ kind: kind, action: action, body: body, ts: Date.now(), emVoo: true });   // persist-first
+    } catch (e) { nota(e, 'fila'); item = null; }
+    if (!item || !item.qid) return _antes.apply(this, arguments);       // nem a fila aceitou: o envio direto de antes
+    marcar(item, function (x) { x.emVoo = Date.now(); return x; });
+    b64mem[item.qid] = body.dataBase64;
+    if (ui && ui.fotoObj) { uis[item.qid] = ui; ui.fotoObj.driveStatus = 'pending'; pintar(ui); }
+    try { if (typeof _pf113PedirSync === 'function') _pf113PedirSync(); } catch (e) {}
+    bombear();
+  };
+  window.pgpSendOrQueueDrive.__pf166 = true;
+
+  // ── 2 · o reenvio de sempre: as fotos do caminho novo ficam com ele (em voo); o resto segue pelo envio antigo ─────────────
+  var _flushAntes = window.flushPendingDriveUploads;
+  // ⚠ SOBRESCREVE flushPendingDriveUploads
+  window.flushPendingDriveUploads = async function () {
+    if (ligado()) { emVooTodos(Date.now()); bombear(); }
+    return _flushAntes.apply(this, arguments);
+  };
+  window.flushPendingDriveUploads.__pf166 = true;
+
+  // ── 3 · quando andar ─────────────────────────────────────────────────────────────────────────────────────────────────
+  if (ligado()) emVooTodos(Date.now());   // na abertura: o que ficou da sessão anterior é do caminho novo (o envio antigo não pega)
+  try {
+    window.addEventListener('online', function () { setTimeout(bombear, 2000); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') { if (PF166.fila().length) { try { _pf113PedirSync(); } catch (e) {} } }
+      else setTimeout(bombear, 1500);
+    });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
+      var d = ev && ev.data; if (!d || d.tipo !== 'proper-outbox-enviado') return;
+      setTimeout(function () {   // o reconciliar da V121 tira da fila o que o SW mandou: a miniatura acompanha
+        Object.keys(uis).forEach(function (qid) {
+          var ainda = false; try { pgpGetDriveQueue().forEach(function (e) { if (e && e.qid === qid) ainda = true; }); } catch (x) { ainda = true; }
+          if (!ainda) marcarNuvem(qid, null, null);
+        });
+      }, 2500);
+    });
+    setInterval(function () { if (PF166.fila().some(ehNosso)) bombear(); }, 30000);
+    setTimeout(function () { cracha().then(function () { bombear(); }); }, 4000);
+    gravarCfgSw(null);
+  } catch (e) { nota(e, 'inicio'); }
+})();
+</script>
+<!-- ████ FIM PCF_V166 (PF166) ████ -->
 
 </body>
 </html>

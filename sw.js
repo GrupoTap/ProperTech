@@ -9,7 +9,8 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v167';  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
+const CACHE = CACHE_BASE + 'v168';  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
+// antes: 'v167'  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
 // antes: 'v166'  // 02/12/2026 — par do PCF_V164 (🔎 ler bem: sugestão de peça, caixas de hora e data, cartão de Minhas OS — ProperCare-backlog#383)
 // antes: 'v165'  // 22/11/2026 — par do PCF_V163 (🔧 o envio diz o que já foi e o que falta — ProperCare-backlog#300)
 // antes: 'v164'  // 22/11/2026 — par do PCF_V162 (✋ nada troca de lugar debaixo do dedo — ProperCare-backlog#317)
@@ -426,6 +427,7 @@ async function drenarPcf(cfg, t0, placar) {
       if (!rec) continue;
       if (rec.lease_ate && rec.lease_ate > Date.now()) { placar.adiado = true; continue; }   // a página está enviando: tenta mais tarde
       if ((rec.sw_tentativas || 0) >= 6) continue;                                        // recusado 6×: a página decide (revisão)
+      if (_cmEhDele(rec)) continue;                                                       // PCF_V166: a foto do caminho novo é do drenarCm
       rec.lease_por = 'sw'; rec.lease_ate = Date.now() + LEASE_MS;
       await rq(st.put(rec, k));
       const body = Object.assign({}, rec.body || {});
@@ -594,6 +596,126 @@ async function drenarDados(cfg, t0, placar) {
   } finally { try { db.close(); } catch (e) {} }
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// PCF_V166 / propertech-v168 (02/12/2026) — AS FOTOS DO CAMINHO NOVO TAMBÉM SOBEM COM O APP FECHADO. ProperCare-backlog#385 (P2 da #382).
+// A foto do campo (corpo com `cm_uid`) sobe do aparelho DIRETO para o bucket privado `coleta-midia` (arquivo binário, sem Apps
+// Script): reserva (pc_coleta_midia_reservar) → arquivo no caminho reservado → confirma (pc_coleta_midia_confirmar, quem 'sw' e se
+// havia tela visível — o comprovante do 2º plano fica no BANCO). Feito ⇒ `dqd::<qid>` e a página tira da fila dela (reconciliar).
+// O endereço, a chave anon e o crachá do PIN vêm de `cfg::supa`, gravado pela página (nenhum literal aqui). Sem crachá válido (ou com a
+// chave de volta desligada), o SW NÃO tenta o caminho novo e o drenarPcf manda a foto pelo caminho antigo (salvarFotosDrivePGP, mesmo
+// Client_UID: nunca vira duas no Drive). Recusa do banco/bucket ⇒ `cm_fora` no registro e o drenarPcf manda pelo caminho antigo.
+// Trava 'proper-cm' (a mesma da página) + arrendamento no registro.
+// ════════════════════════════════════════════════════════════════════════════
+let _cmPodeSw = false;
+function _cmEhDele(rec) { return !!(_cmPodeSw && rec && rec.body && rec.body.cm_uid && !rec.cm_fora); }
+async function cmCfgLer() {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return null;
+  let c = null;
+  try { c = await rq(db.transaction('photos', 'readonly').objectStore('photos').get('cfg::supa')); }
+  catch (e) { c = null; }
+  finally { try { db.close(); } catch (e) {} }
+  if (!c || !c.url || !c.anon || !c.tok || c.ligado === false) return null;
+  if (!((c.exp || 0) - Date.now() / 1000 > 120)) return null;    // crachá vencido: o SW não renova (é com a página) — caminho antigo
+  return c;
+}
+async function cmRpc(c, fn, args) {
+  let r, d = null;
+  try {
+    const ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined;
+    r = await fetch(c.url + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
+      headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+    const t = await r.text(); try { d = JSON.parse(t); } catch (e) {}
+  } catch (e) { return { rede: true, erro: 'rede' }; }
+  if (r.status >= 500 || r.status === 0) return { rede: true, erro: 'HTTP ' + r.status };
+  if (!r.ok) return { fora: true, erro: String((d && (d.message || d.hint)) || ('HTTP ' + r.status)).slice(0, 160) };
+  return { ok: true, d: d || {} };
+}
+function cmBlob(b64, mime) {
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: mime });
+}
+function cmMeta(b) {
+  const m = {};
+  ['clientName', 'os_id', 'id_os', 'osNumero', 'maquina_id', 'maquina_label', 'mime', 'fileName', 'attachmentType', 'caption',
+   'entityType', 'entityId', 'createdBy', 'client_uid', 'tipo_visita'].forEach((k) => {
+    if (b[k] !== undefined && b[k] !== null && b[k] !== '') m[k] = String(b[k]).slice(0, 300);
+  });
+  return m;
+}
+// UMA foto → { ok } · { rede } (para e tenta depois) · { fora: motivo } (o caminho antigo cuida)
+async function cmEnviarUm(c, b, b64, vis) {
+  const mime = String(b.mime || 'image/jpeg');
+  const pad = b64.slice(-2) === '==' ? 2 : (b64.slice(-1) === '=' ? 1 : 0);
+  const rv = await cmRpc(c, 'pc_coleta_midia_reservar', { p: { uid: b.cm_uid, mime, bytes: Math.floor(b64.length * 3 / 4) - pad, meta: cmMeta(b) } });
+  if (rv.rede) return rv;
+  if (!rv.ok) return { fora: 'reserva: ' + rv.erro };
+  if (rv.d.ok !== true) return { fora: 'reserva: ' + (rv.d.motivo || '?') };
+  if (!rv.d.ja) {
+    let r, d = null;
+    try {
+      const ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(120000) : undefined;
+      r = await fetch(c.url + '/storage/v1/object/coleta-midia/' + String(rv.d.path), { method: 'POST', signal: ctl,
+        headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': mime, 'x-upsert': 'false' }, body: cmBlob(b64, mime) });
+      const t = await r.text(); try { d = JSON.parse(t); } catch (e) {}
+    } catch (e) { return { rede: true, erro: 'rede' }; }
+    const dup = r.status === 409 || (d && (String(d.statusCode) === '409' || /duplicate|already exists/i.test(String(d.error || d.message || ''))));
+    if (!r.ok && !dup) {
+      if (r.status >= 500 || r.status === 0) return { rede: true, erro: 'bucket HTTP ' + r.status };
+      return { fora: 'o bucket recusou (HTTP ' + r.status + ')' };
+    }
+  }
+  const cf = await cmRpc(c, 'pc_coleta_midia_confirmar', { p: { uid: b.cm_uid, quem: 'sw', vis } });
+  if (cf.rede) return cf;
+  if (!cf.ok) return { fora: 'confirmar: ' + cf.erro };
+  if (cf.d.ok === true) return { ok: true };
+  if (cf.d.motivo === 'nao_subiu' || cf.d.motivo === 'expirado') return { rede: true, erro: 'o servidor ainda não vê o arquivo' };
+  return { fora: 'confirmar: ' + (cf.d.motivo || '?') };
+}
+async function drenarCm(c, t0, placar) {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return;
+  try {
+    const chaves = await rq(db.transaction('photos', 'readonly').objectStore('photos')
+      .getAllKeys(IDBKeyRange.bound('dqi::', 'dqi::￿')));
+    let jan = null;
+    try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
+    for (const k of chaves) {
+      if (Date.now() - t0 > ORCAMENTO_MS) { placar.sobrou = true; break; }
+      let st = db.transaction('photos', 'readwrite').objectStore('photos');
+      const rec = await rq(st.get(k));
+      if (!rec || !rec.body || !rec.body.cm_uid || rec.cm_fora) continue;
+      if (rec.lease_ate && rec.lease_ate > Date.now()) { placar.adiado = true; continue; }   // a página está enviando esta
+      const b = rec.body;
+      const tipo = String(b.tipo_visita || b.tipoVisita || rec.tipoVisita || '').toLowerCase();
+      if (!b.os_id && !b.id_os && (!tipo || tipo.indexOf('insp') >= 0) && (b.clientName || b.cliente)) continue;   // a OS de inspeção é com a página (V78/A5)
+      rec.lease_por = 'sw'; rec.lease_ate = Date.now() + LEASE_MS;
+      await rq(st.put(rec, k));
+      const b64 = rec.blobKey ? await rq(db.transaction('photos', 'readonly').objectStore('photos').get(rec.blobKey)) : null;
+      let res;
+      if (!b64) res = { solta: true };
+      else { try { res = await cmEnviarUm(c, b, b64, jan == null ? null : jan > 0); } catch (e) { res = { rede: true, erro: String((e && e.message) || e) }; } }
+      st = db.transaction('photos', 'readwrite').objectStore('photos');
+      if (res.ok) {
+        await rq(st.put({ ts: Date.now(), cm: true }, 'dqd::' + rec.qid));
+        await rq(st.delete(k));
+        if (rec.blobKey) await rq(st.delete(rec.blobKey));
+        placar.n++;
+        continue;
+      }
+      const atual = await rq(st.get(k));
+      if (atual) {
+        delete atual.lease_por; delete atual.lease_ate;
+        if (res.fora) atual.cm_fora = String(res.fora).slice(0, 160);
+        if (res.erro) atual.sw_erro = String(res.erro).slice(0, 160);
+        await rq(st.put(atual, k));
+      }
+      if (res.rede) { placar.falhaRede = true; break; }   // sem rede: para e deixa o navegador tentar de novo
+    }
+  } finally { try { db.close(); } catch (e) {} }
+}
+
 async function drenarTudo() {
   const t0 = Date.now();
   const placar = { n: 0, falhaRede: false, sobrou: false, adiado: false };
@@ -607,6 +729,13 @@ async function drenarTudo() {
   if (sq && sq.pulou) placar.adiado = true;
   const a = await comLock('proper-forms-outbox', (tl) => drenarForms(cfg, t0, placar, tl));
   if (a && a.pulou) placar.adiado = true;
+  // PCF_V166: as fotos do caminho novo sobem para o bucket ANTES do dreno antigo (que deixa essas em paz enquanto o SW tiver crachá)
+  const cs = await cmCfgLer();
+  _cmPodeSw = !!cs;
+  if (cs) {
+    const c = await comLock('proper-cm', () => drenarCm(cs, t0, placar));
+    if (c && c.pulou) placar.adiado = true;
+  }
   const b = await comLock('proper-dq', () => drenarPcf(cfg, t0, placar));
   if (b && b.pulou) placar.adiado = true;
   if (placar.n) {
