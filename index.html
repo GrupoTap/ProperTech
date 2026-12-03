@@ -1938,8 +1938,17 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   Client_UID). Chave de volta: pc_coleta_midia_chave(false) no banco ou pcf166_cm=off no aparelho. Bloco PF166 no fim do body;
   nenhuma linha do corpo mudou.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V166</title>
-<meta name="app-build" content="PCF_V166" data-date="2026-12-02">
+<!--
+  PCF_V167 · O CONCLUIR GRAVA NA CAIXA DO BANCO · 03/12/2026 · feito SOBRE o PCF_V166 no ar · par sw propertech-v169 ·
+  SQL 172_COLETA_ENVIO (roda ANTES) · GAS v196 (merge ANTES deste). ProperCare-backlog#386 (P3 da #382). O envio de savePreventiva e
+  saveVisit (direto e da fila) vai para a caixa coleta_envio do banco com o cracha do PIN: o mesmo corpo + a lista das fotos; o banco
+  responde na hora (Recebido) e o Apps Script aplica com as funcoes de hoje (Registrada / Recusada + motivo). O selo da maquina le a
+  caixa. A peca e o cadastro da mesma maquina esperam a visita ter desfecho. Caminho antigo de reserva (mesmo visit_id). Chave de volta:
+  pc_coleta_envio_chave(false) no banco ou pcf167=off no aparelho. Bloco PF167 no fim do body; mudaram DUAS linhas pre-existentes,
+  declaradas: o selo do PF163 pergunta ao PF167, e o PF140 expoe gravarResumo (a situacao da OS que volta pela caixa).
+-->
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V167</title>
+<meta name="app-build" content="PCF_V167" data-date="2026-12-03">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -42998,6 +43007,7 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
   var RECUSA_NEGOCIO = /já está encerrada|não está vinculada|já tem coleta|Escolha o motivo|Escreva o motivo|não encontrada|obrigatóri|Ação desconhecida|não autorizado/i;
   function ehRecusa(e) { return !!(e && e.permanent && RECUSA_NEGOCIO.test(String(e.message || ''))); }
   PF140.ehRecusa = ehRecusa;
+  PF140.gravarResumo = gravarResumo;   // PCF_V167 (ProperCare-backlog#386): a situação da OS que volta pela caixa de coletas — linha nova declarada
 
   // ── envio da marca ────────────────────────────────────────────────────────────────────────────────────────
   var _voo = {};
@@ -49847,6 +49857,7 @@ html.pf163 #progressPill.pf163-completa{background:#16a34a!important;color:#fff!
       if (rs === 'fila') e = 'fila';
       else if (rs !== 'ok' && rs !== 'duplicado') e = 'nada';
     }
+    try { var x167 = (window.PF167 && typeof PF167.seloDe === 'function') ? PF167.seloDe(i, st, tipo()) : null; if (x167) return x167; } catch (e167) {}   // PCF_V167 (ProperCare-backlog#386): o selo lê a caixa (📥 Recebida · ⚠ Recusada) — uma das 2 linhas pré-existentes que mudaram
     if (e === 'ok' || e === 'semAssinatura') return { k: 'reg', g: 'sistema', cls: 'ok', ic: '✅', txt: '✅ Registrada às ' + h, curto: '✅ Registrada ' + h, dica: '' };
     if (e === 'mantida') {
       var u = st.a && st.a.ultimo, hu = u ? hhmm(u.t) : '—';
@@ -50758,6 +50769,486 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 })();
 </script>
 <!-- ████ FIM PCF_V166 (PF166) ████ -->
+<!-- ████ PCF_V167 (PF167) · 📥 O CONCLUIR GRAVA NA CAIXA DO BANCO: "RECEBIDO" NA HORA, "REGISTRADO" QUANDO O SERVIDOR APLICA · ProperCare-backlog#386 (P3 da #382) ████ -->
+<script>
+/* PCF_V167 (PF167) — 03/12/2026. Par: SQL 172_COLETA_ENVIO (roda ANTES) · GAS v196 (o processador; merge ANTES deste) ·
+   sw propertech-v169 (o mesmo envio com o app fechado).
+   O caso (#382): a preventiva e a inspeção só subiam quando o Apps Script respondia (uma execução inteira por envio, em fila, com a tela
+   ligada). Agora o envio de savePreventiva / saveVisit — o direto e o da fila do aparelho — vai para a CAIXA do banco (rpc
+   pc_coleta_enviar, com o crachá do PIN): o MESMO corpo de sempre + a lista das fotos (uid, item, legenda). O banco responde em ≈ 1 s
+   ("📥 Recebido") e avisa o Apps Script, que aplica com as funções de hoje e grava o desfecho. O selo da máquina lê a caixa:
+     📥 Recebido às HH:MM (registrando) → ✅ Registrada · ⚠ Recusada pelo servidor: <motivo> (a máquina volta para "enviar agora").
+   Ordem: a peça (updateMachineParts) e o cadastro da máquina (saveMachine) da MESMA máquina esperam a visita dela ter desfecho na caixa
+     (como antes: "a peça nunca passa à frente da visita dela"); a espera não gasta tentativa nem vai para "Conferir".
+   Persist-first continua: o item fica na fila do aparelho até o banco responder. Sem sinal, sobe depois (a página ou o service worker).
+   Caminho antigo de reserva (até a P6, #389): sem crachá, sem o SQL, banco fora, recusa de formato, chave desligada no banco
+     (pc_coleta_envio_chave(false)) ou no aparelho (localStorage.pcf167 = 'off') ⇒ o envio vai ao Apps Script como sempre (o visit_id
+     é o mesmo: o GAS deduplica).
+   Linha pré-existente alterada: UMA, no PF163 (seloAgora pergunta ao PF167.seloDe antes do "✅ Registrada"). Declarada lá. */
+(function () {
+  'use strict';
+  try { if (window.PF167) return; } catch (e) { return; }
+  var PF167 = window.PF167 = { versao: 'PCF_V167', erros: [], log: [], recebidas: 0, caidas: 0, esperas: 0 };
+  function msg(e) { try { return String((e && (e.message || e.name)) || e || '').slice(0, 200); } catch (x) { return '?'; } }
+  function nota(e, onde) { try { PF167.erros.push(onde + ': ' + msg(e)); if (PF167.erros.length > 40) PF167.erros.shift(); } catch (x) {} }
+  function log() { try { var a = [].slice.call(arguments).join(' '); PF167.log.push(new Date().toISOString().slice(11, 19) + ' ' + a); if (PF167.log.length > 80) PF167.log.shift(); } catch (x) {} }
+
+  var EXIGE = ['pgpPostJson', 'pgpGetPending', '_pf113PendMudar', '_pf113PendId', 'pgpRegistroPorVisitId', 'pgpRegistroPintar',
+               'pgpIdbGet', 'pgpIdbSet', 'pgpIdbDel', '_pgpIdbStore', '_pcfSupaToken', 'pgpFlushPending'];
+  for (var i = 0; i < EXIGE.length; i++) if (typeof window[EXIGE[i]] !== 'function') { PF167.sem = EXIGE[i]; return; }
+  var SUPA = (typeof PCF_SUPA_URL === 'string' && PCF_SUPA_URL) ? PCF_SUPA_URL : '';
+  var ANON = (typeof PCF_SUPA_ANON === 'string' && PCF_SUPA_ANON) ? PCF_SUPA_ANON : '';
+  if (!SUPA || !ANON) { PF167.sem = 'endereço do banco'; return; }
+
+  var CX = { savePreventiva: 1, saveVisit: 1 };          // o que vai para a caixa
+  var ESPERA = { updateMachineParts: 1, saveMachine: 1 }; // o que espera a visita da MESMA máquina ter desfecho na caixa
+  var LS = 'pf167_caixa_v1', CHAVE_LS = 'pcf167', PAUSA_MS = 30 * 60000, ESPERA_MAX_MS = 6 * 3600000;
+  var desligadoAte = 0;
+  function chaveLocal() { try { return localStorage.getItem(CHAVE_LS) !== 'off'; } catch (e) { return true; } }
+  function ligado() { return chaveLocal() && Date.now() >= desligadoAte; }
+  function pausar(motivo) { desligadoAte = Date.now() + PAUSA_MS; log('caixa pausada 30 min:', motivo); gravarCfgSw(); }
+  PF167.ligado = ligado;
+  function visivel() { try { return document.visibilityState !== 'hidden'; } catch (e) { return true; } }
+  function semSinal() {
+    try { if (navigator.onLine === false) return true; } catch (e) {}
+    try { if (typeof pgpRedeBloqueada === 'function' && pgpRedeBloqueada()) return true; } catch (e) {}
+    return false;
+  }
+  function hhmm(v) { var d = new Date(v || Date.now()); if (isNaN(d.getTime())) d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function aviso(t) { try { if (typeof showNotification === 'function') showNotification(t); } catch (e) {} }
+  // o service worker lê esta chave (ele não vê o localStorage); o crachá dele é o do cfg::supa (PF166)
+  var _cfgUlt = null;
+  function gravarCfgSw() { try { _cfgUlt = ligado(); return pgpIdbSet('cfg::cx', { ligado: _cfgUlt, ts: Date.now() }).catch(function (e) { nota(e, 'cfg sw'); }); } catch (e) { nota(e, 'cfg sw'); } }
+
+  // ── a memória da caixa (por visita): o que o BANCO disse — estado, horas do servidor, motivo ─────────────────────────────
+  function ler() { try { var o = JSON.parse(localStorage.getItem(LS) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function gravar(o) {
+    try {
+      var ks = Object.keys(o).sort(function (a, b) { return (o[a].em || 0) - (o[b].em || 0); });
+      while (ks.length > 150) delete o[ks.shift()];
+      ks.forEach(function (k) { if (Date.now() - (o[k].em || 0) > 10 * 86400000) delete o[k]; });
+      localStorage.setItem(LS, JSON.stringify(o));
+    } catch (e) { nota(e, 'gravar'); }
+  }
+  function pendente(x) { return !!x && (x.estado === 'recebido' || x.estado === 'aplicando'); }
+  function final(x) { return !!x && /^(registrado|ja_existia|recusado|erro)$/.test(x.estado || ''); }
+  PF167.da = function (vid) { return vid ? (ler()[String(vid)] || null) : null; };
+
+  function grupo(body) {
+    try { if (typeof window._p121Grupo === 'function') return String(window._p121Grupo({ body: body || {} }) || ''); } catch (e) {}
+    var b = body || {}, m = b.machine || {};
+    return String(b.machine_id || m.id || b.serial || m.serial || b.tag || m.tag || b.os_id || '*');
+  }
+  // espera = a visita desta máquina está na caixa e o servidor ainda não deu o desfecho (teto de 6 h: depois disso não segura mais)
+  var _donoAtual = '';
+  function esperaDo(g) {
+    if (!g || g === '*') return null;
+    var o = ler(), achou = null;
+    // o teto conta da hora em que a caixa recebeu (x.em muda a cada consulta)
+    Object.keys(o).forEach(function (k) { var x = o[k]; if (x && x.g === g && pendente(x) && minha(x, _donoAtual) && Date.now() - (Date.parse(x.recebido_em || '') || x.em || 0) < ESPERA_MAX_MS) achou = k; });
+    return achou;
+  }
+
+  // ── o banco ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  async function cracha() { try { return await _pcfSupaToken(); } catch (e) { return null; } }
+  // a memória é do APARELHO; cada visita guarda de quem é (o sub do crachá) — outra pessoa no mesmo celular não mexe nas dela (auditoria 2, nº 6)
+  function donoDo(tok) { try { return String(JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''); } catch (e) { return ''; } }
+  function minha(x, dono) { return !x.dono || !dono || x.dono === dono; }
+  async function rpc(fn, args, tok, tetoMs) {
+    var r, txt = '', d = null;
+    try {
+      var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(tetoMs || 15000) : undefined;
+      r = await fetch(SUPA + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
+        headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+      txt = await r.text();
+    } catch (e) { return { rede: true, erro: 'sem resposta do banco (' + msg(e) + ')' }; }
+    try { d = JSON.parse(txt); } catch (e) { d = null; }
+    if (r.status === 404 && d && (d.code === 'PGRST202' || /Could not find the function/i.test(d.message || ''))) return { semSql: true, erro: 'o banco ainda não tem a caixa de coletas', http: 404 };
+    if (r.status === 401 || r.status === 403) return { cracha: true, erro: (d && d.message) || ('HTTP ' + r.status), http: r.status };
+    if (r.status >= 500 || r.status === 0) return { rede: true, erro: 'o banco falhou (' + r.status + ')', http: r.status };
+    if (!r.ok) return { recusa: true, erro: (d && (d.message || d.hint)) || ('HTTP ' + r.status), http: r.status };
+    return { ok: true, d: d || {} };
+  }
+
+  // a lista das fotos da coleta desta máquina (as do bucket levam o uid): { uid, item, legenda, nome } — para o relatório no servidor (P4)
+  function indiceDo(body) {
+    try {
+      var n = (typeof machines !== 'undefined' && machines && machines.length) ? machines.length : 0, mid = String((body && body.machine_id) || ''), ser = String((body && body.serial) || '');
+      for (var i = 0; i < n; i++) {
+        var eq = null; try { eq = pgpGetLoadedMachineForIndex(i); } catch (e) {}
+        if (mid && eq && String(eq.id || eq.machine_id || '') === mid) return i;
+        if (ser) { var ns = ''; try { ns = String(pgpFieldVal(i, 'ns') || ''); } catch (e) {} if (ns && ns === ser) return i; }
+      }
+    } catch (e) {}
+    return -1;
+  }
+  function fotosDe(body) {
+    var out = [];
+    try {
+      var i = indiceDo(body); if (i < 0 || typeof photoStore === 'undefined' || !photoStore) return out;
+      var byK = photoStore[i] || photoStore[String(i)] || {};
+      Object.keys(byK).forEach(function (pk) {
+        (byK[pk] || []).forEach(function (f) {
+          if (!f || out.length >= 400) return;
+          out.push({ uid: String(f.cmUid || '').slice(0, 300), item: String(pk).slice(0, 300), legenda: String(f.caption || '').slice(0, 300), nome: String(f.fileName || '').slice(0, 300) });
+        });
+      });
+    } catch (e) { nota(e, 'fotos'); }
+    return out;
+  }
+  // a foto do caminho novo guarda o uid dela na própria miniatura (o PF166 o cria na captura)
+  try {
+    var _sq = window.pgpSendOrQueueDrive;
+    if (typeof _sq === 'function' && !_sq.__pf167) {
+      // ⚠ SOBRESCREVE pgpSendOrQueueDrive
+      window.pgpSendOrQueueDrive = function (kind, action, body, ui) {
+        var p = _sq.apply(this, arguments);
+        try { if (ui && ui.fotoObj && body && body.cm_uid) ui.fotoObj.cmUid = body.cm_uid; } catch (e) {}
+        return p;
+      };
+      window.pgpSendOrQueueDrive.__pf167 = true;
+    }
+  } catch (e) { nota(e, 'embrulho foto'); }
+
+  // ── ENVIAR para a caixa: { ok, d (a resposta que o chamador entende) } · { fora: motivo } (o chamador vai pelo caminho antigo) ──
+  var _ultAvisoRecebido = 0, _recebidasNaRodada = [];
+  async function enviar(acao, body, quem) {
+    if (!ligado()) return { fora: 'desligado' };
+    if (semSinal()) return { fora: 'sem sinal' };
+    var tok = await cracha();
+    if (!tok) return { fora: 'sem crachá do PIN' };
+    var corpo = {};
+    Object.keys(body || {}).forEach(function (k) { if (k !== 'key' && k !== 'action' && k !== 'google_credential') corpo[k] = body[k]; });
+    var t0 = Date.now();
+    var r = await rpc('pc_coleta_enviar', { p: { acao: acao, corpo: corpo, fotos: fotosDe(body), quem: quem || 'pagina', vis: visivel() } }, tok, 15000);
+    if (r.semSql) { pausar(r.erro); return { fora: r.erro }; }
+    if (!r.ok && r.rede) {
+      // (auditorias 1 e 2, A11) a resposta se perdeu, mas o banco pode ter gravado: manda DE NOVO uma vez — a rpc é idempotente pela
+      // versão (a mesma devolve "ja"; se nada foi gravado, grava agora). Nunca aceitar a linha de OUTRA versão da visita.
+      r = await rpc('pc_coleta_enviar', { p: { acao: acao, corpo: corpo, fotos: fotosDe(body), quem: quem || 'pagina', vis: visivel() } }, tok, 10000);
+    }
+    if (!r.ok) { PF167.caidas++; log('↩ caminho antigo:', r.erro); return { fora: r.erro, rede: !!r.rede }; }
+    var d = r.d || {};
+    if (d.ok !== true) {
+      if (d.motivo === 'desligado') pausar('chave desligada no banco');
+      PF167.caidas++; log('↩ caminho antigo:', d.motivo || '?');
+      return { fora: d.motivo || 'recusado' };
+    }
+    var vid = String(corpo.visit_id || d.visit_id || '');
+    _donoAtual = donoDo(tok) || _donoAtual;
+    registrar(vid, { dono: _donoAtual || undefined, estado: d.estado || 'recebido', recebido_em: d.recebido_em || null, aplicado_em: d.aplicado_em || null,
+                     motivo: d.motivo || null, acao: acao, g: grupo(body), tipo: acao === 'savePreventiva' ? 'preventiva' : 'inspecao',
+                     os_id: body && body.os_id ? String(body.os_id) : undefined, os_numero: body && body.os_numero ? String(body.os_numero) : undefined });
+    try { pgpIdbSet('cxg::' + vid, { vid: vid, g: grupo(body), ts: Date.now(), quem: 'pagina', dono: _donoAtual || undefined }); } catch (e) {}
+    try { if (window.PF138 && PF138._resp) PF138._resp[vid] = { dup: d.estado === 'ja_existia', em: Date.now() }; } catch (e) {}
+    PF167.recebidas++; PF167.ultimoMs = Date.now() - t0;
+    _recebidasNaRodada.push(d.recebido_em || new Date().toISOString());
+    log('📥', acao, vid.slice(0, 18), d.estado, (Date.now() - t0) + ' ms');
+    agendar(3000);
+    return { ok: true, d: { status: 'ok', via: 'caixa', caixa: d.estado || 'recebido', recebido_em: d.recebido_em || null,
+                            duplicate: d.estado === 'ja_existia', visitId: vid } };
+  }
+  PF167.enviar = enviar;
+  function registrar(vid, novo) {
+    if (!vid) return;
+    var o = ler(), x = o[vid] || {};
+    Object.keys(novo).forEach(function (k) { if (novo[k] !== undefined) x[k] = novo[k]; });
+    x.em = Date.now(); o[vid] = x; gravar(o);
+  }
+
+  // ── 1 · o envio de sempre (direto e da fila) passa pela caixa ─────────────────────────────────────────────────────────────
+  function erroEspera(vid) {
+    var e = new Error('esperando o servidor registrar a visita desta máquina (' + String(vid).slice(0, 24) + ')');
+    e.pf167Espera = true; return e;
+  }
+  var _pj = window.pgpPostJson;
+  // ⚠ SOBRESCREVE pgpPostJson
+  window.pgpPostJson = async function (action, body) {
+    // (auditoria 1, A5) saveVisit SEM machine_id cria a máquina e quem chama usa o machineId da resposta: vai pelo caminho antigo
+    if (CX[action] && body && body.visit_id && ligado() && (action !== 'saveVisit' || body.machine_id)) {
+      var r = null;
+      try { r = await enviar(action, body, 'pagina'); } catch (e) { nota(e, 'enviar'); r = null; }
+      if (r && r.ok) return r.d;
+    } else if (ESPERA[action] && body && ligado()) {
+      try { await juntarMarcas(); } catch (e) {}   // (auditoria 1, A2) o que o service worker mandou também segura
+      var vid = esperaDo(grupo(body));
+      if (vid) {
+        try { await atualizar(true); } catch (e) {}
+        vid = esperaDo(grupo(body));
+        if (vid) { PF167.esperas++; throw erroEspera(vid); }
+      }
+    }
+    return _pj.apply(this, arguments);
+  };
+  window.pgpPostJson.__pf167 = true;
+  try { Object.keys(_pj).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = _pj[k]; }); } catch (e) {}
+  // a espera da visita é passageira: não gasta o teto de tentativas nem vai para "Conferir"
+  try {
+    var _tr = window._p121Transitorio;
+    // ⚠ SOBRESCREVE _p121Transitorio
+    window._p121Transitorio = function (e) { if (e && e.pf167Espera) return true; return typeof _tr === 'function' ? _tr.apply(this, arguments) : false; };
+  } catch (e) { nota(e, 'transitorio'); }
+
+  // ── 2 · o desfecho: perguntar ao banco o estado das visitas na caixa (com recuo: 3 s, 6 s, 12 s… até 1 min) ─────────────────
+  async function marcasIdb() {
+    var st = null; try { st = await _pgpIdbStore('readonly'); } catch (e) { st = null; }
+    if (!st || !st.getAllKeys) return [];
+    var ks = await new Promise(function (res) { try { var q = st.getAllKeys(IDBKeyRange.bound('cxg::', 'cxg::￿')); q.onsuccess = function () { res(q.result || []); }; q.onerror = function () { res([]); }; } catch (e) { res([]); } });
+    var out = [];
+    for (var i = 0; i < ks.length; i++) { try { var v = await pgpIdbGet(ks[i]); if (v && v.vid) out.push(v); else await pgpIdbDel(ks[i]); } catch (e) {} }
+    return out;
+  }
+  // o que o service worker mandou com o app fechado entra na memória (marca cxg:: no aparelho); devolve se mudou
+  async function juntarMarcas() {
+    var marcas = await marcasIdb(), o = ler(), mudouMem = false;
+    marcas.forEach(function (m) {
+      var x = o[m.vid];
+      if (!x) { o[m.vid] = { estado: 'recebido', g: m.g, em: m.ts || Date.now(), quem: m.quem || 'sw', dono: m.dono || undefined }; mudouMem = true; }
+      // (auditoria 2, nº 5) a recusada corrigida que o service worker mandou depois do desfecho: volta a "recebida" (a caixa reabriu)
+      else if (!pendente(x) && (m.ts || 0) > (x.em || 0)) { x.estado = 'recebido'; x.motivo = null; x.em = m.ts; x.quem = m.quem || 'sw'; x.recebido_em = null; mudouMem = true; }
+    });
+    if (mudouMem) gravar(o);
+    return mudouMem;
+  }
+  var _ultConsulta = 0, _recuo = 3000, _consultando = null;
+  async function atualizar(forcar) {
+    if (_consultando) return _consultando;
+    if (!forcar && Date.now() - _ultConsulta < 2500) return null;
+    _consultando = (async function () {
+      try {
+        var mudouMem = await juntarMarcas(), o = ler();
+        if (mudouMem) repintar();   // (auditoria 1, A8) o selo 📥 da visita que o service worker mandou aparece já
+        if (semSinal()) return null;
+        var tok = await cracha(); if (!tok) return null;
+        _donoAtual = donoDo(tok) || _donoAtual;
+        var vids = Object.keys(o).filter(function (k) { return pendente(o[k]) && minha(o[k], _donoAtual); }).slice(0, 80);
+        if (!vids.length) return null;
+        _ultConsulta = Date.now();
+        var r = await rpc('pc_coleta_estado', { p: { vids: vids } }, tok, 12000);
+        if (!r.ok) { if (r.semSql) pausar(r.erro); return null; }
+        var itens = (r.d && Array.isArray(r.d.itens)) ? r.d.itens : [], mudou = [];
+        o = ler();
+        // (auditoria 1, A10) a visita pendente que a caixa não devolve mais (outro crachá no aparelho, linha apagada) não segura nada:
+        // sai da espera depois de 2 min sem aparecer
+        var vistos = {}; itens.forEach(function (it) { vistos[it.visit_id] = 1; });
+        vids.forEach(function (k) {
+          var x = o[k]; if (!x || vistos[k] || !_donoAtual) return;   // vids só tem as do crachá atual (minha)
+          if (Date.now() - (x.sumiuDesde || (x.sumiuDesde = Date.now())) > 120000) { x.estado = 'sumiu'; try { pgpIdbDel('cxg::' + k); } catch (e) {} mudou.push({ visit_id: k, estado: 'sumiu' }); }
+        });
+        itens.forEach(function (it) {
+          var x = o[it.visit_id]; if (!x) return;
+          delete x.sumiuDesde; if (!x.dono && _donoAtual) x.dono = _donoAtual;
+          if (it.v177) x.v177 = it.v177; if (it.os_id) x.os_id = it.os_id; if (it.numero_os) x.numero_os = it.numero_os;
+          if (x.estado !== it.estado || x.motivo !== it.motivo) mudou.push(it);
+          x.estado = it.estado; x.recebido_em = it.recebido_em || x.recebido_em; x.aplicado_em = it.aplicado_em || null; x.motivo = it.motivo || null;
+          if (it.acao) x.acao = it.acao;
+          x.em = Date.now();
+        });
+        gravar(o);
+        mudou.forEach(desfecho);
+        if (mudou.length) { _recuo = 3000; repintar(); }
+        return mudou;
+      } catch (e) { nota(e, 'atualizar'); return null; }
+      finally { _consultando = null; }
+    })();
+    return _consultando;
+  }
+  PF167.atualizar = atualizar;
+  function desfecho(it) {
+    var vid = it.visit_id, x = ler()[vid] || {};
+    if (it.estado === 'sumiu') { log('… sumiu da caixa', String(vid).slice(0, 18)); return; }
+    if (!final(it)) return;
+    try { pgpIdbDel('cxg::' + vid); } catch (e) {}
+    var rot = (x.tipo || (it.acao === 'savePreventiva' ? 'preventiva' : 'inspecao')) === 'preventiva' ? 'Preventiva' : 'Inspeção';
+    if (it.estado === 'recusado' || it.estado === 'erro') {
+      try { pgpRegistroPorVisitId(vid, 'recusado'); } catch (e) {}
+      aviso('⚠ ' + rot + ' RECUSADA pelo servidor: ' + String(it.motivo || 'sem motivo').slice(0, 140) + ' — corrija e toque em Concluir de novo.');
+      log('⚠ recusada', vid.slice(0, 18), it.motivo || '');
+    } else {
+      log('✅', it.estado, vid.slice(0, 18));
+      // (auditoria 1, A1) a visita que o servidor já tinha: a tentativa do PF138 vira "dup" (o selo não diz "Registrada" de novo)
+      try { if (it.estado === 'ja_existia' && window.PF138 && PF138._resp) PF138._resp[vid] = { dup: true, em: Date.now() }; } catch (e) {}
+      // (auditoria 1, A5) a situação da OS (máquinas atendidas × faltando) que o GAS devolveu vai para a faixa do PF140
+      try { if (x.v177 && x.os_id && window.PF140 && typeof PF140.gravarResumo === 'function') PF140.gravarResumo(String(x.os_id), x.v177, x.numero_os || x.os_numero || ''); } catch (e) {}
+      // o que esperava a visita desta máquina (peças, cadastro) pode subir agora
+      setTimeout(function () { try { if (typeof _pgpGsConnected !== 'undefined' && _pgpGsConnected) pgpFlushPending(); } catch (e) {} }, 300);
+    }
+  }
+  function agendar(ms) { _recuo = Math.max(1000, ms || _recuo); _proxEm = Date.now() + _recuo; }
+  var _proxEm = 0;
+  setInterval(function () {
+    try {
+      if (!visivel() || Date.now() < _proxEm) return;
+      var o = ler(), tem = Object.keys(o).some(function (k) { return pendente(o[k]); });
+      if (!tem) return;
+      _recuo = Math.min(_recuo * 2, 60000); _proxEm = Date.now() + _recuo;
+      atualizar(false);
+    } catch (e) {}
+  }, 1500);
+  document.addEventListener('visibilitychange', function () { if (visivel()) { agendar(1500); atualizar(true); } });
+
+  // ── 3 · o selo (a regra do PF163 pergunta aqui antes do "✅ Registrada") e a linha do registro ─────────────────────────────
+  function vidDe(st) { try { return String((st && st.a && st.a.ultimo && st.a.ultimo.vid) || (st && st.reg && st.reg.visit_id) || ''); } catch (e) { return ''; } }
+  PF167.seloDe = function (i, st, tipo) {
+    if (!st) return null;
+    var e = st.e, vid = vidDe(st), x = vid ? ler()[vid] : null;
+    if (!x) return null;
+    if ((e === 'ok' || e === 'semAssinatura' || e === 'mantida') && pendente(x)) {
+      var h = hhmm(x.recebido_em || x.em);
+      return { k: 'rec', g: 'sistema', cls: 'ok', ic: '📥', txt: '📥 Recebida pelo servidor às ' + h + ' — registrando', curto: '📥 Recebida ' + h,
+               dica: 'O sistema registra em instantes — pode fechar o app.' };
+    }
+    // (auditoria 2, nº 2) o servidor já tinha esta visita: o envio não trocou o registro (o mesmo aviso do "mantida" do PF163)
+    if ((e === 'ok' || e === 'semAssinatura' || e === 'mantida') && x.estado === 'ja_existia') {
+      var hj = hhmm(x.aplicado_em || x.em);
+      return { k: 'reg', g: 'sistema', cls: 'ok', ic: '✅', txt: '✅ Registrada às ' + hj, curto: '✅ Registrada ' + hj,
+               dica: 'O servidor já tinha esta visita — o envio das ' + hhmm(x.recebido_em || x.em) + ' não trocou o registro. Se você mudou algo, avise o escritório.' };
+    }
+    if ((e === 'ok' || e === 'semAssinatura' || e === 'mantida' || e === 'alterada') && (x.estado === 'recusado' || x.estado === 'erro')) {
+      return { k: 'recusada', g: 'agora', cls: 'trava', ic: '⚠', txt: '⚠ Recusada pelo servidor: ' + String(x.motivo || 'sem motivo').slice(0, 160),
+               curto: '⚠ Recusada', dica: 'Corrija e envie de novo — o escritório também vê na Caixa.' };
+    }
+    return null;
+  };
+  function repintar() {
+    try { if (window.PF163 && typeof PF163.esquecer === 'function') PF163.esquecer(); } catch (e) {}
+    try { pgpRegistroPintar(); } catch (e) {}
+    try { if (window.PF138 && typeof PF138.pintarBotao === 'function') PF138.pintarBotao(); } catch (e) {}
+    try { if (typeof window.pcf116Atualizar === 'function') window.pcf116Atualizar(); } catch (e) {}
+  }
+  PF167.repintar = repintar;
+  var _rp = window.pgpRegistroPintar;
+  // ⚠ SOBRESCREVE pgpRegistroPintar
+  window.pgpRegistroPintar = function () {
+    var r = _rp.apply(this, arguments);
+    try {
+      var box = document.getElementById('pgpRegistroLinha'); if (!box || box.style.display === 'none') return r;
+      var reg = (typeof pgpRegistroDaMaquinaAtiva === 'function') ? pgpRegistroDaMaquinaAtiva() : null;
+      var x = reg && reg.visit_id ? ler()[reg.visit_id] : null; if (!x) return r;
+      var rot = (typeof _pgpTipoVisita !== 'undefined' && _pgpTipoVisita === 'preventiva') ? 'Preventiva' : 'Inspeção';
+      var txt = null, cor = null;
+      if (pendente(x) && reg.estado !== 'fila') { cor = 'var(--blue,#2563eb)'; txt = '📥 ' + rot + ' recebida pelo servidor às ' + hhmm(x.recebido_em || x.em) + ' — registrando no sistema (pode fechar o app)'; }
+      else if (x.estado === 'recusado' || x.estado === 'erro') { cor = 'var(--red,#dc2626)'; txt = '⚠ ' + rot + ' RECUSADA pelo servidor: ' + String(x.motivo || 'sem motivo').slice(0, 160) + ' — corrija e toque em Concluir de novo'; }
+      else if (x.estado === 'registrado' && reg.estado !== 'fila') { cor = 'var(--green,#16a34a)'; txt = '✅ ' + rot + ' registrada no sistema às ' + hhmm(x.aplicado_em || x.em) + (reg.trocadas ? ' · ' + reg.trocadas + ' peça(s) trocada(s)' : ''); }
+      if (!txt) return r;
+      box.style.color = cor; box.style.borderColor = cor;
+      box.innerHTML = esc(txt) + (reg.visit_id ? '<div style="font-weight:400;font-size:11px;opacity:.75">' + esc(reg.visit_id) + '</div>' : '');
+    } catch (e) { nota(e, 'registro'); }
+    return r;
+  };
+  // a janela do Concluir: a máquina recusada vai marcada (vai neste envio), com o motivo no lugar do "✅ Já enviada"
+  try {
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) { [].forEach.call(m.addedNodes || [], function (nd) {
+        if (!(nd.nodeType === 1 && nd.classList && nd.classList.contains('pcf116-ov'))) return;
+        setTimeout(function () {
+          try {
+            [].forEach.call(nd.querySelectorAll('label[data-pf163k="recusada"]'), function (lab) {
+              var cb = lab.querySelector('.pcf116-cb'); if (!cb || cb.disabled) return;
+              var ja = lab.querySelector('.ja'); if (ja) { ja.className = 'falta'; ja.textContent = '⚠ Recusada pelo servidor — vai de novo neste envio'; }
+              if (!cb.checked) { cb.checked = true; try { cb.dispatchEvent(new Event('change', { bubbles: true })); } catch (x) {} }
+            });
+          } catch (e) { nota(e, 'janela'); }
+        }, 260);
+      }); });
+    }).observe(document.body, { childList: true });
+  } catch (e) { nota(e, 'janela obs'); }
+
+  // ── 4 · o Concluir: a caixa recebe já, sem esperar o PDF (a fila do aparelho drena logo depois de enfileirar) ─────────────────
+  function drenarJa(motivo) {
+    setTimeout(function () {
+      try { if (window.P121 && typeof P121.drenarAgora === 'function') P121.drenarAgora(motivo); else pgpFlushPending(); } catch (e) { nota(e, 'drenar'); }
+      drenarCaixa(motivo);
+    }, 0);
+  }
+  ['pgpEnviarTodasPreventivas', 'pgpEnviarGS'].forEach(function (nome) {
+    try {
+      var o = window[nome]; if (typeof o !== 'function' || o.__pf167) return;
+      // ⚠ SOBRESCREVE pgpEnviarTodasPreventivas / pgpEnviarGS (só acrescenta o dreno no fim)
+      window[nome] = async function () {
+        var r = await o.apply(this, arguments);
+        try { if (window._pcf121FilaPrimeiro && ligado()) drenarJa('concluir'); } catch (e) {}
+        return r;
+      };
+      window[nome].__pf167 = true;
+    } catch (e) { nota(e, 'embrulho ' + nome); }
+  });
+  // a fila sobe: ao fim, o aviso diz que o SERVIDOR recebeu (não "reenviado" — a hora é a do banco)
+  var _fl = window.pgpFlushPending;
+  // ⚠ SOBRESCREVE pgpFlushPending
+  window.pgpFlushPending = async function () {
+    _recebidasNaRodada = [];
+    var r = await _fl.apply(this, arguments);
+    try {
+      if (_recebidasNaRodada.length && Date.now() - _ultAvisoRecebido > 4000) {
+        _ultAvisoRecebido = Date.now();
+        var n = _recebidasNaRodada.length;
+        aviso('📥 ' + (n > 1 ? n + ' coletas recebidas' : 'Coleta recebida') + ' pelo servidor às ' + hhmm(_recebidasNaRodada[n - 1]) + ' — o sistema registra em instantes. Pode fechar o app.');
+      }
+      if (_recebidasNaRodada.length) repintar();
+    } catch (e) {}
+    return r;
+  };
+
+  // ── 5 · o Apps Script fora (ping sem resposta) não segura a caixa: a visita da fila vai direto ao banco ─────────────────────
+  var _drenando = false;
+  async function drenarCaixa(motivo) {
+    if (_drenando || !ligado() || semSinal()) return 0;
+    if (typeof _pgpGsConnected !== 'undefined' && _pgpGsConnected) return 0;   // com o GAS no ar, a fila de sempre já passa pela caixa
+    _drenando = true;
+    var n = 0;
+    try {
+      var trava = function (fn) {
+        try { if (navigator.locks && navigator.locks.request) return navigator.locks.request('proper-sq', { ifAvailable: true }, function (lk) { return lk ? fn() : 0; }); } catch (e) {}
+        return fn();
+      };
+      n = await trava(async function () {
+        var k = 0, l = pgpGetPending(), vistos = {};
+        for (var i = 0; i < l.length; i++) {
+          var it = l[i]; if (!it) continue;
+          var g = grupo(it.body || {});
+          if (!CX[it.action] || !it.body || !it.body.visit_id) { vistos[g] = 1; continue; }   // ordem: algo antes dela na mesma máquina ⇒ espera
+          if (vistos[g] || vistos['*']) continue;
+          if (it.emVoo && Date.now() - it.emVoo < 180000) { vistos[g] = 1; continue; }
+          var r = await enviar(it.action, it.body, 'pagina');
+          if (!r.ok) { vistos[g] = 1; if (r.rede) break; continue; }
+          var id = _pf113PendId(it);
+          _pf113PendMudar(id, function (x) { return (x.ts === it.ts) ? null : x; });
+          try { pgpRegistroPorVisitId(it.body.visit_id, 'ok'); } catch (e) {}
+          k++;
+        }
+        return k;
+      });
+    } catch (e) { nota(e, 'drenarCaixa'); }
+    finally { _drenando = false; }
+    if (n) { try { pgpUpdatePendingBadge(); } catch (e) {} aviso('📥 ' + (n > 1 ? n + ' coletas recebidas' : 'Coleta recebida') + ' pelo servidor às ' + hhmm() + ' — o sistema registra em instantes.'); repintar(); log('drenarCaixa', motivo, n); }
+    return n;
+  }
+  PF167.drenarCaixa = drenarCaixa;
+  window.addEventListener('online', function () { setTimeout(function () { drenarCaixa('online'); }, 2500); });
+  setInterval(function () {
+    try {
+      if (_cfgUlt !== ligado()) gravarCfgSw();   // a pausa de 30 min acabou (ou a chave mudou): o service worker fica sabendo
+      if (!visivel() || !ligado()) return;
+      if (typeof _pgpGsConnected !== 'undefined' && _pgpGsConnected) return;
+      if (pgpGetPending().some(function (x) { return x && CX[x.action]; })) drenarCaixa('relógio');
+    } catch (e) {}
+  }, 20000);
+
+  // ── início ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  try {
+    gravarCfgSw();
+    setTimeout(function () { atualizar(true).then(function () { repintar(); }); }, 3500);
+    try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (ev) {
+      var d = ev && ev.data; if (!d || d.tipo !== 'proper-outbox-enviado' || !(d.cx && d.cx.length)) return;
+      agendar(1500); atualizar(true);
+    }); } catch (e) {}
+    PF167.ok = true;
+  } catch (e) { nota(e, 'inicio'); }
+})();
+</script>
+<!-- ████ FIM PCF_V167 (PF167) ████ -->
 
 </body>
 </html>
