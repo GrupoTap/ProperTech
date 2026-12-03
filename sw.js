@@ -9,7 +9,8 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v168';  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
+const CACHE = CACHE_BASE + 'v169';  // 03/12/2026 — par do PCF_V167 (📥 o Concluir grava na caixa do banco: Recebido na hora — ProperCare-backlog#386). Sem bump, o celular serve o V166 do cache.
+// antes: 'v168'  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
 // antes: 'v167'  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
 // antes: 'v166'  // 02/12/2026 — par do PCF_V164 (🔎 ler bem: sugestão de peça, caixas de hora e data, cartão de Minhas OS — ProperCare-backlog#383)
 // antes: 'v165'  // 22/11/2026 — par do PCF_V163 (🔧 o envio diz o que já foi e o que falta — ProperCare-backlog#300)
@@ -548,6 +549,10 @@ async function drenarDados(cfg, t0, placar) {
   const db = await idbAbrir('proper_pcf_idb', 'photos');
   if (!db) return;
   try {
+    const cx = await cxCfgLer();                 // PCF_V167: o crachá da caixa de coletas (null = só o caminho antigo)
+    const marcas = await cxMarcas(db);           // PCF_V167: máquina → visitas na caixa ainda sem desfecho
+    let jan = null;
+    try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
     const chaves = await rq(db.transaction('photos', 'readonly').objectStore('photos')
       .getAllKeys(IDBKeyRange.bound('sqi::', 'sqi::￿')));
     const recs = [];
@@ -563,6 +568,12 @@ async function drenarDados(cfg, t0, placar) {
       if (Date.now() - t0 > ORCAMENTO_MS) { placar.sobrou = true; break; }
       const g = grupo(r0);
       if (travados['*'] || travados[g]) continue;
+      // PCF_V167: a peça/cadastro da máquina espera a visita dela ter desfecho na caixa (a ordem de sempre) — antes de abrir a transação
+      if (CX_ESPERA[r0.action] && marcas[g] && marcas[g].length) {
+        const livre = cx ? await cxLiberou(db, cx, marcas[g]) : false;
+        if (!livre) { travados[g] = 1; placar.adiado = true; continue; }
+        delete marcas[g];
+      }
       let st = db.transaction('photos', 'readwrite').objectStore('photos');
       const rec = await rq(st.get(k));
       if (!rec) continue;
@@ -572,8 +583,19 @@ async function drenarDados(cfg, t0, placar) {
       rec.lease_por = 'sw'; rec.lease_ate = Date.now() + LEASE_MS;
       await rq(st.put(rec, k));
       let res = null;
-      try { res = await postarGas(cfg.url, Object.assign({}, rec.body || {}, { action: rec.action, key: cfg.key }), 60000); }
-      catch (e) { placar.falhaRede = true; }
+      if (cx && CX_ACOES[rec.action] && rec.body && rec.body.visit_id) {   // PCF_V167: a visita vai para a caixa do banco (o GAS aplica)
+        const rc = await cxEnviar(cx, rec, jan == null ? null : jan > 0);
+        if (rc.ok) {
+          res = { ok: true, d: { status: 'ok', via: 'caixa' }, http: 200 };
+          await cxMarcar(db, String(rec.body.visit_id), g, cxDono(cx.tok));
+          (marcas[g] = marcas[g] || []).push(String(rec.body.visit_id));   // a peça desta máquina, mais adiante NESTA rodada, também espera
+          (placar.cx = placar.cx || []).push(String(rec.body.visit_id));
+        }
+      }
+      if (!res) {
+        try { res = await postarGas(cfg.url, Object.assign({}, rec.body || {}, { action: rec.action, key: cfg.key }), 60000); }
+        catch (e) { placar.falhaRede = true; }
+      }
       st = db.transaction('photos', 'readwrite').objectStore('photos');
       if (res && res.ok) {
         await rq(st.put({ id: rec.id, ts: rec.ts, action: rec.action, quando: Date.now() }, 'sqd::' + rec.h));
@@ -722,6 +744,68 @@ async function drenarCm(c, t0, placar) {
   } finally { try { db.close(); } catch (e) {} }
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// PCF_V167 / propertech-v169 (03/12/2026) — A VISITA VAI PARA A CAIXA DO BANCO TAMBÉM COM O APP FECHADO. ProperCare-backlog#386 (P3 da #382).
+// O drenarDados manda savePreventiva / saveVisit para a caixa coleta_envio (rpc pc_coleta_enviar, quem 'sw' e se havia tela visível — o
+// comprovante do 2º plano fica no BANCO) em vez do Apps Script; o banco responde na hora e o GAS aplica. Feito ⇒ `sqd::` como sempre +
+// a marca `cxg::<visit_id>` (a página lê e acompanha o desfecho). A peça e o cadastro da MESMA máquina (updateMachineParts, saveMachine)
+// esperam a visita ter desfecho na caixa (pc_coleta_estado) — a ordem de sempre. Sem crachá válido (cfg::supa) ou com a caixa desligada
+// (cfg::cx, gravado pela página) ⇒ o caminho antigo (Apps Script, mesmo visit_id: o GAS deduplica). Nenhum literal aqui.
+// ════════════════════════════════════════════════════════════════════════════
+const CX_ACOES = { savePreventiva: 1, saveVisit: 1 };
+const CX_ESPERA = { updateMachineParts: 1, saveMachine: 1 };
+async function cxCfgLer() {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return null;
+  let c = null, x = null;
+  try { const st = db.transaction('photos', 'readonly').objectStore('photos'); c = await rq(st.get('cfg::supa')); x = await rq(st.get('cfg::cx')); }
+  catch (e) { c = null; }
+  finally { try { db.close(); } catch (e) {} }
+  if (!x || x.ligado !== true) return null;                       // a página desta versão ainda não abriu, ou a caixa está desligada
+  if (!c || !c.url || !c.anon || !c.tok) return null;
+  if (!((c.exp || 0) - Date.now() / 1000 > 120)) return null;    // crachá vencido: o SW não renova (é com a página) — caminho antigo
+  return c;
+}
+async function cxMarcas(db) {
+  const out = {};
+  try {
+    const st = db.transaction('photos', 'readonly').objectStore('photos');
+    const ks = await rq(st.getAllKeys(IDBKeyRange.bound('cxg::', 'cxg::￿')));
+    // a marca de mais de 6 h não segura mais (o mesmo teto da página)
+    for (const k of ks) { const v = await rq(db.transaction('photos', 'readonly').objectStore('photos').get(k)); if (v && v.vid && v.g && Date.now() - (v.ts || 0) < 6 * 3600000) (out[v.g] = out[v.g] || []).push(v.vid); }
+  } catch (e) {}
+  return out;
+}
+// de quem é a visita (o sub do crachá): a página só acompanha as do crachá dela
+function cxDono(tok) { try { return String(JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''); } catch (e) { return ''; } }
+async function cxMarcar(db, vid, g, dono) {
+  try { await rq(db.transaction('photos', 'readwrite').objectStore('photos').put({ vid, g, ts: Date.now(), quem: 'sw', dono: dono || undefined }, 'cxg::' + vid)); } catch (e) {}
+}
+// todas as visitas desta máquina na caixa já têm desfecho? (registrada, já existia, recusada, erro — ou não é desta pessoa) ⇒ libera
+async function cxLiberou(db, c, vids) {
+  const est = {};
+  for (let i = 0; i < vids.length; i += 80) {   // de 80 em 80 (o teto da rpc); só apaga a marca da visita que a resposta trouxe
+    const r = await cmRpc(c, 'pc_coleta_estado', { p: { vids: vids.slice(i, i + 80) } }, 15000);
+    if (!r.ok) return false;
+    ((r.d && r.d.itens) || []).forEach((it) => { est[it.visit_id] = it.estado; });
+  }
+  let livre = true;
+  for (const v of vids) {
+    if (est[v] === 'recebido' || est[v] === 'aplicando') { livre = false; continue; }
+    try { await rq(db.transaction('photos', 'readwrite').objectStore('photos').delete('cxg::' + v)); } catch (e) {}
+  }
+  return livre;
+}
+// UMA visita para a caixa → { ok, d } · { rede } · { fora } (as duas últimas: o caminho antigo cuida)
+async function cxEnviar(c, rec, vis) {
+  const corpo = {};
+  Object.keys(rec.body || {}).forEach((k) => { if (k !== 'key' && k !== 'action' && k !== 'google_credential') corpo[k] = rec.body[k]; });
+  const r = await cmRpc(c, 'pc_coleta_enviar', { p: { acao: rec.action, corpo, fotos: [], quem: 'sw', vis } }, 20000);
+  if (r.rede || !r.ok) return r;
+  if (!r.d || r.d.ok !== true) return { fora: (r.d && r.d.motivo) || 'recusado' };
+  return { ok: true, d: r.d };
+}
+
 async function drenarTudo() {
   const t0 = Date.now();
   const placar = { n: 0, falhaRede: false, sobrou: false, adiado: false };
@@ -751,7 +835,7 @@ async function drenarTudo() {
       const cs = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
       const semEsp = _v117SemEspelho;
       if (cs.some((c) => /\/ProperTech\//.test(c.url || ''))) _v117SemEspelho = false;   // só o PCF age no aviso
-      cs.forEach((c) => { try { c.postMessage({ tipo: 'proper-outbox-enviado', n: placar.n, semEspelho: semEsp, cm: placar.cm || [] }); } catch (e) {} });
+      cs.forEach((c) => { try { c.postMessage({ tipo: 'proper-outbox-enviado', n: placar.n, semEspelho: semEsp, cm: placar.cm || [], cx: placar.cx || [] }); } catch (e) {} });
     } catch (e) {}
   }
   return placar;
