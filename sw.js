@@ -875,7 +875,8 @@ async function fxSubirArquivo(c, job) {   // → { ok } · { fora }
     let r, d = null;
     try {
       const ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(120000) : undefined;
-      r = await fetch(c.url + '/storage/v1/object/coleta-midia/' + String(rv.d.path), { method: 'POST', signal: ctl,
+      const bk = /^coleta-(midia|pdf)$/.test(String(rv.d.bucket || '')) ? rv.d.bucket : 'coleta-midia';   // o PDF: coleta-pdf (o banco diz)
+      r = await fetch(c.url + '/storage/v1/object/' + bk + '/' + String(rv.d.path), { method: 'POST', signal: ctl,
         headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': a.mime, 'x-upsert': 'false' }, body: cmBlob(b64, a.mime) });
       const t = await r.text(); try { d = JSON.parse(t); } catch (e) {}
     } catch (e) { return { fora: 'rede' }; }

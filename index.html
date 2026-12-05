@@ -51287,9 +51287,11 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   var BUCKET = 'coleta-midia', TETO = { foto: 5242880, pdf: 20971520 }, TETO_CORPO = 900000, DESLIGA_MS = 30 * 60000;
   var desligadoAte = 0;
   function ligado() { try { if (localStorage.getItem('fcx') === 'off') return false; } catch (e) {} return Date.now() >= desligadoAte; }
-  function desligar(motivo) { desligadoAte = Date.now() + DESLIGA_MS; log('caminho novo pausado 30 min:', motivo); gravarCfgSw(); }
+  function desligar(motivo) { desligadoAte = Date.now() + DESLIGA_MS; log('caminho novo pausado 30 min:', motivo); }
   PF168.ligado = ligado;
-  function gravarCfgSw() { try { if (typeof pgpIdbSet === 'function') return pgpIdbSet('cfg::fcx', { ligado: ligado(), ts: Date.now() }).catch(function (e) { nota(e, 'cfg sw'); }); } catch (e) { nota(e, 'cfg sw'); } }
+  // (auditoria 2, nº 8) para o service worker vale só a chave do aparelho (a pausa de 30 min é desta página: não fica gravada)
+  function chaveAparelho() { try { return localStorage.getItem('fcx') !== 'off'; } catch (e) { return true; } }
+  function gravarCfgSw() { try { if (typeof pgpIdbSet === 'function') return pgpIdbSet('cfg::fcx', { ligado: chaveAparelho(), ts: Date.now() }).catch(function (e) { nota(e, 'cfg sw'); }); } catch (e) { nota(e, 'cfg sw'); } }
   function visivel() { try { return document.visibilityState !== 'hidden'; } catch (e) { return true; } }
   function claims(tok) { try { return JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) || {}; } catch (e) { return {}; } }
   function subSessao() {
@@ -51365,7 +51367,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
       var r, t2 = '', dd = null;
       try {
         var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(180000) : undefined;
-        r = await fetch(SUPA + '/storage/v1/object/' + BUCKET + '/' + String(d.path), { method: 'POST', signal: ctl,
+        r = await fetch(SUPA + '/storage/v1/object/' + (/^coleta-(midia|pdf)$/.test(String(d.bucket || '')) ? d.bucket : BUCKET) + '/' + String(d.path), { method: 'POST', signal: ctl,   // o bucket que o banco disse (o PDF: coleta-pdf)
           headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': a.mime, 'x-upsert': 'false' }, body: blobDe(job.body.base64, a.mime) });
         t2 = await r.text();
       } catch (e) { return { fora: 'o arquivo não subiu (' + msg(e) + ')' }; }
