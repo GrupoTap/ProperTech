@@ -9,7 +9,8 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v169';  // 03/12/2026 — par do PCF_V167 (📥 o Concluir grava na caixa do banco: Recebido na hora — ProperCare-backlog#386). Sem bump, o celular serve o V166 do cache.
+const CACHE = CACHE_BASE + 'v170';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
+// antes: 'v169'  // 03/12/2026 — par do PCF_V167 (📥 o Concluir grava na caixa do banco: Recebido na hora — ProperCare-backlog#386). Sem bump, o celular serve o V166 do cache.
 // antes: 'v168'  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
 // antes: 'v167'  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
 // antes: 'v166'  // 02/12/2026 — par do PCF_V164 (🔎 ler bem: sugestão de peça, caixas de hora e data, cartão de Minhas OS — ProperCare-backlog#383)
@@ -491,6 +492,7 @@ async function drenarForms(cfg, t0, placar, temLock) {
     const jobs = await rq(db.transaction('outbox', 'readonly').objectStore('outbox').getAll());
     const pend = (jobs || []).filter((j) => j && j.status === 'pending' && j.url && j.body)
       .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    const _fx = await fxCfg(); if (_fx) fxOrdem(pend);   // propertech-v170 (ProperCare-backlog#388): os dados do formulário na frente — linha nova declarada
     for (const j of pend) {
       if (Date.now() - t0 > ORCAMENTO_MS) { placar.sobrou = true; break; }
       if (j.nextRetryAt && j.nextRetryAt > Date.now()) continue;
@@ -502,6 +504,7 @@ async function drenarForms(cfg, t0, placar, temLock) {
       if (!temLock && cur.lease_ate && cur.lease_ate > Date.now()) { placar.adiado = true; continue; }
       cur.lease_ate = Date.now() + LEASE_MS; cur.lease_por = 'sw';
       await rq(st.put(cur));
+      if (_fx && (await fxTentar(_fx, db, cur)) === 'feito') { placar.n++; continue; }   // propertech-v170 (#388): o caminho novo (bucket/caixa) — linha nova declarada
       const corpo = Object.assign({}, cur.body, { key: cfg.key });
       if (cur.kind === 'saveFormulario') corpo.fotos_json = await fotosJson(db, cur);
       let res = null;
@@ -804,6 +807,122 @@ async function cxEnviar(c, rec, vis) {
   if (r.rede || !r.ok) return r;
   if (!r.d || r.d.ok !== true) return { fora: (r.d && r.d.motivo) || 'recusado' };
   return { ok: true, d: r.d };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// PCF_V168 / propertech-v170 (05/12/2026) — A FILA DOS FORMULÁRIOS PELO CAMINHO NOVO TAMBÉM COM O APP FECHADO. ProperCare-backlog#388 (P5 da #382).
+// Decisão R2 do Fernando (05/12): os três que esvaziam a fila `properSafe` (o formulário, o PCF e este SW) usam o caminho novo.
+// No drenarForms (duas linhas inseridas, declaradas): os DADOS (saveFormulario) vão primeiro e para a caixa coleta_envio (rpc
+// pc_coleta_enviar, quem 'sw' — o comprovante do 2º plano fica no BANCO); a FOTO (salvarFotoForm) e o PDF (salvarPdfDrive) sobem como
+// arquivo para o bucket coleta-midia, com a MESMA identidade do FCX_V1 do formulário (sha-256 de foto_uid / pdf_uid). O formulário,
+// quando abrir de novo, acompanha o desfecho da caixa. Sem crachá válido (cfg::supa), caixa desligada (cfg::cx) ou a chave do
+// formulário desligada (cfg::fcx, gravado pelo PCF V168) — ou qualquer recusa — ⇒ o envio de SEMPRE, na mesma volta (o Apps Script
+// deduplica pela mesma identidade). Nenhum literal aqui: endereço, chave anon e crachá vêm do que a página gravou.
+// ════════════════════════════════════════════════════════════════════════════
+const FX_TETO = { foto: 5242880, pdf: 20971520 };
+const FX_CAMPOS_FOTO = ['os', 'cliente', 'secao', 'legenda', 'nomeArquivo', 'mimeType', 'categoria', 'entity_type', 'maquina_id', 'maquina_label',
+                        'os_id', 'createdBy', 'foto_uid', 'client_ts'];
+const FX_CAMPOS_PDF = ['os_id', 'os_numero', 'cliente', 'maquina_id', 'maquina_label', 'fileName', 'categoria', 'caption', 'createdBy', 'pdf_uid'];
+const FX_RE_UID = /^[A-Za-z0-9_.:-]{6,160}$/;
+async function fxCfg() {
+  const c = await cxCfgLer();                                     // crachá válido + caixa ligada (PCF V167)
+  if (!c) return null;
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return null;
+  let f = null;
+  try { f = await rq(db.transaction('photos', 'readonly').objectStore('photos').get('cfg::fcx')); }
+  catch (e) { f = null; }
+  finally { try { db.close(); } catch (e) {} }
+  return (f && f.ligado === true) ? c : null;                     // o PCF V168 ainda não abriu, ou a chave do formulário está desligada
+}
+function fxOrdem(pend) {   // os dados do formulário na frente (a ordem de criação entre os iguais)
+  pend.sort((a, b) => ((b.kind === 'saveFormulario') - (a.kind === 'saveFormulario')) || ((a.createdAt || 0) - (b.createdAt || 0)));
+}
+function fxLeve(b, campos, acao) { const m = { acao }; campos.forEach((k) => { if (b[k] !== undefined && b[k] !== null && b[k] !== '') m[k] = String(b[k]).slice(0, 300); }); return m; }
+function fxArquivo(job) {   // a MESMA régua do FCX_V1 e do PF168
+  const b = job && job.body;
+  if (!b || typeof b.base64 !== 'string' || !b.base64) return null;
+  if (job.kind === 'salvarFotoForm') {
+    const mime = String(b.mimeType || 'image/jpeg').toLowerCase();
+    if (!/^image\/(jpeg|png|webp)$/.test(mime) || !FX_RE_UID.test(String(b.foto_uid || '')) || !/^foto_[a-z0-9_]{1,40}$/.test(String(b.categoria || ''))
+        || !String(b.nomeArquivo || '').trim()) return null;
+    return { tipo: 'foto', mime, ident: String(b.foto_uid), meta: fxLeve(b, FX_CAMPOS_FOTO, 'salvarFotoForm') };
+  }
+  if (job.kind === 'salvarPdfDrive') {
+    if (!FX_RE_UID.test(String(b.pdf_uid || '')) || !/^pdf_[a-z0-9_]{1,40}$/.test(String(b.categoria || '')) || !String(b.os_id || '').trim()
+        || !/\.pdf$/i.test(String(b.fileName || ''))) return null;
+    return { tipo: 'pdf', mime: 'application/pdf', ident: String(b.pdf_uid), meta: fxLeve(b, FX_CAMPOS_PDF, 'salvarPdfDrive') };
+  }
+  return null;
+}
+async function fxUid(tipo, ident) {
+  try {
+    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fcx|' + tipo + '|' + ident));
+    return 'cm' + Array.from(new Uint8Array(h)).map((x) => ('0' + x.toString(16)).slice(-2)).join('').slice(0, 32);
+  } catch (e) { return null; }
+}
+async function fxSubirArquivo(c, job) {   // → { ok } · { fora }
+  const a = fxArquivo(job);
+  if (!a) return { fora: 'corpo fora da régua' };
+  const b64 = job.body.base64, pad = b64.slice(-2) === '==' ? 2 : (b64.slice(-1) === '=' ? 1 : 0), n = Math.floor(b64.length * 3 / 4) - pad;
+  if (n <= 0 || n > FX_TETO[a.tipo]) return { fora: 'tamanho ' + n };
+  const uid = await fxUid(a.tipo, a.ident);
+  if (!uid) return { fora: 'sem crypto.subtle' };
+  const rv = await cmRpc(c, 'pc_coleta_midia_reservar', { p: { uid, mime: a.mime, bytes: n, meta: a.meta } }, 20000);
+  if (!rv.ok) return { fora: 'reserva: ' + (rv.erro || '?') };
+  if (rv.d.ok !== true) return { fora: 'reserva: ' + (rv.d.motivo || '?') };
+  if (!rv.d.ja) {
+    let r, d = null;
+    try {
+      const ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(120000) : undefined;
+      r = await fetch(c.url + '/storage/v1/object/coleta-midia/' + String(rv.d.path), { method: 'POST', signal: ctl,
+        headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': a.mime, 'x-upsert': 'false' }, body: cmBlob(b64, a.mime) });
+      const t = await r.text(); try { d = JSON.parse(t); } catch (e) {}
+    } catch (e) { return { fora: 'rede' }; }
+    const dup = r.status === 409 || (d && (String(d.statusCode) === '409' || /duplicate|already exists/i.test(String(d.error || d.message || ''))));
+    if (!r.ok && !dup) return { fora: 'o bucket recusou (HTTP ' + r.status + ')' };
+  }
+  const cf = await cmRpc(c, 'pc_coleta_midia_confirmar', { p: { uid, quem: 'sw', vis: null } }, 20000);
+  if (!cf.ok) return { fora: 'confirmar: ' + (cf.erro || '?') };
+  return cf.d.ok === true ? { ok: true } : { fora: 'confirmar: ' + (cf.d.motivo || '?') };
+}
+async function fxDados(c, db, job) {   // → { ok, caixa } · { fora }
+  const corpo = {};
+  Object.keys(job.body || {}).forEach((k) => { if (k !== 'key' && k !== 'action' && k !== 'google_credential') corpo[k] = job.body[k]; });
+  try { corpo.fotos_json = await fotosJson(db, job); } catch (e) {}
+  if (!/^[A-Za-z0-9_.-]{6,150}$/.test(String(corpo.form_uid || '')) || !String(corpo.os_id || '').trim() || !String(corpo.tipo_formulario || '').trim()) return { fora: 'corpo' };
+  let t = ''; try { t = JSON.stringify(corpo); } catch (e) { return { fora: 'corpo' }; }
+  if (t.length > 900000 || /data:[a-z]+\/[a-z0-9.+-]+;base64/i.test(t)) return { fora: 'corpo grande ou com arquivo' };
+  const r = await cmRpc(c, 'pc_coleta_enviar', { p: { acao: 'saveFormulario', corpo, fotos: [], quem: 'sw', vis: null } }, 20000);
+  if (!r.ok) return { fora: 'caixa: ' + (r.erro || '?') };
+  if (!r.d || r.d.ok !== true) return { fora: 'caixa: ' + ((r.d && r.d.motivo) || '?') };
+  return { ok: true, caixa: { estado: String(r.d.estado || 'recebido'), recebido_em: r.d.recebido_em || null, aplicado_em: r.d.aplicado_em || null,
+                              motivo: r.d.motivo || null, visit_id: String(r.d.visit_id || ('form:' + corpo.form_uid)), ja: !!r.d.ja } };
+}
+// o envio deste job pelo caminho novo: 'feito' (o job foi fechado aqui) · null (o envio de sempre, na mesma volta)
+async function fxTentar(c, db, cur) {
+  try {
+    if (!cur || !/^(saveFormulario|salvarFotoForm|salvarPdfDrive)$/.test(cur.kind || '')) return null;
+    const r = cur.kind === 'saveFormulario' ? await fxDados(c, db, cur) : await fxSubirArquivo(c, cur);
+    if (!r.ok) return null;
+    const stores = db.objectStoreNames.contains('photos') ? ['outbox', 'photos'] : ['outbox'];
+    const tx = db.transaction(stores, 'readwrite');
+    const st = tx.objectStore('outbox');
+    const now = await rq(st.get(cur.jobId));
+    if (!now) return 'feito';
+    delete now.lease_ate; delete now.lease_por;
+    now.tries = (now.tries || 0) + 1; now.updatedAt = Date.now();
+    now.status = 'done'; now.lastError = ''; now.nextRetryAt = 0; now.enviado_por = 'sw';
+    if (now.kind === 'saveFormulario') now.result = { status: 'ok', ok: true, caixa: r.caixa };
+    else {
+      now.result = { status: 'ok', ok: true, url: '', nuvem: true }; now.body = null;
+      if (now.kind === 'salvarFotoForm' && now.photoId != null && stores.length > 1) {
+        try { const sp = tx.objectStore('photos'); const p = await rq(sp.get(now.photoId)); if (p) { p.uploadStatus = 'ok'; p.uploadUrl = p.uploadUrl || ''; await rq(sp.put(p)); } } catch (e) {}
+      }
+    }
+    await rq(st.put(now));
+    return 'feito';
+  } catch (e) { return null; }
 }
 
 async function drenarTudo() {
