@@ -1947,8 +1947,16 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   pc_coleta_envio_chave(false) no banco ou pcf167=off no aparelho. Bloco PF167 no fim do body; mudaram DUAS linhas pre-existentes,
   declaradas: o selo do PF163 pergunta ao PF167, e o PF140 expoe gravarResumo (a situacao da OS que volta pela caixa).
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V167</title>
-<meta name="app-build" content="PCF_V167" data-date="2026-12-03">
+<!--
+  PCF_V168 · A FILA DOS FORMULARIOS PELO CAMINHO NOVO TAMBEM QUANDO O PCF ENVIA · 05/12/2026 · feito SOBRE o PCF_V167 no ar · par sw
+  propertech-v170 · SQL 176_COLETA_FORMS (roda ANTES) · GAS v199 (merge ANTES) · FCX_V1 dos formularios. ProperCare-backlog#388 (P5 da
+  #382, decisao R2). Quando o PCF esvazia a fila dos formularios (_pf113DrenarForms), os dados (saveFormulario) vao primeiro e para a
+  caixa do banco; a foto e o PDF sobem como arquivo para o bucket coleta-midia, com a mesma identidade do formulario. Qualquer recusa
+  ou sem cracha = o envio de sempre, na mesma volta. Chave de volta: localStorage.fcx = 'off' (vale para o formulario, o PCF e o SW).
+  Bloco PF168 no fim do body; DUAS linhas inseridas no _pf113DrenarForms e UMA no lerEnvios do PF118 (declaradas); nenhuma antiga mudou.
+-->
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V168</title>
+<meta name="app-build" content="PCF_V168" data-date="2026-12-05">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -24603,6 +24611,7 @@ async function _pf113DrenarForms(opt) {
         var jobs = await _pf113Req(db.transaction('outbox', 'readonly').objectStore('outbox').getAll());
         var pend = (jobs || []).filter(function (j) { return j && j.status === 'pending' && j.url && j.body; })
           .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+        if (window.PF168 && PF168.ordem) pend = PF168.ordem(pend);   // PCF_V168 (ProperCare-backlog#388): os dados do formulário na frente — linha nova declarada
         for (var i = 0; i < pend.length; i++) {
           if (opt.tetoMs && Date.now() - t0 > opt.tetoMs) break;
           var j = pend[i];
@@ -24614,6 +24623,7 @@ async function _pf113DrenarForms(opt) {
           if (!cur || cur.status !== 'pending' || (!temLock && cur.lease_ate && cur.lease_ate > Date.now())) continue;
           cur.lease_ate = Date.now() + 150000; cur.lease_por = 'pcf';
           await _pf113Req(st.put(cur));
+          var _f168 = (window.PF168 && PF168.tentar) ? await PF168.tentar(db, cur) : null; if (_f168 === 'feito') { enviados++; continue; }   // PCF_V168 (#388): o caminho novo (bucket/caixa) — linha nova declarada
           var corpo = Object.assign({}, cur.body);
           if (cur.kind === 'saveFormulario') corpo.fotos_json = await _pf113FotosJson(db, cur);
           corpo.key = _AUTH_HASH;
@@ -33260,6 +33270,7 @@ try{
         var adm = !!(tr && (tr.motivo === 'tarefa_adm' || tr.codigo === 'tarefa_adm'));
         out[tid] = { em: em, form_uid: String(j.body.form_uid || ''), estado: j.status === 'done' ? (adm ? 'adm' : (tr && tr.concluida === false ? 'nao_concluiu' : (tr && tr.concluida ? 'concluiu' : 'chegou'))) : (j.status === 'dead' ? 'travado' : 'fila'),
                      motivo: tr ? String(tr.motivo_txt || tr.motivo || '') : '' };
+        if (window.PF168 && PF168.naCaixa && PF168.naCaixa(j)) out[tid].estado = 'fila';   // PCF_V168 (#388): na caixa e sem desfecho ainda = na fila — linha nova declarada
       });
       if (db.objectStoreNames.contains('drafts')) {
         var ds = await _pf113Req(db.transaction('drafts', 'readonly').objectStore('drafts').getAll());
@@ -51249,6 +51260,195 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 })();
 </script>
 <!-- ████ FIM PCF_V167 (PF167) ████ -->
+<!-- ████ PCF_V168 (PF168) · ☁️ A FILA DOS FORMULÁRIOS PELO CAMINHO NOVO TAMBÉM QUANDO O PCF ENVIA · ProperCare-backlog#388 (P5 da #382) ████ -->
+<script>
+/* PCF_V168 (PF168) — 05/12/2026. Par: SQL 176_COLETA_FORMS (roda ANTES) · GAS v199 (merge ANTES) · FCX_V1 dos formulários com
+   fila (ProperForms) · sw propertech-v170 (o mesmo com o app fechado). Decisão R2 do Fernando (05/12): os TRÊS que esvaziam a fila
+   dos formulários (o formulário, o PCF e o service worker) usam o caminho novo.
+   O PCF esvazia a fila `properSafe` dos formulários quando o técnico volta ao pipeline (_pf113DrenarForms, V113). Até a V167 ele
+   mandava tudo ao Apps Script. Agora, com o crachá do PIN e a chave ligada:
+     · os DADOS (saveFormulario) vão primeiro (R3) e para a caixa do banco (pc_coleta_enviar): o envio fica "done" com a caixa no
+       resultado; o próprio formulário, quando abrir de novo, acompanha o desfecho (FCX_V1);
+     · a FOTO (salvarFotoForm) e o PDF (salvarPdfDrive) sobem como arquivo para o bucket coleta-midia (reservar → subir → confirmar),
+       com a MESMA identidade do FCX (foto_uid / pdf_uid → o mesmo uid no bucket): nunca viram dois.
+   Qualquer coisa fora disso (sem crachá, chave desligada — localStorage.fcx = 'off' —, recusa, sem resposta) ⇒ o envio de SEMPRE, na
+   mesma volta (o Apps Script deduplica pela mesma identidade). Duas linhas inseridas no _pf113DrenarForms (declaradas); nenhuma antiga
+   mudou. Grava cfg::fcx para o service worker saber da chave. */
+(function () {
+  'use strict';
+  try { if (window.PF168) return; } catch (e) { return; }
+  var PF168 = window.PF168 = { versao: 'PCF_V168', erros: [], log: [], arquivos: 0, dados: 0, caidas: 0 };
+  function msg(e) { try { return String((e && (e.message || e.name)) || e || '').slice(0, 200); } catch (x) { return '?'; } }
+  function nota(e, onde) { try { PF168.erros.push(onde + ': ' + msg(e)); if (PF168.erros.length > 40) PF168.erros.shift(); } catch (x) {} }
+  function log() { try { PF168.log.push(new Date().toISOString().slice(11, 19) + ' ' + [].slice.call(arguments).join(' ')); if (PF168.log.length > 80) PF168.log.shift(); } catch (x) {} }
+  var SUPA = (typeof PCF_SUPA_URL === 'string' && PCF_SUPA_URL) ? PCF_SUPA_URL : '';
+  var ANON = (typeof PCF_SUPA_ANON === 'string' && PCF_SUPA_ANON) ? PCF_SUPA_ANON : '';
+  if (!SUPA || !ANON || typeof window._pcfSupaToken !== 'function') { PF168.sem = 'endereço do banco ou crachá'; return; }
+  var BUCKET = 'coleta-midia', TETO = { foto: 5242880, pdf: 20971520 }, TETO_CORPO = 900000, DESLIGA_MS = 30 * 60000;
+  var desligadoAte = 0;
+  function ligado() { try { if (localStorage.getItem('fcx') === 'off') return false; } catch (e) {} return Date.now() >= desligadoAte; }
+  function desligar(motivo) { desligadoAte = Date.now() + DESLIGA_MS; log('caminho novo pausado 30 min:', motivo); }
+  PF168.ligado = ligado;
+  // (auditoria 2, nº 8) para o service worker vale só a chave do aparelho (a pausa de 30 min é desta página: não fica gravada)
+  function chaveAparelho() { try { return localStorage.getItem('fcx') !== 'off'; } catch (e) { return true; } }
+  function gravarCfgSw() { try { if (typeof pgpIdbSet === 'function') return pgpIdbSet('cfg::fcx', { ligado: chaveAparelho(), ts: Date.now() }).catch(function (e) { nota(e, 'cfg sw'); }); } catch (e) { nota(e, 'cfg sw'); } }
+  function visivel() { try { return document.visibilityState !== 'hidden'; } catch (e) { return true; } }
+  function claims(tok) { try { return JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) || {}; } catch (e) { return {}; } }
+  function subSessao() {
+    try {
+      var s = JSON.parse(localStorage.getItem('proper_session') || sessionStorage.getItem('proper_session') || 'null');
+      var u = s && (s.id_tecnico || (s.tecnico && s.tecnico.id));
+      return u ? String(u) : '';
+    } catch (e) { return ''; }
+  }
+  async function cracha() {   // o crachá desta pessoa (o mesmo que o PF166/PF167 usam); outra pessoa ou sem sessão = nada
+    var t = null;
+    try { t = await _pcfSupaToken(); } catch (e) { t = null; }
+    if (!t || String(claims(t).sub || '') !== subSessao() || claims(t).pc_pin !== '1') return null;
+    return t;
+  }
+  async function rpc(fn, args, tok) {
+    var r, txt = '', d = null;
+    try {
+      var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined;
+      r = await fetch(SUPA + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
+        headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+      txt = await r.text();
+    } catch (e) { return { rede: true, erro: 'sem resposta do banco (' + msg(e) + ')' }; }
+    try { d = JSON.parse(txt); } catch (e) { d = null; }
+    if (r.status === 404 && d && (d.code === 'PGRST202' || /Could not find the function/i.test(d.message || ''))) return { semSql: true, erro: 'o banco ainda não tem o caminho novo' };
+    if (!r.ok) return { recusa: true, erro: (d && (d.message || d.hint)) || ('HTTP ' + r.status) };
+    return { ok: true, d: d };
+  }
+  function blobDe(b64, mime) { var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n); for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: mime }); }
+  function bytesDe(b64) { var n = b64.length, p = (b64.slice(-2) === '==') ? 2 : (b64.slice(-1) === '=' ? 1 : 0); return Math.floor(n * 3 / 4) - p; }
+  async function uidDe(tipo, ident) {   // a MESMA régua do FCX_V1 (o mesmo arquivo = a mesma reserva, venha de onde vier)
+    try {
+      if (!window.crypto || !crypto.subtle || typeof TextEncoder !== 'function') return null;
+      var h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fcx|' + tipo + '|' + ident));
+      return 'cm' + Array.prototype.map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('').slice(0, 32);
+    } catch (e) { return null; }
+  }
+  var CAMPOS_FOTO = ['os', 'cliente', 'secao', 'legenda', 'nomeArquivo', 'mimeType', 'categoria', 'entity_type', 'maquina_id', 'maquina_label',
+                     'os_id', 'createdBy', 'foto_uid', 'client_ts'];
+  var CAMPOS_PDF = ['os_id', 'os_numero', 'cliente', 'maquina_id', 'maquina_label', 'fileName', 'categoria', 'caption', 'createdBy', 'pdf_uid'];
+  var RE_UID = /^[A-Za-z0-9_.:-]{6,160}$/;
+  function corpoLeve(b, campos, acao) { var m = { acao: acao }; campos.forEach(function (k) { if (b[k] !== undefined && b[k] !== null && b[k] !== '') m[k] = String(b[k]).slice(0, 300); }); return m; }
+  function arquivoDoJob(job) {   // a MESMA régua do FCX_V1
+    var b = job && job.body;
+    if (!b || typeof b.base64 !== 'string' || !b.base64) return null;
+    if (job.kind === 'salvarFotoForm') {
+      var mime = String(b.mimeType || 'image/jpeg').toLowerCase();
+      if (!/^image\/(jpeg|png|webp)$/.test(mime) || !RE_UID.test(String(b.foto_uid || '')) || !/^foto_[a-z0-9_]{1,40}$/.test(String(b.categoria || ''))
+          || !String(b.nomeArquivo || '').trim()) return null;
+      return { tipo: 'foto', mime: mime, ident: String(b.foto_uid), meta: corpoLeve(b, CAMPOS_FOTO, 'salvarFotoForm') };
+    }
+    if (job.kind === 'salvarPdfDrive') {
+      if (!RE_UID.test(String(b.pdf_uid || '')) || !/^pdf_[a-z0-9_]{1,40}$/.test(String(b.categoria || '')) || !String(b.os_id || '').trim()
+          || !/\.pdf$/i.test(String(b.fileName || ''))) return null;
+      return { tipo: 'pdf', mime: 'application/pdf', ident: String(b.pdf_uid), meta: corpoLeve(b, CAMPOS_PDF, 'salvarPdfDrive') };
+    }
+    return null;
+  }
+  // UM arquivo → { ok } ou { fora: motivo } (o envio de sempre cuida, na mesma volta)
+  async function enviarArquivo(job, tok) {
+    var a = arquivoDoJob(job);
+    if (!a) return { fora: 'corpo fora da régua do caminho novo' };
+    var n = bytesDe(job.body.base64);
+    if (n <= 0 || n > TETO[a.tipo]) return { fora: 'tamanho ' + n };
+    var uid = await uidDe(a.tipo, a.ident);
+    if (!uid) return { fora: 'sem crypto.subtle' };
+    var rv = await rpc('pc_coleta_midia_reservar', { p: { uid: uid, mime: a.mime, bytes: n, meta: a.meta } }, tok);
+    if (rv.semSql) { desligar(rv.erro); return { fora: rv.erro }; }
+    if (!rv.ok) return { fora: 'reserva: ' + rv.erro };
+    var d = rv.d || {};
+    if (d.ok !== true) { if (d.motivo === 'desligado') desligar('chave desligada no banco'); return { fora: 'reserva: ' + (d.motivo || '?') }; }
+    if (!d.ja) {
+      var r, t2 = '', dd = null;
+      try {
+        var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(180000) : undefined;
+        r = await fetch(SUPA + '/storage/v1/object/' + (/^coleta-(midia|pdf)$/.test(String(d.bucket || '')) ? d.bucket : BUCKET) + '/' + String(d.path), { method: 'POST', signal: ctl,   // o bucket que o banco disse (o PDF: coleta-pdf)
+          headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': a.mime, 'x-upsert': 'false' }, body: blobDe(job.body.base64, a.mime) });
+        t2 = await r.text();
+      } catch (e) { return { fora: 'o arquivo não subiu (' + msg(e) + ')' }; }
+      try { dd = JSON.parse(t2); } catch (e) { dd = null; }
+      var dup = r.status === 409 || (dd && (String(dd.statusCode) === '409' || /duplicate|already exists/i.test(String(dd.error || dd.message || ''))));
+      if (!r.ok && !dup) return { fora: 'o bucket recusou (HTTP ' + r.status + ')' };
+    }
+    var cf = await rpc('pc_coleta_midia_confirmar', { p: { uid: uid, quem: 'pagina', vis: visivel() } }, tok);
+    if (!cf.ok) return { fora: 'confirmar: ' + cf.erro };
+    if (cf.d && cf.d.ok === true) return { ok: true };
+    return { fora: 'confirmar: ' + ((cf.d && cf.d.motivo) || '?') };
+  }
+  function corpoServe(c) {
+    if (!/^[A-Za-z0-9_.-]{6,150}$/.test(String(c.form_uid || ''))) return 'sem form_uid';
+    if (!String(c.os_id || '').trim() || !String(c.tipo_formulario || '').trim()) return 'sem os_id ou tipo_formulario';
+    var t = ''; try { t = JSON.stringify(c); } catch (e) { return 'corpo ilegível'; }
+    if (t.length > TETO_CORPO) return 'corpo grande';
+    if (/data:[a-z]+\/[a-z0-9.+-]+;base64/i.test(t)) return 'corpo leva arquivo (base64)';
+    return '';
+  }
+  async function enviarDados(db, job, tok) {
+    var c = {};
+    Object.keys(job.body || {}).forEach(function (k) { if (k !== 'action' && k !== 'key' && k !== 'google_credential') c[k] = job.body[k]; });
+    try { if (typeof _pf113FotosJson === 'function') c.fotos_json = await _pf113FotosJson(db, job); } catch (e) {}
+    var porque = corpoServe(c);
+    if (porque) return { fora: porque };
+    var rv = await rpc('pc_coleta_enviar', { p: { acao: 'saveFormulario', corpo: c, fotos: [], quem: 'pagina', vis: visivel() } }, tok);
+    if (rv.semSql) { desligar(rv.erro); return { fora: rv.erro }; }
+    if (!rv.ok) return { fora: 'caixa: ' + rv.erro };
+    var d = rv.d || {};
+    if (d.ok !== true) { if (d.motivo === 'desligado') desligar('caixa desligada no banco'); return { fora: 'caixa: ' + (d.motivo || '?') }; }
+    return { ok: true, caixa: { estado: String(d.estado || 'recebido'), recebido_em: d.recebido_em || null, aplicado_em: d.aplicado_em || null,
+                                motivo: d.motivo || null, visit_id: String(d.visit_id || ('form:' + c.form_uid)), ja: !!d.ja,
+                                sub: String(claims(tok).sub || ''), em: Date.now() } };
+  }
+  function req(r) { return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
+
+  // o envio do formulário que está na caixa e ainda não teve desfecho (a régua do FCX_V1, com o mesmo prazo de 48 h): o card do pipeline
+  // o mostra como "na fila", nunca como "chegou" (auditoria 1, nº 1) — o servidor ainda pode recusar
+  PF168.naCaixa = function (j) {
+    try { return !!(j && j.kind === 'saveFormulario' && j.status === 'done' && j.result && j.result.caixa && /^(recebido|aplicando)$/.test(j.result.caixa.estado)
+                    && Date.now() - (j.result.caixa.em || j.updatedAt || 0) < 48 * 3600000); } catch (e) { return false; }
+  };
+  // ── a costura 1 do _pf113DrenarForms: os dados do formulário na frente (só com o caminho novo valendo) ─────────────────────
+  PF168.ordem = function (pend) {
+    try {
+      if (!ligado() || !Array.isArray(pend)) return pend;
+      return pend.slice().sort(function (a, b) { return (b.kind === 'saveFormulario' ? 1 : 0) - (a.kind === 'saveFormulario' ? 1 : 0) || (a.createdAt || 0) - (b.createdAt || 0); });
+    } catch (e) { return pend; }
+  };
+  // ── a costura 2: o envio deste job pelo caminho novo. 'feito' (o job foi fechado aqui) · null (o envio de sempre, na mesma volta) ──
+  PF168.tentar = async function (db, cur) {
+    try {
+      if (!cur || !/^(saveFormulario|salvarFotoForm|salvarPdfDrive)$/.test(cur.kind || '') || !ligado()) return null;
+      var tok = await cracha();
+      if (!tok) return null;
+      var r = cur.kind === 'saveFormulario' ? await enviarDados(db, cur, tok) : await enviarArquivo(cur, tok);
+      if (!r.ok) { PF168.caidas++; log('↩ caminho antigo:', cur.kind, r.fora || '?'); return null; }
+      var stores = ['outbox'].concat(db.objectStoreNames.contains('photos') ? ['photos'] : []);
+      var tx = db.transaction(stores, 'readwrite'), st = tx.objectStore('outbox');
+      var now = await req(st.get(cur.jobId));
+      if (!now) return 'feito';                                              // descartado no meio
+      delete now.lease_ate; delete now.lease_por;
+      now.tries = (now.tries || 0) + 1; now.updatedAt = Date.now();
+      now.status = 'done'; now.lastError = ''; now.nextRetryAt = 0; now.enviado_por = 'pcf';
+      if (now.kind === 'saveFormulario') { now.result = { status: 'ok', ok: true, caixa: r.caixa }; PF168.dados++; }
+      else {
+        now.result = { status: 'ok', ok: true, url: '', nuvem: true }; now.body = null; PF168.arquivos++;   // libera o espaço do base64
+        if (now.kind === 'salvarFotoForm' && now.photoId != null && stores.length > 1) {
+          try { var sp = tx.objectStore('photos'); var p = await req(sp.get(now.photoId)); if (p) { p.uploadStatus = 'ok'; p.uploadUrl = p.uploadUrl || ''; await req(sp.put(p)); } } catch (e) {}
+        }
+      }
+      await req(st.put(now));
+      log(now.kind === 'saveFormulario' ? '📥 dados na caixa' : '☁ arquivo no bucket', now.kind);
+      return 'feito';
+    } catch (e) { nota(e, 'tentar'); return null; }
+  };
+  try { gravarCfgSw(); window.addEventListener('storage', function (ev) { if (ev && ev.key === 'fcx') gravarCfgSw(); }); } catch (e) { nota(e, 'inicio'); }
+})();
+</script>
+<!-- ████ FIM PCF_V168 (PF168) ████ -->
 
 </body>
 </html>
