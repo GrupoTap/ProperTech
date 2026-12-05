@@ -897,7 +897,8 @@ async function fxDados(c, db, job) {   // → { ok, caixa } · { fora }
   if (!r.ok) return { fora: 'caixa: ' + (r.erro || '?') };
   if (!r.d || r.d.ok !== true) return { fora: 'caixa: ' + ((r.d && r.d.motivo) || '?') };
   return { ok: true, caixa: { estado: String(r.d.estado || 'recebido'), recebido_em: r.d.recebido_em || null, aplicado_em: r.d.aplicado_em || null,
-                              motivo: r.d.motivo || null, visit_id: String(r.d.visit_id || ('form:' + corpo.form_uid)), ja: !!r.d.ja } };
+                              motivo: r.d.motivo || null, visit_id: String(r.d.visit_id || ('form:' + corpo.form_uid)), ja: !!r.d.ja,
+                              sub: String(c.sub || cxDono(c.tok) || ''), em: Date.now() } };
 }
 // o envio deste job pelo caminho novo: 'feito' (o job foi fechado aqui) · null (o envio de sempre, na mesma volta)
 async function fxTentar(c, db, cur) {

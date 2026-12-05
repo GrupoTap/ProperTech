@@ -1953,7 +1953,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   #382, decisao R2). Quando o PCF esvazia a fila dos formularios (_pf113DrenarForms), os dados (saveFormulario) vao primeiro e para a
   caixa do banco; a foto e o PDF sobem como arquivo para o bucket coleta-midia, com a mesma identidade do formulario. Qualquer recusa
   ou sem cracha = o envio de sempre, na mesma volta. Chave de volta: localStorage.fcx = 'off' (vale para o formulario, o PCF e o SW).
-  Bloco PF168 no fim do body; DUAS linhas inseridas no _pf113DrenarForms (declaradas); nenhuma linha antiga mudou.
+  Bloco PF168 no fim do body; DUAS linhas inseridas no _pf113DrenarForms e UMA no lerEnvios do PF118 (declaradas); nenhuma antiga mudou.
 -->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V168</title>
 <meta name="app-build" content="PCF_V168" data-date="2026-12-05">
@@ -33270,6 +33270,7 @@ try{
         var adm = !!(tr && (tr.motivo === 'tarefa_adm' || tr.codigo === 'tarefa_adm'));
         out[tid] = { em: em, form_uid: String(j.body.form_uid || ''), estado: j.status === 'done' ? (adm ? 'adm' : (tr && tr.concluida === false ? 'nao_concluiu' : (tr && tr.concluida ? 'concluiu' : 'chegou'))) : (j.status === 'dead' ? 'travado' : 'fila'),
                      motivo: tr ? String(tr.motivo_txt || tr.motivo || '') : '' };
+        if (window.PF168 && PF168.naCaixa && PF168.naCaixa(j)) out[tid].estado = 'fila';   // PCF_V168 (#388): na caixa e sem desfecho ainda = na fila — linha nova declarada
       });
       if (db.objectStoreNames.contains('drafts')) {
         var ds = await _pf113Req(db.transaction('drafts', 'readonly').objectStore('drafts').getAll());
@@ -51397,10 +51398,17 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     var d = rv.d || {};
     if (d.ok !== true) { if (d.motivo === 'desligado') desligar('caixa desligada no banco'); return { fora: 'caixa: ' + (d.motivo || '?') }; }
     return { ok: true, caixa: { estado: String(d.estado || 'recebido'), recebido_em: d.recebido_em || null, aplicado_em: d.aplicado_em || null,
-                                motivo: d.motivo || null, visit_id: String(d.visit_id || ('form:' + c.form_uid)), ja: !!d.ja } };
+                                motivo: d.motivo || null, visit_id: String(d.visit_id || ('form:' + c.form_uid)), ja: !!d.ja,
+                                sub: String(claims(tok).sub || ''), em: Date.now() } };
   }
   function req(r) { return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
 
+  // o envio do formulário que está na caixa e ainda não teve desfecho (a régua do FCX_V1, com o mesmo prazo de 48 h): o card do pipeline
+  // o mostra como "na fila", nunca como "chegou" (auditoria 1, nº 1) — o servidor ainda pode recusar
+  PF168.naCaixa = function (j) {
+    try { return !!(j && j.kind === 'saveFormulario' && j.status === 'done' && j.result && j.result.caixa && /^(recebido|aplicando)$/.test(j.result.caixa.estado)
+                    && Date.now() - (j.result.caixa.em || j.updatedAt || 0) < 48 * 3600000); } catch (e) { return false; }
+  };
   // ── a costura 1 do _pf113DrenarForms: os dados do formulário na frente (só com o caminho novo valendo) ─────────────────────
   PF168.ordem = function (pend) {
     try {
