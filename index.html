@@ -1956,15 +1956,15 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   Bloco PF168 no fim do body; DUAS linhas inseridas no _pf113DrenarForms e UMA no lerEnvios do PF118 (declaradas); nenhuma antiga mudou.
 -->
 <!--
-  PCF_VNOVO484 · "HOJE" NO FUSO DE BRASILIA · 08/12/2026 · par sw propertech-vNOVO484 · sem SQL, sem GAS. ProperCare-backlog#484
+  PCF_V169 · "HOJE" NO FUSO DE BRASILIA · 08/12/2026 · par sw propertech-v171 · sem SQL, sem GAS. ProperCare-backlog#484
   (achado da auditoria #483). O PCF tirava "hoje" do UTC (toISOString): das 21h as 24h a Data da visita, o visit_id, a pasta das
   fotos e a VISITA gravada saiam com o dia seguinte. Uma regua so: pcfDiaSP / pcfHojeISO (Intl America/Sao_Paulo; sem Intl, o dia
-  local do aparelho), no bloco PFNOVO484 do head, logo depois do ENVREG. Mudaram 11 linhas pre-existentes, declaradas
-  ("PCF_VNOVO484 (#484) ... linha mudada"): data_visita vazia (2), pgpDriveEntityId, visitDate do pgpBuildPayload, data de reserva do visit_id da preventiva,
+  local do aparelho), no bloco PF169 do head, logo depois do ENVREG. Mudaram 11 linhas pre-existentes, declaradas
+  ("PCF_V169 (#484) ... linha mudada"): data_visita vazia (2), pgpDriveEntityId, visitDate do pgpBuildPayload, data de reserva do visit_id da preventiva,
   visit_id e client_uid da inspecao, eq.lastVisit, dataISO do PF138, aviso do PF157 e a chave do dia do PF166.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V168</title>
-<meta name="app-build" content="PCF_V168" data-date="2026-12-05">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V169</title>
+<meta name="app-build" content="PCF_V169" data-date="2026-12-08">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -2220,9 +2220,9 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
 })();
 </script>
 <!-- ████ FIM ENVREG_V1 ████ -->
-<!-- ████ PCF_VNOVO484 (PFNOVO484) · 📅 "HOJE" NO FUSO DE BRASÍLIA · ProperCare-backlog#484 ████ -->
+<!-- ████ PCF_V169 (PF169) · 📅 "HOJE" NO FUSO DE BRASÍLIA · ProperCare-backlog#484 ████ -->
 <script>
-/* PCF_VNOVO484 (PFNOVO484) — 08/12/2026 · ProperCare-backlog#484 (achado da auditoria #483).
+/* PCF_V169 (PF169) — 08/12/2026 · ProperCare-backlog#484 (achado da auditoria #483).
    O PCF calculava "hoje" com new Date().toISOString().slice(0,10): é o dia em UTC, e das 21h às 24h de Brasília isso já é o
    dia SEGUINTE (a Data da visita, o visit_id, a pasta das fotos e a VISITA gravada saíam com amanhã). Os formulários
    consertaram o mesmo defeito em 09/09; o GAS usa America/Sao_Paulo. Agora há UMA régua só no PCF:
@@ -2230,7 +2230,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
      pcfHojeISO() → pcfDiaSP() = o dia de hoje em Brasília.
    Sem Intl com fuso (aparelho muito antigo): o dia LOCAL do aparelho (o celular do técnico está no fuso de Brasília),
    nunca o UTC. Fica no <head>, logo depois do ENVREG, para valer em todo bloco do arquivo, inclusive os que rodam na carga.
-   Os 11 pontos que usavam o UTC chamam estas funções; cada linha trocada leva a nota "PCF_VNOVO484 (#484) — linha mudada". */
+   Os 11 pontos que usavam o UTC chamam estas funções; cada linha trocada leva a nota "PCF_V169 (#484) — linha mudada". */
 (function () {
   'use strict';
   try { if (typeof window.pcfDiaSP === 'function' && typeof window.pcfHojeISO === 'function') return; } catch (e) { return; }
@@ -2255,10 +2255,10 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   }
   window.pcfDiaSP = pcfDiaSP;
   window.pcfHojeISO = function () { return pcfDiaSP(); };
-  window.PFNOVO484 = { versao: 'PCF_VNOVO484', intl: !!FMT };
+  window.PF169 = { versao: 'PCF_V169', intl: !!FMT };
 })();
 </script>
-<!-- ████ FIM PCF_VNOVO484 (PFNOVO484) ████ -->
+<!-- ████ FIM PCF_V169 (PF169) ████ -->
 <!-- ══════════════════════════════════════════════════════════════════════════
      PCF V89 — 13/08/2026 — O CARD TRAVADO EM "⏳ sincronizando…" E O PIPELINE
      QUE ÀS VEZES ERA DE OUTRA OS. Feita EM CIMA da V88. 100% ADITIVA.
@@ -5603,7 +5603,7 @@ function pgpFieldVal(midx, key) {
 // para cliente + timestamp se a máquina ainda não tiver serial/tag cadastrado.
 function pgpDriveEntityId(midx) {
   const serialOrTag = pgpFieldVal(midx, 'ns') || pgpFieldVal(midx, 'tag');
-  const visitDate = pgpFieldVal(midx, 'data_visita') || pcfHojeISO(); // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+  const visitDate = pgpFieldVal(midx, 'data_visita') || pcfHojeISO(); // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
   if (serialOrTag) return serialOrTag + '_' + visitDate;
   const clientNameFallback = vg(0, 'razao_social');
   return (clientNameFallback !== '—' ? clientNameFallback : 'SemCliente') + '_' + Date.now();
@@ -7454,7 +7454,7 @@ function createPanel(idx) {
   document.getElementById('machineContent').appendChild(panel);
   // v8.4.4: preencher data_visita com hoje automaticamente
   const dvEl = document.querySelector(`[data-key="m${idx}_data_visita"]`);
-  if(dvEl && !dvEl.value) dvEl.value = pcfHojeISO(); // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+  if(dvEl && !dvEl.value) dvEl.value = pcfHojeISO(); // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
   // V74: painel novo nasce com os inputs destravados — reaplica a trava neles.
   try{ pgpAplicarTravaCadastro(); }catch(_){}
 }
@@ -14032,7 +14032,7 @@ function pgpLoadMachine(eq,localDb,midx=currentMachine,clientData=null){
   if(eq.nextVisit) sv('prox_visita', eq.nextVisit);
   // data_visita: preencher com hoje automaticamente (editável pelo usuário)
   const dvEl = document.querySelector(`[data-key="${p}data_visita"]`);
-  if(dvEl && !dvEl.value) dvEl.value = pcfHojeISO(); // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+  if(dvEl && !dvEl.value) dvEl.value = pcfHojeISO(); // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
 
   // Restaurar regime de trabalho (turnos)
   // V71 (FIX 1): no MODO MERGE o regime que está na TELA é mais novo que o do
@@ -16486,7 +16486,7 @@ function pgpBuildPreventivaPayload(midx=currentMachine){
   // duplicate:true (nada gravado). Com o prefixo os dois são estáveis e disjuntos.
   const _prevOsId   = base.os_id || pgpOsIdSeguro(pgpDriveClientName(idx)) || '';   // V78 (A4)
   const _prevMKey   = base.machine_id || '';
-  const _prevDate   = base.visitDate || pcfHojeISO(); // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+  const _prevDate   = base.visitDate || pcfHojeISO(); // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
   let visitId = '';
   if(_prevOsId || _prevMKey){
     // V69: o prefixo vem do perfil ('PREV|' parafuso, 'PIST|' pistão). Sem isso,
@@ -17410,7 +17410,7 @@ function pgpBuildPayload(midx=currentMachine){
     // v8.4.4: usar data_visita como visitDate; fallback para data atual
     visitDate: (()=>{
       const dv = gv('data_visita');
-      return dv ? dv : pcfHojeISO(); // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+      return dv ? dv : pcfHojeISO(); // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
     })(),
     scenario:(document.getElementById(`${p}scenario`)?.value||''),
     parts,generalObs:gv('obs_gerais'),
@@ -17461,7 +17461,7 @@ function pgpBuildPayload(midx=currentMachine){
     // front regenera o visit_id entre retries; na inspeção ele nunca chegava.
     client_uid: pgpVisitIdFor(
       (pgpOsIdSeguro(pgpDriveClientName(idx))||'') + '|' + pgpMachineKey(gv('razao_social'),gv('marca'),gv('modelo'),gv('ns')),   // V78 (A4)
-      (gv('data_visita') || pcfHojeISO()) // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+      (gv('data_visita') || pcfHojeISO()) // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
     ),
     // V73 — tipo de VISITA (não confundir com tipoEquip): o GAS grava a coluna
     // Tipo e decide se mexe em MACHINE_PARTS. Antes o saveVisit recebia o
@@ -17471,7 +17471,7 @@ function pgpBuildPayload(midx=currentMachine){
     // reenviar a mesma visita não cria linha nova (o GAS deduplica por visit_id).
     visit_id: pgpVisitIdFor(
       (pgpOsIdSeguro(pgpDriveClientName(idx))||'') + '|' + pgpMachineKey(gv('razao_social'),gv('marca'),gv('modelo'),gv('ns')),   // V78 (A4)
-      (gv('data_visita') || pcfHojeISO()) // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+      (gv('data_visita') || pcfHojeISO()) // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
     ),
   };
 }
@@ -18174,7 +18174,7 @@ function _pgpAplicarAdminLocal(db, payload){
     eq.location = payload.location || eq.location || '';
     if(payload.hourTotal || payload.hourTotal===0) eq.hourTotal=parseInt(payload.hourTotal)||0;
     if(payload.hpw || payload.hpw===0) eq.hpw=parseInt(payload.hpw)||0;
-    eq.lastVisit=pcfHojeISO(); // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+    eq.lastVisit=pcfHojeISO(); // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
     if(payload.cnpj)  eq.cnpj  = payload.cnpj;
     if(payload.contact) eq.contact = payload.contact;
     if(payload.phone) eq.phone = payload.phone;
@@ -41671,7 +41671,7 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
   var SIG_FORA = /(_hora_?(inicio|fim)|_inicio_iso|_ts$|_carimbo|_assin_coletada)/;
   var CAMPOS_ID = /_(data_visita|ns|marca|modelo|razao_social|tag)$/;
   function semLinhasAuto(v) { return String(v || '').split('\n').filter(function (l) { return l.indexOf('[Horímetro · ') !== 0; }).join('\n').replace(/\s+$/, ''); }
-  function dataISO(v) { var s = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : pcfHojeISO(); }   // o MESMO padrão do PCF/GAS · PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+  function dataISO(v) { var s = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : pcfHojeISO(); }   // o MESMO padrão do PCF/GAS · PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
   function dataTela(i) { return dataISO(campo(i, 'data_visita')); }
   function hoje(ts) { return !!ts && (new Date(ts)).toDateString() === (new Date()).toDateString(); }
   function recChave(os, tipo, mid, data) { return envChave(os, tipo, mid) + '|' + String(data || ''); }
@@ -48163,7 +48163,7 @@ html.pf129 .pf155-erro{color:#b91c1c}
       if (localStorage.getItem(CHAVE) !== null || localStorage.getItem(AVISO)) return;
       if (typeof showNotification !== 'function') return;   // sem o toast ainda: não marca (o aviso fica para a próxima abertura)
       showNotification('✨ O visual novo agora é o padrão do PCF. Para voltar ao de sempre: ☰ Menu.');
-      localStorage.setItem(AVISO, pcfHojeISO()); // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+      localStorage.setItem(AVISO, pcfHojeISO()); // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
     } catch (e) {}
   }
 
@@ -50629,7 +50629,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     if (tipo && tipo.indexOf('insp') < 0) return '';
     var cli = b.clientName || b.cliente || '';
     if (!cli || cli === 'SemCliente') return '';
-    var dia = pcfDiaSP(e.ts || Date.now()), k = cli + '|' + (b.maquina_id || '') + '|' + dia; // PCF_VNOVO484 (#484): o dia do envio em Brasília, não em UTC — linha mudada
+    var dia = pcfDiaSP(e.ts || Date.now()), k = cli + '|' + (b.maquina_id || '') + '|' + dia; // PCF_V169 (#484): o dia do envio em Brasília, não em UTC — linha mudada
     if (_osMemo[k]) return _osMemo[k];
     try {
       var r = await pgpPostJson('abrirOSInspecao', { cliente: cli, machine_id: b.maquina_id || '', data_ref: new Date(e.ts || Date.now()).toISOString(), usuario: b.createdBy || '' });
