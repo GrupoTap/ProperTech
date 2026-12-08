@@ -51516,8 +51516,9 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
        contadas), e só então o rascunho sai. Uma MARCA guarda a impressão da tela guardada (PF139.assinaturaTela): enquanto a tela
        não muda, nenhum salvamento automático (troca de app, pagehide, cronômetro) regrava o rascunho. A tela mudou, o 💾 foi
        tocado ou outra coleta foi aberta ⇒ a marca sai e tudo volta a ser como antes. Não conseguiu guardar ⇒ nada muda.
-   3 · COLETA AVULSA (?modo=inspecao|preventiva|pistao sem os_id) nunca puxa a coleta de uma OS: o rascunho dela vira Coleta
-       guardada (com prova) antes de qualquer gravação; a retomada automática (C1) não age; a reserva igual do PF127 sai.
+   3 · COLETA AVULSA ABERTA AGORA (?modo=inspecao|preventiva|pistao sem os_id, navegação nova — a recarga depois de o app cair
+       não conta) nunca puxa a coleta de uma OS: o rascunho dela vira Coleta guardada (com prova) antes de qualquer gravação; a
+       retomada automática (C1/C2) não age; a reserva igual do PF127 sai. Não deu para guardar: volta o aviso de sempre (toque).
    4 · UMA faixa só abre com toque: "💾 Há 1 coleta guardada (cliente · OS · hora) — Abrir", na avulsa e ao abrir a OS dela.
    5 · Nada se perde: a cópia do servidor (PF146 A/B/D, "☁️ Recuperar") não muda; a coleta guardada fica fora do corte em 10
        (é do formato do PF139).
@@ -51649,6 +51650,8 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
       var sid = ''; try { sid = txt(_currentSessionId); } catch (e) {}
       var g = await guardarRascunho(d, rec, motivo, sid);
       if (!g.ok) { log('NÃO guardou', motivo, g.motivo); return g; }
+      // a tela (ou o rascunho) mudou durante a guarda (outra OS aberta, campo mexido): a cópia fica, o rascunho novo também
+      if (txt((rascunho() || {}).ts) !== txt(d.ts) || impressao() !== f) { log('a tela mudou durante a guarda: o rascunho fica', g.sid); return { ok: true, sid: g.sid, mudou: true }; }
       gravarJ(MARCA_KEY, { sid: g.sid, f: f, os: g.os, em: Date.now(), motivo: motivo });
       try { _currentSessionId = g.sid; } catch (e) {}
       await tirarRascunho();
@@ -51683,9 +51686,11 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   ['restaurarSessao', 'restoreDraft', 'novaColeta'].forEach(function (nome) {
     embrulhar(nome, function (orig) {
       return function (btnEl) {
-        if (nome === 'restoreDraft' && !btnEl && P.convertendo) { log('restoreDraft sozinho recusado: guardando o rascunho de antes'); return Promise.resolve(); }
+        if (nome === 'restoreDraft' && !btnEl && !(window.PF127 && PF127.restaurando) && (P.convertendo || (P.avulsa && txt((rascunho() || {}).osId)))) {
+          log('restoreDraft sozinho recusado:', P.convertendo ? 'guardando o rascunho de antes' : 'coleta avulsa não puxa a coleta de uma OS'); return Promise.resolve();
+        }
         var r = orig.apply(this, arguments);
-        var depois = function () { if (nome !== 'restoreDraft' || !rascunho()) tirarMarca(nome); };   // restoreDraft recusado ("Manter esta OS"): nada mudou
+        var depois = function () { var m = marca(); if (m && impressao() !== m.f) tirarMarca(nome); };   // cancelado ("Manter", "Não substituir"): a tela não mudou, a marca fica
         if (r && typeof r.then === 'function') return r.then(function (v) { depois(); return v; }, function (e) { depois(); throw e; });
         depois(); return r;
       };
@@ -51716,12 +51721,15 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     };
   });
   // formulário de oficina (fora do PCF): a navegação sai da página
+  var _abrindoForm = false;
   embrulhar('pfAbrirForm', function (orig) {
     return async function (tarefaId, formUrl) {
-      try {
-        var proprio = String(formUrl || '').indexOf('ProperTech/index.html') >= 0;
-        if (formUrl && !proprio && telaComTrabalho()) await comTeto(guardarParaSair('formulário', true), TETO);
-      } catch (e) {}
+      var proprio = String(formUrl || '').indexOf('ProperTech/index.html') >= 0;
+      if (!formUrl || proprio || !telaComTrabalho()) return orig.apply(this, arguments);
+      if (_abrindoForm) { log('formulário: 2º toque durante a guarda — ignorado'); return; }   // trava de duplo toque enquanto guarda
+      _abrindoForm = true;
+      try { await comTeto(guardarParaSair('formulário', true), TETO); } catch (e) {}
+      finally { setTimeout(function () { _abrindoForm = false; }, 1500); }
       return orig.apply(this, arguments);
     };
   });
@@ -51781,7 +51789,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     if (!f) return null;
     f.setAttribute('data-pfNOVO469-sid', s0.sessionId);
     var bA = f.querySelector('[data-pfNOVO469="abrir"]'), bF = f.querySelector('[data-pfNOVO469="fechar"]');
-    if (bA) bA.onclick = function () { if (bA.getAttribute('data-pcm-enviando')) return; bA.setAttribute('data-pcm-enviando', '1'); try { PF139.trazer(s0.sessionId, bA); } catch (e) { bA.removeAttribute('data-pcm-enviando'); } };
+    if (bA) bA.onclick = function () { if (bA.getAttribute('data-pcm-enviando')) return; bA.setAttribute('data-pcm-enviando', '1'); Promise.resolve().then(function () { return PF139.trazer(s0.sessionId, bA); }).then(function () { bA.removeAttribute('data-pcm-enviando'); }, function () { bA.removeAttribute('data-pcm-enviando'); }); };
     if (bF) bF.onclick = function () { PF139.faixa(null); };
     log('faixa', s0.sessionId, lista.length);
     return f;
@@ -51802,7 +51810,15 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   // ═════════════════════════════════════════════════════════════════════════════════════════════
   // COLETA AVULSA — nunca puxa a coleta de uma OS
   // ═════════════════════════════════════════════════════════════════════════════════════════════
-  try { var q = new URLSearchParams(location.search); P.avulsa = !txt(q.get('os_id')) && /^(inspecao|preventiva|pistao)$/.test(txt(q.get('modo'))); } catch (e) { P.avulsa = false; }
+  // avulsa = o técnico ABRIU agora a coleta avulsa (link do Hub). A recarga da mesma página depois de o app cair (aba descartada,
+  // "reload") não conta: ali a coleta de uma OS aberta dentro do app pode ter caído junto e volta sozinha, como antes.
+  try {
+    var q = new URLSearchParams(location.search), nav = '';
+    try { var en = performance.getEntriesByType('navigation'); nav = en && en[0] ? String(en[0].type || '') : ''; } catch (e) {}
+    var recarga = nav === 'reload' || nav === 'back_forward' || !!document.wasDiscarded;
+    P.avulsa = !recarga && !txt(q.get('os_id')) && /^(inspecao|preventiva|pistao)$/.test(txt(q.get('modo')));
+    P.nav = nav + (document.wasDiscarded ? '+descartada' : '');
+  } catch (e) { P.avulsa = false; }
   // C1 (a reserva do PF127 retomada sozinha) não puxa a coleta de uma OS para a avulsa; o toque no cartão continua valendo
   try {
     if (window.PF127 && typeof PF127.continuar === 'function' && !PF127.continuar.__pfNOVO469) {
@@ -51850,11 +51866,11 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     if (d0 && d0.fields && txt(d0.osId) && !jaEnviado(d0)) {
       P.convertendo = true;                                               // nada grava o rascunho enquanto ele é guardado
       try { var rb0 = $('restoreBanner'); if (rb0) rb0.style.display = 'none'; } catch (e) {}   // o C2 só age com o aviso na tela
-      P.avulsaFeita = guardarDaAvulsa().then(function (g) {
+      P.avulsaFeita = comTeto(guardarDaAvulsa(), TETO).then(function (g) {
         P.convertendo = false;
-        if (g && g.ok === false) { log('avulsa: NÃO guardou', g.motivo, '— o aviso volta'); try { checkRestoreDraft(); } catch (e) {} }
+        if (!g || g.ok === false) { log('avulsa: nada guardado', (g && g.motivo) || '', '— o aviso volta (só com toque)'); try { if (rascunho()) checkRestoreDraft(); } catch (e) {} }
         return g;
-      }, function (e) { P.convertendo = false; log('avulsa falhou', e && e.message); try { checkRestoreDraft(); } catch (e2) {} return null; });
+      });
     }
   }
   // na abertura da coleta sem OS (avulsa ou a tela livre): a faixa, depois da janela da retomada (C1 1,5 s · C2 1,9 s)
