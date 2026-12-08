@@ -1960,8 +1960,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   (achado da auditoria #483). O PCF tirava "hoje" do UTC (toISOString): das 21h as 24h a Data da visita, o visit_id, a pasta das
   fotos e a VISITA gravada saiam com o dia seguinte. Uma regua so: pcfDiaSP / pcfHojeISO (Intl America/Sao_Paulo; sem Intl, o dia
   local do aparelho), no bloco PFNOVO484 do head, logo depois do ENVREG. Mudaram 11 linhas pre-existentes, declaradas
-  ("PCF_VNOVO484 (#484) ... linha mudada"): data_visita vazia (2), pgpDriveEntityId, visitDate da preventiva (2), visit_id e
-  client_uid da inspecao, eq.lastVisit, dataISO do PF138, aviso do PF157 e a chave do dia do PF166.
+  ("PCF_VNOVO484 (#484) ... linha mudada"): data_visita vazia (2), pgpDriveEntityId, visitDate do pgpBuildPayload, data de reserva do visit_id da preventiva,
+  visit_id e client_uid da inspecao, eq.lastVisit, dataISO do PF138, aviso do PF157 e a chave do dia do PF166.
 -->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V168</title>
 <meta name="app-build" content="PCF_V168" data-date="2026-12-05">
@@ -2233,7 +2233,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
    Os 11 pontos que usavam o UTC chamam estas funções; cada linha trocada leva a nota "PCF_VNOVO484 (#484) — linha mudada". */
 (function () {
   'use strict';
-  try { if (typeof window.pcfDiaSP === 'function') return; } catch (e) { return; }
+  try { if (typeof window.pcfDiaSP === 'function' && typeof window.pcfHojeISO === 'function') return; } catch (e) { return; }
   var FMT = null;
   try {
     FMT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -50629,7 +50629,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     if (tipo && tipo.indexOf('insp') < 0) return '';
     var cli = b.clientName || b.cliente || '';
     if (!cli || cli === 'SemCliente') return '';
-    var dia = pcfDiaSP(e.ts || Date.now()), k = cli + '|' + (b.maquina_id || '') + '|' + dia; // PCF_VNOVO484 (#484): hoje em Brasília, não em UTC — linha mudada
+    var dia = pcfDiaSP(e.ts || Date.now()), k = cli + '|' + (b.maquina_id || '') + '|' + dia; // PCF_VNOVO484 (#484): o dia do envio em Brasília, não em UTC — linha mudada
     if (_osMemo[k]) return _osMemo[k];
     try {
       var r = await pgpPostJson('abrirOSInspecao', { cliente: cli, machine_id: b.maquina_id || '', data_ref: new Date(e.ts || Date.now()).toISOString(), usuario: b.createdBy || '' });
