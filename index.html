@@ -1971,14 +1971,14 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   guardada ... Abrir"), que abre com toque. Bloco PF170 no fim do body; UMA linha mudada (texto da folha do PF126, declarada).
 -->
 <!--
-  PCF_VNOVO486 · "O CONTADOR FOI ZERADO?" TAMBEM NO ENVIO DE VARIAS MAQUINAS · 09/12/2026 · par sw propertech-vNOVO486 · sem SQL,
+  PCF_V171 · "O CONTADOR FOI ZERADO?" TAMBEM NO ENVIO DE VARIAS MAQUINAS · 09/12/2026 · par sw propertech-v173 · sem SQL,
   sem GAS. ProperCare-backlog#486 (achado da auditoria #483; complementa o PF156 da #300). Com 2+ maquinas a pergunta do reset das
   pecas trocadas (V106 C11) nunca era feita e a resposta ia VAZIA ao servidor. Agora, com o tecnico na tela, ela aparece maquina a
-  maquina com "Maq. N" no titulo; a fila offline continua calada. Bloco PFNOVO486 no fim do body; UMA linha mudada no
-  pgpEnviarPreventiva (o if da pergunta, declarada "PCF_VNOVO486 (#486): linha mudada") e 3 linhas de comentario acima dela.
+  maquina com "Maq. N" no titulo; a fila offline continua calada. Bloco PF171 no fim do body; UMA linha mudada no
+  pgpEnviarPreventiva (o if da pergunta, declarada "PCF_V171 (#486): linha mudada") e 3 linhas de comentario acima dela.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V170</title>
-<meta name="app-build" content="PCF_V170" data-date="2026-12-08">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V171</title>
+<meta name="app-build" content="PCF_V171" data-date="2026-12-09">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -16845,10 +16845,10 @@ async function pgpEnviarPreventiva(midx=currentMachine, opts){
   // ⚠ Em envio SILENCIOSO (lote / fila offline) não há ninguém para responder.
   //   Aí a pergunta não é feita e a resposta fica VAZIA — que o servidor lê como
   //   "não informado" e trata pelo caminho do C5, sem inventar um 'SIM'.
-  // PCF_VNOVO486 (ProperCare-backlog#486): no envio de VÁRIAS máquinas com o técnico na tela (opts.pf156Pergunta, do
+  // PCF_V171 (ProperCare-backlog#486): no envio de VÁRIAS máquinas com o técnico na tela (opts.pf156Pergunta, do
   //   PF156) há quem responda: a pergunta aparece máquina a máquina. Vazio virava "zerou" no GAS (só 'NAO' segura o
-  //   valorPos) e no pc_pecas_ritmo. Fila offline e a chave pcf156/pcfNOVO486 = off continuam calados. Bloco PFNOVO486.
-  if(!silent || (opts.pf156Pergunta && window.PFNOVO486 && PFNOVO486.ativo())){ await pgpTripwireContadorZerado(idx, { silent: false }); }   // PCF_VNOVO486 (#486): linha mudada
+  //   valorPos) e no pc_pecas_ritmo. Fila offline e a chave pcf156/pcf171 = off continuam calados. Bloco PF171.
+  if(!silent || (opts.pf156Pergunta && window.PF171 && PF171.ativo())){ await pgpTripwireContadorZerado(idx, { silent: false }); }   // PCF_V171 (#486): linha mudada
 
   const _perfEnv = pgpPerfil(idx);
   // V71 (FIX 5): numBrJs_ no lugar de parseInt — "12.500" virava 12 e o
@@ -51896,9 +51896,9 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 })();
 </script>
 <!-- ████ FIM PCF_V170 (PF170) ████ -->
-<!-- ████ PCF_VNOVO486 (PFNOVO486) · 🔢 "O CONTADOR FOI ZERADO?" TAMBÉM NO ENVIO DE VÁRIAS MÁQUINAS · ProperCare-backlog#486 ████ -->
+<!-- ████ PCF_V171 (PF171) · 🔢 "O CONTADOR FOI ZERADO?" TAMBÉM NO ENVIO DE VÁRIAS MÁQUINAS · ProperCare-backlog#486 ████ -->
 <script>
-/* PCF_VNOVO486 (PFNOVO486) — 09/12/2026 · ProperCare-backlog#486 (achado da auditoria #483) · complementa o PF156 (#300).
+/* PCF_V171 (PF171) — 09/12/2026 · ProperCare-backlog#486 (achado da auditoria #483) · complementa o PF156 (#300).
    Defeito: com 2+ máquinas na coleta todo envio é "em lote" (pgpEnviarTodasPreventivas → pgpEnviarPreventiva(i, silent)). O PF156
    fez as travas de regime e de contador perguntarem com o técnico na tela, mas a pergunta do reset (V106 C11, "Você ZEROU no painel
    o contador destas peças que trocou?") ficou atrás de um if(!silent): no lote ela nunca aparecia e a resposta ia VAZIA. Vazio não é
@@ -51912,18 +51912,18 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
    Continua calado (como antes): a fila offline (não passa pelo pgpEnviarPreventiva) e a chave pcf156 = off.
    Foto e leitura do horímetro (conferido na bancada da #486): já não eram caladas no lote — o PF128_tripwireHorimetro usa
    PF128._emLote (foto que falta: aviso "fica para depois" e a máquina sai no aviso do fim; leitura fora do esperado: pergunta).
-   Chave de volta: localStorage pcfNOVO486 = 'off' (o lote volta a mandar a resposta vazia, como no V170). Zero SQL, zero GAS. */
+   Chave de volta: localStorage pcf171 = 'off' (o lote volta a mandar a resposta vazia, como no V170). Zero SQL, zero GAS. */
 (function () {
   'use strict';
-  if (window.PFNOVO486) return;
-  var P = window.PFNOVO486 = { versao: 'PCF_VNOVO486', log: [], noLote: 0 };
+  if (window.PF171) return;
+  var P = window.PF171 = { versao: 'PCF_V171', log: [], noLote: 0 };
   function nota(e, onde) { try { P.log.push({ onde: onde, msg: String(e && e.message || e), em: Date.now() }); if (P.log.length > 40) P.log.shift(); } catch (x) {} }
-  function ativo() { try { return localStorage.getItem('pcfNOVO486') !== 'off'; } catch (e) { return true; } }
+  function ativo() { try { return localStorage.getItem('pcf171') !== 'off'; } catch (e) { return true; } }
   P.ativo = ativo;
   //    o nome da máquina vale SÓ durante a pergunta (a mesma regra do PF156: a gravação do envio não herda o nome)
   try {
     var f = window.pgpTripwireContadorZerado;
-    if (typeof f === 'function' && !f.__pfNOVO486) {
+    if (typeof f === 'function' && !f.__pf171) {
       window.pgpTripwireContadorZerado = async function () {
         var pf = window.PF156;
         if (!ativo() || !pf || pf._lote == null) return f.apply(this, arguments);
@@ -51931,12 +51931,12 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
         pf._maq = pf._lote;
         try { return await f.apply(this, arguments); } finally { pf._maq = null; }
       };
-      window.pgpTripwireContadorZerado.__pfNOVO486 = true;
+      window.pgpTripwireContadorZerado.__pf171 = true;
     }
   } catch (e) { nota(e, 'embrulho'); }
 })();
 </script>
-<!-- ████ FIM PCF_VNOVO486 (PFNOVO486) ████ -->
+<!-- ████ FIM PCF_V171 (PF171) ████ -->
 
 </body>
 </html>
