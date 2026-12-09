@@ -1964,14 +1964,14 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   visit_id e client_uid da inspecao, eq.lastVisit, dataISO do PF138, aviso do PF157 e a chave do dia do PF166.
 -->
 <!--
-  PCF_VNOVO469 · A COLETA SALVA NAO REABRE SOZINHA · 08/12/2026 · par sw propertech-vNOVO469 · sem SQL, sem GAS. ProperCare-backlog#469
+  PCF_V170 · A COLETA SALVA NAO REABRE SOZINHA · 08/12/2026 · par sw propertech-v172 · sem SQL, sem GAS. ProperCare-backlog#469
   (decisao D2 de 07/12, troca a D3 de 27/10 do PF146). Volta sozinha so quando o app caiu. Saida do tecnico (Menu, seta, Voltar para
   a OS, seta do pipeline para o Hub, formulario de oficina, Sair do aviso) guarda a coleta em Coletas guardadas com prova e tira o
   rascunho; enquanto a tela nao muda, nada o regrava. Coleta avulsa nunca puxa a coleta de uma OS. Uma faixa so ("Ha 1 coleta
-  guardada ... Abrir"), que abre com toque. Bloco PFNOVO469 no fim do body; UMA linha mudada (texto da folha do PF126, declarada).
+  guardada ... Abrir"), que abre com toque. Bloco PF170 no fim do body; UMA linha mudada (texto da folha do PF126, declarada).
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V169</title>
-<meta name="app-build" content="PCF_V169" data-date="2026-12-08">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V170</title>
+<meta name="app-build" content="PCF_V170" data-date="2026-12-08">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -36467,7 +36467,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
   function passoColeta() {
     var f = abrirFolha(
       '<h3>📝 Há uma coleta aberta na tela do Campo</h3>' +
-      '<p>Antes de ir ao menu, salve no celular. Ela fica em ☰ → Coletas guardadas e não volta sozinha: para continuar, abra a OS dela e toque em Abrir.</p>' +   // PCF_VNOVO469 (#469): a coleta guardada não reabre sozinha — linha mudada
+      '<p>Antes de ir ao menu, salve no celular. Ela fica em ☰ → Coletas guardadas e não volta sozinha: para continuar, abra a OS dela e toque em Abrir.</p>' +   // PCF_V170 (#469): a coleta guardada não reabre sozinha — linha mudada
       '<div class="pf126-msg" id="pf126Msg"></div>' +
       '<div class="pf126-btns">' +
         '<button type="button" class="pf126-ir" data-pf126="salvar">💾 Salvar e ir ao menu</button>' +
@@ -51503,9 +51503,9 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 })();
 </script>
 <!-- ████ FIM PCF_V168 (PF168) ████ -->
-<!-- ████ PCF_VNOVO469 (PFNOVO469) · 💾 A COLETA SALVA NÃO REABRE SOZINHA · ProperCare-backlog#469 ████ -->
+<!-- ████ PCF_V170 (PF170) · 💾 A COLETA SALVA NÃO REABRE SOZINHA · ProperCare-backlog#469 ████ -->
 <script>
-/* PCF_VNOVO469 (PFNOVO469) — 08/12/2026 · ProperCare-backlog#469 · decisão D2 do Fernando (07/12), que troca a D3 de 27/10 (PF146 C).
+/* PCF_V170 (PF170) — 08/12/2026 · ProperCare-backlog#469 · decisão D2 do Fernando (07/12), que troca a D3 de 27/10 (PF146 C).
    Pedido (prints do PCF V168): a coleta salva reabria sozinha ao abrir o Campo de novo, até numa coleta avulsa.
    Regra nova:
    1 · VOLTA SOZINHA SÓ QUANDO O APP CAIU (o Android fechou com a câmera aberta, travou, acabou a bateria): o cartão do PF127 e o
@@ -51522,14 +51522,14 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
    4 · UMA faixa só abre com toque: "💾 Há 1 coleta guardada (cliente · OS · hora) — Abrir", na avulsa e ao abrir a OS dela.
    5 · Nada se perde: a cópia do servidor (PF146 A/B/D, "☁️ Recuperar") não muda; a coleta guardada fica fora do corte em 10
        (é do formato do PF139).
-   Chave de volta: localStorage pcfNOVO469 = 'off'. Chave nova: pfNOVO469_marca_v1 (localStorage) e o campo pfNOVO469 na coleta
+   Chave de volta: localStorage pcf170 = 'off'. Chave nova: pf170_marca_v1 (localStorage) e o campo pf170 na coleta
    guardada. Só embrulhos por window[nome] (e PF126.ir / PF127.continuar), na carga, depois de todos os blocos; zero SQL, zero GAS. */
 (function () {
   'use strict';
-  if (window.PFNOVO469) return;
-  var P = window.PFNOVO469 = { versao: 'PCF_VNOVO469', log: [], guardadas: 0, bloqueados: 0, convertidas: 0, ligado: true, convertendo: false, avulsa: false };
-  try { if (localStorage.getItem('pcfNOVO469') === 'off') { P.ligado = false; return; } } catch (e) {}
-  var MARCA_KEY = 'pfNOVO469_marca_v1', RES_KEY = 'pf127_reservas_v1', DIAS = 7, MARCA_VIDA = 24 * 3600e3, TETO = 6000;
+  if (window.PF170) return;
+  var P = window.PF170 = { versao: 'PCF_V170', log: [], guardadas: 0, bloqueados: 0, convertidas: 0, ligado: true, convertendo: false, avulsa: false };
+  try { if (localStorage.getItem('pcf170') === 'off') { P.ligado = false; return; } } catch (e) {}
+  var MARCA_KEY = 'pf170_marca_v1', RES_KEY = 'pf127_reservas_v1', DIAS = 7, MARCA_VIDA = 24 * 3600e3, TETO = 6000;
   function $(id) { return document.getElementById(id); }
   function txt(v) { return String(v == null ? '' : v).trim(); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -51583,8 +51583,8 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     });
   }
   function embrulhar(nome, fazer) {
-    try { var o = window[nome]; if (typeof o !== 'function' || o.__pfNOVO469) return false;
-      var n = fazer(o); n.__pfNOVO469 = true; window[nome] = n; return true; } catch (e) { log('embrulho', nome, e && e.message); return false; }
+    try { var o = window[nome]; if (typeof o !== 'function' || o.__pf170) return false;
+      var n = fazer(o); n.__pf170 = true; window[nome] = n; return true; } catch (e) { log('embrulho', nome, e && e.message); return false; }
   }
 
   // ═════════════════════════════════════════════════════════════════════════════════════════════
@@ -51592,7 +51592,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   // ═════════════════════════════════════════════════════════════════════════════════════════════
   async function guardarRascunho(d, rec, motivo, sidPreferido) {
     var nf = fotosDoRegistro(rec);
-    var sid = txt(sidPreferido) || ('ses-pfNOVO469-' + Date.now());
+    var sid = txt(sidPreferido) || ('ses-pf170-' + Date.now());
     var s = JSON.parse(JSON.stringify(d)); s.photoStore = {};
     var os = txt(s.osId);
     var nome = (s.clientName && s.clientName !== '—') ? txt(s.clientName) : (txt(s.fields && s.fields.m0_razao_social) || txt(s.osCliente));
@@ -51602,7 +51602,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     s.sessionSignature = 'pf139:' + sid + ':' + txt(d.sessionSignature);   // só por id: o autoSaveSession não a casa por máquina
     s.clientName = nome || '—'; s.label = nome || 'Sem nome'; s.date = new Date().toLocaleDateString('pt-BR');
     s.pf139 = { motivo: 'saída do técnico', de: os, para: '', osNumero: num, em: Date.now() };
-    s.pfNOVO469 = { motivo: motivo, em: Date.now(), fotos: nf };
+    s.pf170 = { motivo: motivo, em: Date.now(), fotos: nf };
     if (rec && nf) {
       if (typeof pgpIdbSet !== 'function') return { ok: false, motivo: 'sem IndexedDB' };
       try { await pgpIdbSet('ps::pf139::' + sid, rec); } catch (e) { return { ok: false, motivo: 'fotos não copiadas' }; }
@@ -51702,13 +51702,13 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   // ═════════════════════════════════════════════════════════════════════════════════════════════
   // 🏠 Menu: o rascunho como está (o "Salvar e ir" acabou de prová-lo; o "Sair sem salvar" fica com o último salvo)
   try {
-    if (window.PF126 && typeof PF126.ir === 'function' && !PF126.ir.__pfNOVO469) {
+    if (window.PF126 && typeof PF126.ir === 'function' && !PF126.ir.__pf170) {
       var _ir = PF126.ir;
       PF126.ir = function () {
         var self = this, args = arguments;
         comTeto(guardarParaSair('menu', false), TETO).then(function (g) { if (g && g.ok === false) log('menu: saiu sem guardar', g.motivo); _ir.apply(self, args); });
       };
-      PF126.ir.__pfNOVO469 = true;
+      PF126.ir.__pf170 = true;
     }
   } catch (e) { log('embrulho PF126.ir', e && e.message); }
   // ‹ do pipeline para o Hub
@@ -51742,9 +51742,9 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
       try {
         if (g && g.ok && g.sid) {
           var l = sessoes(), ix = l.findIndex(function (x) { return x && x.sessionId === g.sid; });
-          if (ix >= 0 && !l[ix].pfNOVO469) {
+          if (ix >= 0 && !l[ix].pf170) {
             l[ix].pf139 = { motivo: 'saída do técnico', de: txt(l[ix].osId), para: '', osNumero: g.num || '', em: Date.now() };
-            l[ix].pfNOVO469 = { motivo: 'sair', em: Date.now(), fotos: g.fotos || 0 };
+            l[ix].pf170 = { motivo: 'sair', em: Date.now(), fotos: g.fotos || 0 };
             l[ix].sessionSignature = 'pf139:' + g.sid + ':' + txt(l[ix].sessionSignature);
             persistSessionsSafely(l);
           }
@@ -51770,25 +51770,25 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     var cur = ''; try { cur = txt(_currentSessionId); } catch (e) {}
     var corte = Date.now() - DIAS * 864e5;
     return sessoes().filter(function (s) {
-      if (!s || !s.pfNOVO469 || !s.pf139 || !s.sessionId || s.sessionId === cur) return false;
-      if ((Number(s.pfNOVO469.em) || 0) < corte) return false;
+      if (!s || !s.pf170 || !s.pf139 || !s.sessionId || s.sessionId === cur) return false;
+      if ((Number(s.pf170.em) || 0) < corte) return false;
       if (os != null && txt(s.osId) !== txt(os)) return false;
       try { if (window.PF139 && typeof PF139.superada === 'function' && PF139.superada(s)) return false; } catch (e) {}
       return true;
-    }).sort(function (a, b) { return (Number(b.pfNOVO469.em) || 0) - (Number(a.pfNOVO469.em) || 0); });
+    }).sort(function (a, b) { return (Number(b.pf170.em) || 0) - (Number(a.pf170.em) || 0); });
   }
   P.guardadas_ = guardadas;
   function pintarFaixa(lista) {
     if (!lista || !lista.length || !window.PF139 || typeof PF139.faixa !== 'function') return null;
     var s0 = lista[0], num = txt(s0.pf139 && s0.pf139.osNumero), partes = [txt(s0.label) || 'Sem nome'];
     if (num) partes.push('OS ' + num); else if (!txt(s0.osId)) partes.push('avulsa');
-    partes.push('salva ' + hhmm(s0.pfNOVO469.em));
+    partes.push('salva ' + hhmm(s0.pf170.em));
     var f = PF139.faixa('<div class="tx">💾 <b>' + (lista.length > 1 ? 'Há ' + lista.length + ' coletas guardadas' : 'Há 1 coleta guardada') + '</b> (' + esc(partes.join(' · ')) + ').' +
       (lista.length > 1 ? ' As outras estão em ☰ → Coletas guardadas.' : '') + '</div>' +
-      '<button type="button" class="prim" data-pfNOVO469="abrir">Abrir</button><button type="button" data-pfNOVO469="fechar" aria-label="Fechar o aviso">✕</button>', '');
+      '<button type="button" class="prim" data-pf170="abrir">Abrir</button><button type="button" data-pf170="fechar" aria-label="Fechar o aviso">✕</button>', '');
     if (!f) return null;
-    f.setAttribute('data-pfNOVO469-sid', s0.sessionId);
-    var bA = f.querySelector('[data-pfNOVO469="abrir"]'), bF = f.querySelector('[data-pfNOVO469="fechar"]');
+    f.setAttribute('data-pf170-sid', s0.sessionId);
+    var bA = f.querySelector('[data-pf170="abrir"]'), bF = f.querySelector('[data-pf170="fechar"]');
     if (bA) bA.onclick = function () { if (bA.getAttribute('data-pcm-enviando')) return; bA.setAttribute('data-pcm-enviando', '1'); Promise.resolve().then(function () { return PF139.trazer(s0.sessionId, bA); }).then(function () { bA.removeAttribute('data-pcm-enviando'); }, function () { bA.removeAttribute('data-pcm-enviando'); }); };
     if (bF) bF.onclick = function () { PF139.faixa(null); };
     log('faixa', s0.sessionId, lista.length);
@@ -51821,7 +51821,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   } catch (e) { P.avulsa = false; }
   // C1 (a reserva do PF127 retomada sozinha) não puxa a coleta de uma OS para a avulsa; o toque no cartão continua valendo
   try {
-    if (window.PF127 && typeof PF127.continuar === 'function' && !PF127.continuar.__pfNOVO469) {
+    if (window.PF127 && typeof PF127.continuar === 'function' && !PF127.continuar.__pf170) {
       var _cont = PF127.continuar;
       PF127.continuar = function (ts, btn, auto) {
         try {
@@ -51832,7 +51832,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
         } catch (e) {}
         return _cont.apply(this, arguments);
       };
-      PF127.continuar.__pfNOVO469 = true;
+      PF127.continuar.__pf170 = true;
     }
   } catch (e) { log('embrulho PF127.continuar', e && e.message); }
   function jaEnviado(d) {
@@ -51885,7 +51885,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   log('pronto', P.avulsa ? 'avulsa' : '');
 })();
 </script>
-<!-- ████ FIM PCF_VNOVO469 (PFNOVO469) ████ -->
+<!-- ████ FIM PCF_V170 (PF170) ████ -->
 
 </body>
 </html>
