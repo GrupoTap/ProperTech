@@ -1963,8 +1963,15 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   ("PCF_V169 (#484) ... linha mudada"): data_visita vazia (2), pgpDriveEntityId, visitDate do pgpBuildPayload, data de reserva do visit_id da preventiva,
   visit_id e client_uid da inspecao, eq.lastVisit, dataISO do PF138, aviso do PF157 e a chave do dia do PF166.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V169</title>
-<meta name="app-build" content="PCF_V169" data-date="2026-12-08">
+<!--
+  PCF_V170 · A COLETA SALVA NAO REABRE SOZINHA · 08/12/2026 · par sw propertech-v172 · sem SQL, sem GAS. ProperCare-backlog#469
+  (decisao D2 de 07/12, troca a D3 de 27/10 do PF146). Volta sozinha so quando o app caiu. Saida do tecnico (Menu, seta, Voltar para
+  a OS, seta do pipeline para o Hub, formulario de oficina, Sair do aviso) guarda a coleta em Coletas guardadas com prova e tira o
+  rascunho; enquanto a tela nao muda, nada o regrava. Coleta avulsa nunca puxa a coleta de uma OS. Uma faixa so ("Ha 1 coleta
+  guardada ... Abrir"), que abre com toque. Bloco PF170 no fim do body; UMA linha mudada (texto da folha do PF126, declarada).
+-->
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V170</title>
+<meta name="app-build" content="PCF_V170" data-date="2026-12-08">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -36460,7 +36467,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
   function passoColeta() {
     var f = abrirFolha(
       '<h3>📝 Há uma coleta aberta na tela do Campo</h3>' +
-      '<p>Antes de ir ao menu, salve no celular. Ela fica guardada e volta quando você abrir o Campo de novo.</p>' +
+      '<p>Antes de ir ao menu, salve no celular. Ela fica em ☰ → Coletas guardadas e não volta sozinha: para continuar, abra a OS dela e toque em Abrir.</p>' +   // PCF_V170 (#469): a coleta guardada não reabre sozinha — linha mudada
       '<div class="pf126-msg" id="pf126Msg"></div>' +
       '<div class="pf126-btns">' +
         '<button type="button" class="pf126-ir" data-pf126="salvar">💾 Salvar e ir ao menu</button>' +
@@ -51496,6 +51503,389 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 })();
 </script>
 <!-- ████ FIM PCF_V168 (PF168) ████ -->
+<!-- ████ PCF_V170 (PF170) · 💾 A COLETA SALVA NÃO REABRE SOZINHA · ProperCare-backlog#469 ████ -->
+<script>
+/* PCF_V170 (PF170) — 08/12/2026 · ProperCare-backlog#469 · decisão D2 do Fernando (07/12), que troca a D3 de 27/10 (PF146 C).
+   Pedido (prints do PCF V168): a coleta salva reabria sozinha ao abrir o Campo de novo, até numa coleta avulsa.
+   Regra nova:
+   1 · VOLTA SOZINHA SÓ QUANDO O APP CAIU (o Android fechou com a câmera aberta, travou, acabou a bateria): o cartão do PF127 e o
+       C1/C2 do PF146 continuam valendo para esse caso, sem mudança.
+   2 · SAÍDA DO TÉCNICO — 🏠 Menu (PF126.ir), ‹ da coleta e 🔧 Voltar para a OS (pfAbrir, pgpVoltarParaOS), ‹ do pipeline para o
+       Hub (pfFechar), formulário de oficina (pfAbrirForm de fora do PCF), "Sair" do aviso de saída (guardarSair): a coleta da tela
+       vira Coleta guardada (☰), no formato do PF139 (fotos numa chave própria do IndexedDB), com PROVA (lista relida, fotos
+       contadas), e só então o rascunho sai. Uma MARCA guarda a impressão da tela guardada (PF139.assinaturaTela): enquanto a tela
+       não muda, nenhum salvamento automático (troca de app, pagehide, cronômetro) regrava o rascunho. A tela mudou, o 💾 foi
+       tocado ou outra coleta foi aberta ⇒ a marca sai e tudo volta a ser como antes. Não conseguiu guardar ⇒ nada muda.
+   3 · COLETA AVULSA ABERTA AGORA (?modo=inspecao|preventiva|pistao sem os_id, navegação nova — a recarga depois de o app cair
+       não conta) nunca puxa a coleta de uma OS: o rascunho dela vira Coleta guardada (com prova) antes de qualquer gravação; a
+       retomada automática (C1/C2) não age; a reserva igual do PF127 sai. Não deu para guardar: volta o aviso de sempre (toque).
+   4 · UMA faixa só abre com toque: "💾 Há 1 coleta guardada (cliente · OS · hora) — Abrir", na avulsa e ao abrir a OS dela.
+   5 · Nada se perde: a cópia do servidor (PF146 A/B/D, "☁️ Recuperar") não muda; a coleta guardada fica fora do corte em 10
+       (é do formato do PF139).
+   Chave de volta: localStorage pcf170 = 'off'. Chave nova: pf170_marca_v1 (localStorage) e o campo pf170 na coleta
+   guardada. Só embrulhos por window[nome] (e PF126.ir / PF127.continuar), na carga, depois de todos os blocos; zero SQL, zero GAS. */
+(function () {
+  'use strict';
+  if (window.PF170) return;
+  var P = window.PF170 = { versao: 'PCF_V170', log: [], guardadas: 0, bloqueados: 0, convertidas: 0, ligado: true, convertendo: false, avulsa: false };
+  try { if (localStorage.getItem('pcf170') === 'off') { P.ligado = false; return; } } catch (e) {}
+  var MARCA_KEY = 'pf170_marca_v1', RES_KEY = 'pf127_reservas_v1', DIAS = 7, MARCA_VIDA = 24 * 3600e3, TETO = 6000;
+  function $(id) { return document.getElementById(id); }
+  function txt(v) { return String(v == null ? '' : v).trim(); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function log() { try { P.log.push([new Date().toISOString().slice(11, 19)].concat([].slice.call(arguments)).join(' ')); if (P.log.length > 80) P.log.shift(); } catch (e) {} }
+  function lerJ(k, padrao) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? padrao : v; } catch (e) { return padrao; } }
+  function gravarJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { log('gravar falhou', k); return false; } }
+  function hhmm(ms) {
+    var d = new Date(Number(ms) || Date.now()), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.toDateString() === (new Date()).toDateString() ? 'às ' : 'em ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' às ') + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function draftKey() { try { return DRAFT_KEY; } catch (e) { return 'pgp_draft_v1'; } }
+  function rascunho() { try { return JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) { return null; } }
+  function contaFotos(ps) { var n = 0; try { Object.keys(ps || {}).forEach(function (m) { Object.keys(ps[m] || {}).forEach(function (k) { n += (ps[m][k] || []).length; }); }); } catch (e) {} return n; }
+  function fotosDoRegistro(rec) { return rec ? (typeof rec.count === 'number' ? rec.count : contaFotos(rec.photoStore)) : 0; }
+  function sessoes() { try { return getSessions() || []; } catch (e) { return []; } }
+  function sessaoPorId(sid) { return sessoes().filter(function (s) { return s && s.sessionId === sid; })[0] || null; }
+  function naPipeline() {
+    try { if (document.documentElement.getAttribute('data-boot') === 'pipeline') return true; } catch (e) {}
+    try { var ov = $('pfOverlay'); return !!(ov && ov.style.display !== 'none' && getComputedStyle(ov).display !== 'none'); } catch (e) { return false; }
+  }
+  // o rascunho (ou a tela) tem TRABALHO do técnico? A mesma régua do PF146 (só o cadastro pré-preenchido não conta)
+  function trabalho(d, nFotos) {
+    try { if (window.PF146 && typeof PF146.temTrabalho === 'function') return PF146.temTrabalho(d, nFotos); } catch (e) {}
+    return !!(d && d.fields && Object.keys(d.fields).length);
+  }
+  function telaComTrabalho() {
+    try { if (typeof temDadosPreenchidos === 'function' && !temDadosPreenchidos()) return false; } catch (e) { return false; }
+    var st = null; try { st = captureState(); } catch (e) { return false; }
+    var nf = 0; try { nf = contaFotos(photoStore); } catch (e) {}
+    return trabalho(st, nf);
+  }
+  // a impressão da TELA (sem horas, carimbos e assinatura coletada: a régua do PF139)
+  function hashTxt(t) { var h = 5381; t = String(t || ''); for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + '.' + t.length; }
+  function impressao() {
+    try { if (window.PF139 && typeof PF139.assinaturaTela === 'function') return 'a:' + hashTxt(PF139.assinaturaTela()); } catch (e) {}
+    try { var st = captureState(); return 'h:' + ((st && st.pf127 && st.pf127.h) || hashTxt(JSON.stringify(st.fields || {}))); } catch (e) { return ''; }
+  }
+  P.impressao = impressao;
+  function marca() {
+    var m = lerJ(MARCA_KEY, null);
+    if (!m || !m.sid || !m.f) return null;
+    if (Date.now() - (Number(m.em) || 0) > MARCA_VIDA) { try { localStorage.removeItem(MARCA_KEY); } catch (e) {} return null; }
+    return m;
+  }
+  function tirarMarca(motivo) { if (lerJ(MARCA_KEY, null)) { try { localStorage.removeItem(MARCA_KEY); } catch (e) {} log('marca tirada:', motivo); } }
+  P.marca = marca;
+  function comTeto(p, ms) {
+    return new Promise(function (res) {
+      var t = setTimeout(function () { res({ ok: false, motivo: 'passou de ' + Math.round(ms / 1000) + ' s' }); }, ms);
+      Promise.resolve(p).then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); res({ ok: false, motivo: String((e && e.message) || e) }); });
+    });
+  }
+  function embrulhar(nome, fazer) {
+    try { var o = window[nome]; if (typeof o !== 'function' || o.__pf170) return false;
+      var n = fazer(o); n.__pf170 = true; window[nome] = n; return true; } catch (e) { log('embrulho', nome, e && e.message); return false; }
+  }
+
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  // GUARDAR — o rascunho (texto + fotos do IndexedDB) vira Coleta guardada no formato do PF139, com PROVA
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  async function guardarRascunho(d, rec, motivo, sidPreferido) {
+    var nf = fotosDoRegistro(rec);
+    var sid = txt(sidPreferido) || ('ses-pf170-' + Date.now());
+    var s = JSON.parse(JSON.stringify(d)); s.photoStore = {};
+    var os = txt(s.osId);
+    var nome = (s.clientName && s.clientName !== '—') ? txt(s.clientName) : (txt(s.fields && s.fields.m0_razao_social) || txt(s.osCliente));
+    var num = txt(s.pf127 && s.pf127.num);
+    try { if (!num && os && txt(window._PGP_OS_ID) === os) num = txt(window._PGP_OS_NUMERO); } catch (e) {}
+    s.sessionId = sid;
+    s.sessionSignature = 'pf139:' + sid + ':' + txt(d.sessionSignature);   // só por id: o autoSaveSession não a casa por máquina
+    s.clientName = nome || '—'; s.label = nome || 'Sem nome'; s.date = new Date().toLocaleDateString('pt-BR');
+    s.pf139 = { motivo: 'saída do técnico', de: os, para: '', osNumero: num, em: Date.now() };
+    s.pf170 = { motivo: motivo, em: Date.now(), fotos: nf };
+    if (rec && nf) {
+      if (typeof pgpIdbSet !== 'function') return { ok: false, motivo: 'sem IndexedDB' };
+      try { await pgpIdbSet('ps::pf139::' + sid, rec); } catch (e) { return { ok: false, motivo: 'fotos não copiadas' }; }
+    }
+    var lista = sessoes(), antes = lista.map(function (x) { return x && x.sessionId; });
+    var ix = lista.findIndex(function (x) { return x && x.sessionId === sid; });
+    if (ix >= 0) lista[ix] = s; else lista.unshift(s);
+    persistSessionsSafely(lista);
+    var relida = sessaoPorId(sid);
+    if (!relida || JSON.stringify(relida.fields) !== JSON.stringify(s.fields)) return { ok: false, motivo: 'a lista de coletas não gravou' };
+    var depois = sessoes().map(function (x) { return x && x.sessionId; });
+    if (antes.some(function (x) { return x && depois.indexOf(x) < 0; })) return { ok: false, motivo: 'a lista perdeu outra coleta' };
+    if (rec && nf) {
+      var r2 = null; try { r2 = await pgpIdbGet('ps::pf139::' + sid); } catch (e) { r2 = null; }
+      if (fotosDoRegistro(r2) < nf) return { ok: false, motivo: 'fotos não conferiram' };
+    }
+    return { ok: true, sid: sid, fotos: nf, nome: nome, os: os, num: num };
+  }
+  P.guardarRascunho = guardarRascunho;
+  async function tirarRascunho() {
+    try { localStorage.removeItem(draftKey()); } catch (e) {}
+    try { await Promise.resolve(pgpIdbDel(_pgpPhotoKeyFor('draft'))); } catch (e) {}
+    try { _pgpDraftFotosPendentes = 0; } catch (e) {}
+    try { var rb = $('restoreBanner'); if (rb) rb.style.display = 'none'; } catch (e) {}
+  }
+
+  // a SAÍDA DO TÉCNICO: a coleta da tela vai para ☰ Coletas guardadas e o rascunho sai (só com a cópia provada)
+  var _guardando = null;
+  function guardarParaSair(motivo, salvarTela) {
+    if (_guardando) return _guardando;
+    _guardando = (async function () {
+      if (window.PF127 && PF127.restaurando) return { ok: false, motivo: 'retomada em curso' };
+      if (!telaComTrabalho()) return { ok: true, nada: true };
+      var f = impressao(), m = marca();
+      if (m && f && m.f === f && sessaoPorId(m.sid) && !rascunho()) return { ok: true, ja: true, sid: m.sid };   // já guardada e a tela não mudou
+      tirarMarca('nova saída');
+      if (salvarTela) {
+        if (!window.PF122 || typeof PF122.salvarComProva !== 'function') return { ok: false, motivo: 'sem o salvamento com prova' };
+        var r = null; try { r = await PF122.salvarComProva(); } catch (e) { r = { ok: false, motivo: String((e && e.message) || e) }; }
+        if (!r || !r.ok) return { ok: false, motivo: (r && r.motivo) || 'não salvou no celular' };
+      }
+      var d = rascunho(); if (!d || !d.fields) return { ok: false, motivo: 'sem rascunho no celular' };
+      var rec = null; try { rec = await pgpIdbGet(_pgpPhotoKeyFor('draft')); } catch (e) { rec = null; }
+      if (!trabalho(d, fotosDoRegistro(rec))) return { ok: true, nada: true };
+      var sid = ''; try { sid = txt(_currentSessionId); } catch (e) {}
+      var g = await guardarRascunho(d, rec, motivo, sid);
+      if (!g.ok) { log('NÃO guardou', motivo, g.motivo); return g; }
+      // a tela (ou o rascunho) mudou durante a guarda (outra OS aberta, campo mexido): a cópia fica, o rascunho novo também
+      if (txt((rascunho() || {}).ts) !== txt(d.ts) || impressao() !== f) { log('a tela mudou durante a guarda: o rascunho fica', g.sid); return { ok: true, sid: g.sid, mudou: true }; }
+      gravarJ(MARCA_KEY, { sid: g.sid, f: f, os: g.os, em: Date.now(), motivo: motivo });
+      try { _currentSessionId = g.sid; } catch (e) {}
+      await tirarRascunho();
+      P.guardadas++; P.ultima = { motivo: motivo, sid: g.sid, fotos: g.fotos, em: Date.now() };
+      log('guardada', motivo, g.sid, 'fotos', g.fotos);
+      return g;
+    })();
+    var p = _guardando;
+    p.then(function () { _guardando = null; }, function () { _guardando = null; });
+    return p;
+  }
+  P.guardarParaSair = guardarParaSair;
+
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  // O RASCUNHO NÃO VOLTA SOZINHO: a tela igual à guardada não regrava o rascunho
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  embrulhar('saveDraftStateSafely', function (orig) {
+    return function () {
+      try {
+        if (P.convertendo) { P.bloqueados++; log('rascunho não regravado: guardando o de antes'); return; }
+        var m = marca();
+        if (m) {
+          if (impressao() === m.f) { P.bloqueados++; return; }        // a tela é a coleta guardada, sem mudança
+          tirarMarca('a tela mudou');                                    // o técnico voltou a mexer: é a coleta aberta de novo
+        }
+      } catch (e) {}
+      return orig.apply(this, arguments);
+    };
+  });
+  // 💾 tocado, ou outra coleta aberta na tela: a marca sai (vale o rascunho de sempre)
+  embrulhar('pcf122Salvar', function (orig) { return function () { tirarMarca('💾'); return orig.apply(this, arguments); }; });
+  ['restaurarSessao', 'restoreDraft', 'novaColeta'].forEach(function (nome) {
+    embrulhar(nome, function (orig) {
+      return function (btnEl) {
+        if (nome === 'restoreDraft' && !btnEl && !(window.PF127 && PF127.restaurando) && (P.convertendo || (P.avulsa && txt((rascunho() || {}).osId)))) {
+          log('restoreDraft sozinho recusado:', P.convertendo ? 'guardando o rascunho de antes' : 'coleta avulsa não puxa a coleta de uma OS'); return Promise.resolve();
+        }
+        var r = orig.apply(this, arguments);
+        var depois = function () { var m = marca(); if (m && impressao() !== m.f) tirarMarca(nome); };   // cancelado ("Manter", "Não substituir"): a tela não mudou, a marca fica
+        if (r && typeof r.then === 'function') return r.then(function (v) { depois(); return v; }, function (e) { depois(); throw e; });
+        depois(); return r;
+      };
+    });
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  // AS SAÍDAS DO TÉCNICO
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  // 🏠 Menu: o rascunho como está (o "Salvar e ir" acabou de prová-lo; o "Sair sem salvar" fica com o último salvo)
+  try {
+    if (window.PF126 && typeof PF126.ir === 'function' && !PF126.ir.__pf170) {
+      var _ir = PF126.ir;
+      PF126.ir = function () {
+        var self = this, args = arguments;
+        comTeto(guardarParaSair('menu', false), TETO).then(function (g) { if (g && g.ok === false) log('menu: saiu sem guardar', g.motivo); _ir.apply(self, args); });
+      };
+      PF126.ir.__pf170 = true;
+    }
+  } catch (e) { log('embrulho PF126.ir', e && e.message); }
+  // ‹ do pipeline para o Hub
+  embrulhar('pfFechar', function (orig) {
+    return function () {
+      var self = this, args = arguments, hub = false;
+      try { hub = !!window._PF_VEIO_DO_HUB; } catch (e) {}
+      if (!hub || !telaComTrabalho()) return orig.apply(self, args);
+      comTeto(guardarParaSair('hub', true), TETO).then(function () { orig.apply(self, args); });
+    };
+  });
+  // formulário de oficina (fora do PCF): a navegação sai da página
+  var _abrindoForm = false;
+  embrulhar('pfAbrirForm', function (orig) {
+    return async function (tarefaId, formUrl) {
+      var proprio = String(formUrl || '').indexOf('ProperTech/index.html') >= 0;
+      if (!formUrl || proprio || !telaComTrabalho()) return orig.apply(this, arguments);
+      if (_abrindoForm) { log('formulário: 2º toque durante a guarda — ignorado'); return; }   // trava de duplo toque enquanto guarda
+      _abrindoForm = true;
+      try { await comTeto(guardarParaSair('formulário', true), TETO); } catch (e) {}
+      finally { setTimeout(function () { _abrindoForm = false; }, 1500); }
+      return orig.apply(this, arguments);
+    };
+  });
+  // "Sair" do aviso de saída: o original salva a coleta pelo id e sai; a coleta guardada volta a ter a marca dela
+  embrulhar('guardarSair', function (orig) {
+    return async function () {
+      var g = null;
+      try { if (telaComTrabalho()) g = await comTeto(guardarParaSair('sair', true), TETO); } catch (e) {}
+      var r = await orig.apply(this, arguments);
+      try {
+        if (g && g.ok && g.sid) {
+          var l = sessoes(), ix = l.findIndex(function (x) { return x && x.sessionId === g.sid; });
+          if (ix >= 0 && !l[ix].pf170) {
+            l[ix].pf139 = { motivo: 'saída do técnico', de: txt(l[ix].osId), para: '', osNumero: g.num || '', em: Date.now() };
+            l[ix].pf170 = { motivo: 'sair', em: Date.now(), fotos: g.fotos || 0 };
+            l[ix].sessionSignature = 'pf139:' + g.sid + ':' + txt(l[ix].sessionSignature);
+            persistSessionsSafely(l);
+          }
+        }
+      } catch (e) { log('sair: remarcar', e && e.message); }
+      return r;
+    };
+  });
+  // ‹ da coleta e 🔧 Voltar para a OS: a coleta fica atrás do pipeline; guardada agora (sem esperar), o rascunho sai
+  ['pfAbrir', 'pgpVoltarParaOS'].forEach(function (nome) {
+    embrulhar(nome, function (orig) {
+      return function () {
+        try { if (!(window.PF127 && PF127.restaurando) && telaComTrabalho()) guardarParaSair(nome === 'pfAbrir' ? 'seta' : 'voltar para a OS', true).catch(function () {}); } catch (e) {}
+        return orig.apply(this, arguments);
+      };
+    });
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  // A FAIXA — uma só, abre com toque
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  function guardadas(os) {
+    var cur = ''; try { cur = txt(_currentSessionId); } catch (e) {}
+    var corte = Date.now() - DIAS * 864e5;
+    return sessoes().filter(function (s) {
+      if (!s || !s.pf170 || !s.pf139 || !s.sessionId || s.sessionId === cur) return false;
+      if ((Number(s.pf170.em) || 0) < corte) return false;
+      if (os != null && txt(s.osId) !== txt(os)) return false;
+      try { if (window.PF139 && typeof PF139.superada === 'function' && PF139.superada(s)) return false; } catch (e) {}
+      return true;
+    }).sort(function (a, b) { return (Number(b.pf170.em) || 0) - (Number(a.pf170.em) || 0); });
+  }
+  P.guardadas_ = guardadas;
+  function pintarFaixa(lista) {
+    if (!lista || !lista.length || !window.PF139 || typeof PF139.faixa !== 'function') return null;
+    var s0 = lista[0], num = txt(s0.pf139 && s0.pf139.osNumero), partes = [txt(s0.label) || 'Sem nome'];
+    if (num) partes.push('OS ' + num); else if (!txt(s0.osId)) partes.push('avulsa');
+    partes.push('salva ' + hhmm(s0.pf170.em));
+    var f = PF139.faixa('<div class="tx">💾 <b>' + (lista.length > 1 ? 'Há ' + lista.length + ' coletas guardadas' : 'Há 1 coleta guardada') + '</b> (' + esc(partes.join(' · ')) + ').' +
+      (lista.length > 1 ? ' As outras estão em ☰ → Coletas guardadas.' : '') + '</div>' +
+      '<button type="button" class="prim" data-pf170="abrir">Abrir</button><button type="button" data-pf170="fechar" aria-label="Fechar o aviso">✕</button>', '');
+    if (!f) return null;
+    f.setAttribute('data-pf170-sid', s0.sessionId);
+    var bA = f.querySelector('[data-pf170="abrir"]'), bF = f.querySelector('[data-pf170="fechar"]');
+    if (bA) bA.onclick = function () { if (bA.getAttribute('data-pcm-enviando')) return; bA.setAttribute('data-pcm-enviando', '1'); Promise.resolve().then(function () { return PF139.trazer(s0.sessionId, bA); }).then(function () { bA.removeAttribute('data-pcm-enviando'); }, function () { bA.removeAttribute('data-pcm-enviando'); }); };
+    if (bF) bF.onclick = function () { PF139.faixa(null); };
+    log('faixa', s0.sessionId, lista.length);
+    return f;
+  }
+  P.pintarFaixa = pintarFaixa;
+  // abrir a OS: a coleta guardada DELA é oferecida (nunca trazida sozinha); a do PF139 ("troca de OS") segue com a faixa dele
+  embrulhar('pgpIniciarPreventivaDeOS', function (orig) {
+    return async function (osId) {
+      var r = await orig.apply(this, arguments);
+      try {
+        var os = txt(osId);
+        if (os && txt(window._PGP_OS_ID) === os && !telaComTrabalho()) { var l = guardadas(os); if (l.length) pintarFaixa(l); }
+      } catch (e) { log('faixa da OS', e && e.message); }
+      return r;
+    };
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  // COLETA AVULSA — nunca puxa a coleta de uma OS
+  // ═════════════════════════════════════════════════════════════════════════════════════════════
+  // avulsa = o técnico ABRIU agora a coleta avulsa (link do Hub). A recarga da mesma página depois de o app cair (aba descartada,
+  // "reload") não conta: ali a coleta de uma OS aberta dentro do app pode ter caído junto e volta sozinha, como antes.
+  try {
+    var q = new URLSearchParams(location.search), nav = '';
+    try { var en = performance.getEntriesByType('navigation'); nav = en && en[0] ? String(en[0].type || '') : ''; } catch (e) {}
+    var recarga = nav === 'reload' || nav === 'back_forward' || !!document.wasDiscarded;
+    P.avulsa = !recarga && !txt(q.get('os_id')) && /^(inspecao|preventiva|pistao)$/.test(txt(q.get('modo')));
+    P.nav = nav + (document.wasDiscarded ? '+descartada' : '');
+  } catch (e) { P.avulsa = false; }
+  // C1 (a reserva do PF127 retomada sozinha) não puxa a coleta de uma OS para a avulsa; o toque no cartão continua valendo
+  try {
+    if (window.PF127 && typeof PF127.continuar === 'function' && !PF127.continuar.__pf170) {
+      var _cont = PF127.continuar;
+      PF127.continuar = function (ts, btn, auto) {
+        try {
+          if (auto && P.avulsa) {
+            var r = (lerJ(RES_KEY, []) || []).filter(function (x) { return x && String(x.ts) === String(ts); })[0];
+            if (r && txt(r.os)) { log('C1 na avulsa: a coleta da OS não é puxada', r.os); return Promise.resolve(false); }
+          }
+        } catch (e) {}
+        return _cont.apply(this, arguments);
+      };
+      PF127.continuar.__pf170 = true;
+    }
+  } catch (e) { log('embrulho PF127.continuar', e && e.message); }
+  function jaEnviado(d) {
+    try { var h = d && d.pf127 && d.pf127.h; return !!h && (lerJ('pf127_enviados_v1', []) || []).some(function (x) { return x && x.h === h; }); } catch (e) { return false; }
+  }
+  async function guardarDaAvulsa() {
+    var d = rascunho();
+    if (!d || !d.fields || !txt(d.osId) || jaEnviado(d)) return null;
+    var rec = null; try { rec = await pgpIdbGet(_pgpPhotoKeyFor('draft')); } catch (e) { rec = null; }
+    if (!trabalho(d, fotosDoRegistro(rec))) return null;
+    var g = await guardarRascunho(d, rec, 'coleta avulsa aberta', '');
+    if (!g.ok) return g;
+    if (txt((rascunho() || {}).ts) === txt(d.ts)) await tirarRascunho();
+    // a reserva do PF127 do MESMO rascunho é a mesma coleta: sai (a guardada está provada)
+    try { await Promise.resolve(window.PF127 && PF127.copia); } catch (e) {}
+    try {
+      var l = lerJ(RES_KEY, []) || [], fica = l.filter(function (x) { return !(x && String(x.ts) === String(d.ts)); });
+      if (fica.length !== l.length) {
+        gravarJ(RES_KEY, fica);
+        try { pgpIdbDel('ps::pf127r::' + d.ts); } catch (e) {}
+        var c = $('pf127Retomar'); if (c && !fica.length) c.remove(); else if (c && PF127.mostrarCartao) PF127.mostrarCartao();
+        log('avulsa: reserva igual saiu', d.ts);
+      }
+    } catch (e) {}
+    P.convertidas++;
+    log('avulsa: o rascunho da OS', g.os, 'virou coleta guardada', g.sid);
+    return g;
+  }
+  if (P.avulsa) {
+    var d0 = rascunho();
+    if (d0 && d0.fields && txt(d0.osId) && !jaEnviado(d0)) {
+      P.convertendo = true;                                               // nada grava o rascunho enquanto ele é guardado
+      try { var rb0 = $('restoreBanner'); if (rb0) rb0.style.display = 'none'; } catch (e) {}   // o C2 só age com o aviso na tela
+      P.avulsaFeita = comTeto(guardarDaAvulsa(), TETO).then(function (g) {
+        P.convertendo = false;
+        if (!g || g.ok === false) { log('avulsa: nada guardado', (g && g.motivo) || '', '— o aviso volta (só com toque)'); try { if (rascunho()) checkRestoreDraft(); } catch (e) {} }
+        return g;
+      });
+    }
+  }
+  // na abertura da coleta sem OS (avulsa ou a tela livre): a faixa, depois da janela da retomada (C1 1,5 s · C2 1,9 s)
+  setTimeout(function () {
+    Promise.resolve(P.avulsaFeita).then(function () {
+      try {
+        if (naPipeline() || txt(window._PGP_OS_ID) || telaComTrabalho() || $('pf127Retomar')) return;
+        pintarFaixa(guardadas(null));
+      } catch (e) { log('faixa da abertura', e && e.message); }
+    });
+  }, 2600);
+  log('pronto', P.avulsa ? 'avulsa' : '');
+})();
+</script>
+<!-- ████ FIM PCF_V170 (PF170) ████ -->
 
 </body>
 </html>
