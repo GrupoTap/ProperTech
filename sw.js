@@ -95,6 +95,7 @@ const CACHE = CACHE_BASE + 'v172';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V109 ↔  propertech-v111  (11/09 — o PDF da preventiva: compress:true + PDF na fila do IndexedDB)
 //        PCF_V169 ↔  propertech-v171  (08/12 — 📅 "hoje" no fuso de Brasília: a Data da visita não vira o dia seguinte depois das 21h — ProperCare-backlog#484)
 //        PCF_V170 ↔  propertech-v172  (08/12 — 💾 a coleta salva não reabre sozinha: só volta quando o app caiu — ProperCare-backlog#469)
+//        PCF_VNOVO458 ↔  propertech-vNOVO458  (09/12 — 🔧 peça Trocada: o plano da peça nova à vista e confirmado; sai o "Precisa trocar?" — ProperCare-backlog#458)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)
