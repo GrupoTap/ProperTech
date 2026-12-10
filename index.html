@@ -52294,7 +52294,17 @@ html.pf129 .pfN62-g{color:#475569}
     return { i: parseInt(String(sec.id).replace('pcf117Sec', ''), 10), uid: card.getAttribute('data-uid'), card: card };
   }
   function itemDe(o) { return ler(o.i).filter(function (x) { return x.uid === o.uid; })[0] || null; }
-  function maqDe(i) { try { return typeof pfHorimMachineId === 'function' ? String(pfHorimMachineId(i) || '') : ''; } catch (e) { return ''; } }
+  function maqDe(i) {   // a máquina do painel; sem máquina carregada na coleta, a ÚNICA máquina da OS (a lista do ＋ Peça da OS, PF145)
+    var m = ''; try { m = typeof pfHorimMachineId === 'function' ? String(pfHorimMachineId(i) || '') : ''; } catch (e) { m = ''; }
+    if (m) return m;
+    try {
+      var os = String(window._PGP_OS_ID || ''); if (!os) return '';
+      var x = window.PF145 && PF145.dados ? PF145.dados[os] : null, d = x && x.d;
+      if (!d || !Array.isArray(d.maquinas)) { var c = JSON.parse(localStorage.getItem('pf145_itens_v1') || 'null'); d = c && c[os] && c[os].d; }
+      var ms = d && Array.isArray(d.maquinas) ? d.maquinas : [];
+      return ms.length === 1 ? String(ms[0].id || '') : '';
+    } catch (e) { return ''; }
+  }
 
   // ── 2 · o selo da escolha (também desenhado pelo itemHtml do V117, para sobreviver à repintura) ──────────────────────
   P.selo = function (i, it) {
@@ -52317,20 +52327,22 @@ html.pf129 .pfN62-g{color:#475569}
   function fecharLista(card) { (card || document).querySelectorAll('.pfN62-res').forEach(function (x) { x.remove(); }); }
 
   // ── 3 · a lista guardada no celular (SÓ o que o servidor disse, com a hora) ─────────────────────────────────────────
-  function cache() { try { var c = JSON.parse(localStorage.getItem(CK) || 'null'); return (c && typeof c === 'object') ? { m: c.m || {}, t: c.t || {} } : { m: {}, t: {} }; } catch (e) { return { m: {}, t: {} }; } }
+  function cache() { try { var c = JSON.parse(localStorage.getItem(CK) || 'null'); return (c && typeof c === 'object') ? { m: c.m || {}, t: c.t || {}, o: c.o || {} } : { m: {}, t: {}, o: {} }; } catch (e) { return { m: {}, t: {}, o: {} }; } }
   function cacheGravar(c) {
     var corta = function (o, n) { var ks = Object.keys(o); if (ks.length > n) ks.sort(function (a, b) { return (o[a].ts || 0) - (o[b].ts || 0); }).slice(0, ks.length - n).forEach(function (k) { delete o[k]; }); };
-    corta(c.m, 30); corta(c.t, 40);
+    corta(c.m, 30); corta(c.t, 40); corta(c.o, 30);
     try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) { nota(e, 'cache'); }
   }
   function guardar(mid, txt, r) {
-    var c = cache(), ops = (r && Array.isArray(r.opcoes)) ? r.opcoes : [], ts = Date.now();
+    var c = cache(), ops = (r && Array.isArray(r.opcoes)) ? r.opcoes : [], ts = Date.now(), os = String(window._PGP_OS_ID || '');
+    if (os && r && r.maquina_id) c.o[os] = { ts: ts, mid: String(r.maquina_id) };   // a máquina da OS, para buscar sem internet
     if (!String(txt || '').trim()) { if (mid) c.m[mid] = { ts: ts, ops: ops.filter(function (o) { return o.fonte === 'peca_maquina'; }) }; }
     else c.t[(mid || '-') + '|' + sa(txt)] = { ts: ts, ops: ops };
     cacheGravar(c);
   }
   function local(mid, txt) {   // busca no que o celular guardou: as peças desta máquina + o que buscas anteriores trouxeram
-    var c = cache(), toks = sa(txt).split(' ').filter(Boolean), vistos = {}, ops = [], ts = 0;
+    var c = cache(), toks = sa(txt).split(' ').filter(Boolean), vistos = {}, ops = [], ts = 0, os = String(window._PGP_OS_ID || '');
+    if (!mid && os && c.o[os]) mid = c.o[os].mid;
     var junta = function (lista, t0) {
       (lista || []).forEach(function (o) {
         if (!o || !o.fonte) return;
@@ -52358,12 +52370,13 @@ html.pf129 .pfN62-g{color:#475569}
   }
   function online() { return navigator.onLine !== false; }
   function preCarregar(i) {   // ao tocar no campo: as peças desta máquina ficam no celular (para buscar sem internet)
-    var mid = maqDe(i); if (!mid || !online() || P.voo[mid]) return;
-    var c = cache(); if (c.m[mid] && Date.now() - (c.m[mid].ts || 0) < VELHO) return;
-    P.voo[mid] = 1;
-    rpc('pc_extra_peca_buscar', { p: { maquina_id: mid, texto: '' } })
-      .then(function (r) { if (r && r.ok) guardar(mid, '', r); }, function (e) { nota(e, 'pré-carga'); })
-      .then(function () { delete P.voo[mid]; });
+    var mid = maqDe(i), os = String(window._PGP_OS_ID || ''), k = mid || ('os:' + os);
+    if ((!mid && !os) || !online() || P.voo[k]) return;
+    var c = cache(); if (mid && c.m[mid] && Date.now() - (c.m[mid].ts || 0) < VELHO) return;
+    P.voo[k] = 1;
+    rpc('pc_extra_peca_buscar', { p: { maquina_id: mid || null, os: os || null, texto: '' } })
+      .then(function (r) { if (r && r.ok && (mid || r.maquina_id)) guardar(mid || r.maquina_id, '', r); }, function (e) { nota(e, 'pré-carga'); })
+      .then(function () { delete P.voo[k]; });
   }
 
   // ── 5 · a lista debaixo do campo ─────────────────────────────────────────────────────────────────────────────────
@@ -52394,10 +52407,10 @@ html.pf129 .pfN62-g{color:#475569}
     var loc = local(mid, t), rodLoc = loc.ops.length ? '⟳ lista do celular de ' + hhmm(loc.ts) + ' — funciona sem internet' : '';
     if (!online()) { pintarLista(o, t, loc.ops, rodLoc || 'Sem internet — use "Não achei" e o escritório identifica.'); return Promise.resolve(); }
     pintarLista(o, t, loc.ops, 'Buscando…');
-    return rpc('pc_extra_peca_buscar', { p: { maquina_id: mid || null, texto: t, limite: 6 } }).then(function (r) {
+    return rpc('pc_extra_peca_buscar', { p: { maquina_id: mid || null, os: String(window._PGP_OS_ID || '') || null, texto: t, limite: 6 } }).then(function (r) {
       if (seq !== P.seq || !o.card.isConnected) return;
       if (!r || !r.ok) throw new Error('resposta sem ok');
-      guardar(mid, t, r);
+      guardar(mid || r.maquina_id || '', t, r);   // a máquina que o SERVIDOR usou (a única da OS) também vale para o celular
       var ops = Array.isArray(r.opcoes) ? r.opcoes : [];
       pintarLista(o, t, ops, ops.length ? '' : 'Nada com "' + t + '" na máquina, no catálogo nem no Omie.');
     }, function (e) {
