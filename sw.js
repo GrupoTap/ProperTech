@@ -97,6 +97,7 @@ const CACHE = CACHE_BASE + 'v174';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V170 ↔  propertech-v172  (08/12 — 💾 a coleta salva não reabre sozinha: só volta quando o app caiu — ProperCare-backlog#469)
 //        PCF_V171 ↔  propertech-v173  (09/12 — 🔢 "o contador foi zerado?" também no envio de várias máquinas — ProperCare-backlog#486)
 //        PCF_V172 ↔  propertech-v174  (09/12 — 🔧 peça Trocada: o plano da peça nova à vista e confirmado; sai o "Precisa trocar?" — ProperCare-backlog#458)
+//        PCF_VNOVO62 ↔  propertech-vNOVO62  (10/12 — 🔎 a referência do item adicional vira busca: máquina, catálogo e Omie; sem internet, a lista do celular — ProperCare-backlog#62)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)

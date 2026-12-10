@@ -404,6 +404,12 @@
          divergente, maquina sem id). Agora: o `tipo` deixa de ser filtro (a OS
          + a maquina ja identificam a visita), e quando a conexao so fica verde
          DEPOIS da carga a reposicao e reexecutada uma vez.
+  PCF_VNOVO62 · A REFERENCIA DO ITEM ADICIONAL VIRA BUSCA (MAQUINA, CATALOGO, OMIE) · 10/12/2026 · par sw propertech-vNOVO62 ·
+  SQL PECA_MAQUINA_SUGESTAO (roda ANTES) · GAS vNOVO62. ProperCare-backlog#62, parte 1. O campo "Referencia / codigo da peca" do
+  item adicional busca nas pecas desta maquina, no catalogo e no Omie (como o + Peca da OS); escolheu = o item leva o id do que foi
+  escolhido; nao achou = "Nao achei", fica a identificar. Sem internet, a lista que o celular guardou. O item Trocada (ou com
+  referencia + intervalo) vira sugestao no PCM; nada entra na maquina sem o escritorio confirmar. Bloco PFNOVO62 no fim do body;
+  DUAS linhas antigas mudadas no PCF_V117 (itemHtml e listaPayload, declaradas). Chave de volta: localStorage pcfNOVO62 = 'off'.
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -32964,6 +32970,7 @@ try{
       // PCF_V148 (ProperCare-backlog#60): referência, horímetro da troca e intervalo — opcionais, viajam no item
       '<div class="pcf148-campos">' +
       '<label class="largo">Referência / código da peça<input type="text" class="pcf148-ref" data-f="ref" maxlength="120" placeholder="Ex.: W 962" value="' + esc(it.ref || '') + '" autocomplete="off" name="pcf148_ref_nofill" data-lpignore="true" data-1p-ignore></label>' +
+      (window.PFNOVO62 && PFNOVO62.selo ? PFNOVO62.selo(i, it) : '') +   /* PCF_VNOVO62 (#62): linha inserida — o selo da escolha da busca */
       '<label>Horímetro da troca (h)<input type="text" inputmode="numeric" class="pcf148-hor" maxlength="12" autocomplete="off" data-f="horim_troca" placeholder="Ex.: 5735" value="' + esc(it.horim_troca || '') + '"></label>' +
       '<label>Intervalo de troca (h)<input type="text" inputmode="numeric" class="pcf148-int" maxlength="12" autocomplete="off" data-f="intervalo" placeholder="Ex.: 2000" value="' + esc(it.intervalo || '') + '"></label>' +
       '</div>' +
@@ -33193,6 +33200,7 @@ try{
                // PCF_V148 (ProperCare-backlog#60): vazios = ''. O GAS v180 ainda não grava estes três no banco
                // (ficam no aparelho, no rascunho do servidor e no PDF) — a gravação no banco é issue própria.
                ref: String(it.ref || '').trim().slice(0, 120), horim_troca: _num148(it.horim_troca), intervalo: _num148(it.intervalo),
+               ref_id: String(it.ref_id || '').trim().slice(0, 120), ref_fonte: it.ref_id ? String(it.ref_fonte || '') : '',   /* PCF_VNOVO62 (#62): linha inserida — o que foi escolhido na busca ('' = digitado) */
                ts: Number(it.ts) || 0 };
     });
   }
@@ -52228,6 +52236,249 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pf172-pen
 })();
 </script>
 <!-- ████ FIM PCF_V172 (PF172) ████ -->
+
+<!-- ████ PCF_VNOVO62 (PFNOVO62) · 🔎 A REFERÊNCIA DO ITEM ADICIONAL VIRA BUSCA: PEÇAS DA MÁQUINA → CATÁLOGO → OMIE · ProperCare-backlog#62 ████ -->
+<style id="pfNOVO62Css">
+/* PCF_VNOVO62 (PFNOVO62) · ProperCare-backlog#62 — a lista usa as classes do ＋ Peça da OS (.pf145-op / .pf145-sel / .pf145-dica);
+   aqui só o lugar dela dentro da grade do item (.pcf148-campos) e o título de cada grupo. Chave pcfNOVO62 = off ⇒ nada disto aparece. */
+.pfN62-res{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;margin:0 0 4px}
+.pfN62-res .pf145-op{width:100%}
+.pfN62-sel{grid-column:1 / -1;margin:0 0 4px}
+.pfN62-sel span{min-width:0;overflow-wrap:anywhere}
+.pfN62-sel small{font-size:12px;opacity:.85}
+.pfN62-sel .pf131-b{flex:0 0 auto;min-height:44px}
+.pfN62-g{font-size:12.5px;font-weight:700;color:#94a3b8;padding:2px 2px 0}
+html.pf129 .pfN62-g{color:#475569}
+</style>
+<script>
+/* PCF_VNOVO62 (PFNOVO62) — 10/12/2026 · ProperCare-backlog#62, parte 1 (prévia aprovada em 10/12; decisões D1–D3 de 07/12).
+   O campo "Referência / código da peça" do item adicional (seção 7, PCF V117/V148) vira BUSCA, do mesmo jeito do ＋ Peça da OS:
+     1 · ao digitar (2+ letras) busca no servidor (rpc pc_extra_peca_buscar): primeiro as peças DESTA máquina, depois o catálogo e o
+         Omie. Escolheu ⇒ "✓ … (catálogo)" com "trocar"; o item leva ref_id + ref_fonte (o id do que foi escolhido).
+     2 · não achou ⇒ "✍ Não achei — usar …": a referência fica como digitada, marcada 🔎 a identificar (o escritório escolhe).
+     3 · sem internet: a lista que o celular guardou (as peças da máquina, lidas ao tocar no campo, e as buscas já feitas), com a hora.
+   O item "Trocada" (ou com referência + intervalo) vira sugestão de peça da máquina no PCM (🧹 Pendências) — nada entra na máquina
+   sem o escritório confirmar (D1). Linhas antigas: DUAS no bloco PCF_V117 (itemHtml: o selo da escolha · listaPayload: ref_id e
+   ref_fonte), declaradas "PCF_VNOVO62 (#62)". Chave de volta: localStorage pcfNOVO62 = 'off' (o campo volta a ser texto livre;
+   o que já foi escolhido continua no item e vai ao servidor). */
+(function () {
+  'use strict';
+  if (window.PFNOVO62) return;
+  var P = window.PFNOVO62 = { versao: 'NOVO62', log: [], seq: 0, t: null, voo: {} };
+  var OFF = 'pcfNOVO62', CK = 'pfNOVO62_ref_v1', VELHO = 6 * 3600 * 1000;
+  var FONTE = { peca_maquina: 'peça desta máquina', catalogo: 'catálogo', produto_erp: 'Omie' };
+  P.on = function () { try { return localStorage.getItem(OFF) !== 'off'; } catch (e) { return true; } };
+  function nota(e, onde) { try { P.log.push({ onde: onde, msg: String((e && e.message) || e), em: Date.now() }); if (P.log.length > 30) P.log.shift(); } catch (x) {} }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function sa(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function hhmm(ms) { var d = new Date(ms || 0); if (!ms || isNaN(d.getTime())) return ''; var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var hoje = new Date(); return (d.toDateString() === hoje.toDateString() ? 'hoje ' : p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ') + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function milhar(n) { n = Number(n); return isFinite(n) ? Math.round(n).toLocaleString('pt-BR') : ''; }
+
+  // ── 1 · o item (o MESMO hidden m<i>_itens_extras do V117; a hora da edição sobe como no V117: o mais novo vence no banco) ──
+  function hid(i) { return document.querySelector('[data-key="m' + i + '_itens_extras"]'); }
+  function ler(i) { try { return typeof window.pcf117Ler === 'function' ? window.pcf117Ler(i) : []; } catch (e) { return []; } }
+  function mudar(i, uid, fn) {
+    var h = hid(i); if (!h) return null;
+    var lista = ler(i), it = lista.filter(function (x) { return x.uid === uid; })[0]; if (!it) return null;
+    fn(it);
+    it.ts = Math.max(Date.now(), (Number(it.ts) || 0) + 1);
+    if (String(it.nome || '').trim()) it.teveNome = true;
+    h.value = JSON.stringify(lista);
+    try { pgpSaveDraftBreve(); } catch (e) {}
+    return it;
+  }
+  function onde(el) {   // {i, uid, card} do campo/botão tocado dentro de um item adicional
+    var sec = el && el.closest && el.closest('.pcf117-sec'), card = el && el.closest && el.closest('.pcf117-item');
+    if (!sec || !card) return null;
+    return { i: parseInt(String(sec.id).replace('pcf117Sec', ''), 10), uid: card.getAttribute('data-uid'), card: card };
+  }
+  function itemDe(o) { return ler(o.i).filter(function (x) { return x.uid === o.uid; })[0] || null; }
+  function maqDe(i) { try { return typeof pfHorimMachineId === 'function' ? String(pfHorimMachineId(i) || '') : ''; } catch (e) { return ''; } }
+
+  // ── 2 · o selo da escolha (também desenhado pelo itemHtml do V117, para sobreviver à repintura) ──────────────────────
+  P.selo = function (i, it) {
+    if (!it || !P.on()) return '';
+    if (it.ref_id && it.ref_fonte) {
+      return '<div class="pf145-sel pfN62-sel" data-pfn62-sel="1"><span>✓ ' + esc(it.ref_rot || it.ref || it.ref_id) +
+        ' <small>(' + esc(FONTE[it.ref_fonte] || it.ref_fonte) + ')</small></span><button type="button" class="pf131-b lv" data-pfn62="trocar">trocar</button></div>';
+    }
+    if (it.ref_livre && String(it.ref || '').trim()) {
+      return '<div class="pf145-sel livre pfN62-sel" data-pfn62-sel="1"><span>🔎 "' + esc(String(it.ref).trim()) +
+        '" — a identificar <small>(o escritório escolhe o cadastro)</small></span><button type="button" class="pf131-b lv" data-pfn62="trocar">trocar</button></div>';
+    }
+    return '';
+  };
+  function pintarSelo(o, it) {
+    var antigo = o.card.querySelector('[data-pfn62-sel]'); if (antigo) antigo.remove();
+    var h = P.selo(o.i, it), ref = o.card.querySelector('.pcf148-ref'), lab = ref && ref.closest('label');
+    if (h && lab) lab.insertAdjacentHTML('afterend', h);
+  }
+  function fecharLista(card) { (card || document).querySelectorAll('.pfN62-res').forEach(function (x) { x.remove(); }); }
+
+  // ── 3 · a lista guardada no celular (SÓ o que o servidor disse, com a hora) ─────────────────────────────────────────
+  function cache() { try { var c = JSON.parse(localStorage.getItem(CK) || 'null'); return (c && typeof c === 'object') ? { m: c.m || {}, t: c.t || {} } : { m: {}, t: {} }; } catch (e) { return { m: {}, t: {} }; } }
+  function cacheGravar(c) {
+    var corta = function (o, n) { var ks = Object.keys(o); if (ks.length > n) ks.sort(function (a, b) { return (o[a].ts || 0) - (o[b].ts || 0); }).slice(0, ks.length - n).forEach(function (k) { delete o[k]; }); };
+    corta(c.m, 30); corta(c.t, 40);
+    try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) { nota(e, 'cache'); }
+  }
+  function guardar(mid, txt, r) {
+    var c = cache(), ops = (r && Array.isArray(r.opcoes)) ? r.opcoes : [], ts = Date.now();
+    if (!String(txt || '').trim()) { if (mid) c.m[mid] = { ts: ts, ops: ops.filter(function (o) { return o.fonte === 'peca_maquina'; }) }; }
+    else c.t[(mid || '-') + '|' + sa(txt)] = { ts: ts, ops: ops };
+    cacheGravar(c);
+  }
+  function local(mid, txt) {   // busca no que o celular guardou: as peças desta máquina + o que buscas anteriores trouxeram
+    var c = cache(), toks = sa(txt).split(' ').filter(Boolean), vistos = {}, ops = [], ts = 0;
+    var junta = function (lista, t0) {
+      (lista || []).forEach(function (o) {
+        if (!o || !o.fonte) return;
+        var k = o.fonte + '|' + o.ref_id; if (vistos[k]) return;
+        var alvo = sa([o.descricao, o.codigo, o.marca].join(' '));
+        if (!toks.every(function (t) { return alvo.indexOf(t) >= 0; })) return;
+        vistos[k] = 1; ops.push(o); ts = Math.max(ts, t0 || 0);
+      });
+    };
+    if (mid && c.m[mid]) junta(c.m[mid].ops, c.m[mid].ts);
+    Object.keys(c.t).forEach(function (k) {
+      var e = c.t[k], m = k.split('|')[0];
+      junta((e.ops || []).filter(function (o) { return o.fonte !== 'peca_maquina' || m === mid; }), e.ts);
+    });
+    var ordem = { peca_maquina: 0, catalogo: 1, produto_erp: 2 };
+    ops.sort(function (a, b) { return (ordem[a.fonte] || 0) - (ordem[b.fonte] || 0); });
+    return { ops: ops.slice(0, 18), ts: ts };
+  }
+
+  // ── 4 · o servidor (o crachá do PIN; a mesma régua de erro do ＋ Peça da OS) ────────────────────────────────────────
+  function rpc(fn, args) {
+    if (window.PF145 && typeof PF145.rpc === 'function') return PF145.rpc(fn, args);
+    if (window.PF123 && typeof PF123.rpc === 'function') return PF123.rpc(fn, args, 15000);
+    return Promise.reject(new Error('sem caminho para o servidor'));
+  }
+  function online() { return navigator.onLine !== false; }
+  function preCarregar(i) {   // ao tocar no campo: as peças desta máquina ficam no celular (para buscar sem internet)
+    var mid = maqDe(i); if (!mid || !online() || P.voo[mid]) return;
+    var c = cache(); if (c.m[mid] && Date.now() - (c.m[mid].ts || 0) < VELHO) return;
+    P.voo[mid] = 1;
+    rpc('pc_extra_peca_buscar', { p: { maquina_id: mid, texto: '' } })
+      .then(function (r) { if (r && r.ok) guardar(mid, '', r); }, function (e) { nota(e, 'pré-carga'); })
+      .then(function () { delete P.voo[mid]; });
+  }
+
+  // ── 5 · a lista debaixo do campo ─────────────────────────────────────────────────────────────────────────────────
+  function opHtml(o, k) {
+    var sub = [];
+    if (o.codigo && sa(o.codigo) !== sa(o.descricao)) sub.push('ref. ' + o.codigo);
+    if (o.fonte === 'peca_maquina') sub.push('peça cadastrada'); else if (o.de) sub.push(o.de);
+    if (o.intervalo) sub.push('troca a cada ' + milhar(o.intervalo) + ' h');
+    return '<button type="button" class="pf145-op" data-pfn62="op" data-k="' + k + '">' + esc(o.descricao || o.codigo || o.ref_id) +
+      (sub.length ? '<small>' + esc(sub.join(' · ')) + '</small>' : '') + '</button>';
+  }
+  function pintarLista(o, txt, ops, rodape) {
+    var ref = o.card.querySelector('.pcf148-ref'), lab = ref && ref.closest('label'); if (!lab) return;
+    var box = o.card.querySelector('.pfN62-res');
+    if (!box) { box = document.createElement('div'); box.className = 'pfN62-res'; (o.card.querySelector('[data-pfn62-sel]') || lab).insertAdjacentElement('afterend', box); }
+    box.__ops = ops;
+    var h = '', maq = ops.filter(function (x) { return x.fonte === 'peca_maquina'; }), fora = ops.filter(function (x) { return x.fonte !== 'peca_maquina'; });
+    if (maq.length) h += '<div class="pfN62-g">Desta máquina</div>' + maq.map(function (x) { return opHtml(x, ops.indexOf(x)); }).join('');
+    if (fora.length) h += '<div class="pfN62-g">Catálogo e Omie</div>' + fora.map(function (x) { return opHtml(x, ops.indexOf(x)); }).join('');
+    var t = String(txt || '').trim();
+    if (t) h += '<button type="button" class="pf145-op livre" data-pfn62="livre">✍ Não achei — usar "' + esc(t) + '"<small>fica "a identificar": o escritório escolhe o cadastro certo</small></button>';
+    if (rodape) h += '<div class="pf145-dica">' + esc(rodape) + '</div>';
+    if (!h) { box.remove(); return; }
+    if (box.innerHTML !== h) box.innerHTML = h;
+  }
+  function buscar(o, txt) {
+    var seq = ++P.seq, mid = maqDe(o.i), t = String(txt || '').trim();
+    var loc = local(mid, t), rodLoc = loc.ops.length ? '⟳ lista do celular de ' + hhmm(loc.ts) + ' — funciona sem internet' : '';
+    if (!online()) { pintarLista(o, t, loc.ops, rodLoc || 'Sem internet — use "Não achei" e o escritório identifica.'); return Promise.resolve(); }
+    pintarLista(o, t, loc.ops, 'Buscando…');
+    return rpc('pc_extra_peca_buscar', { p: { maquina_id: mid || null, texto: t, limite: 6 } }).then(function (r) {
+      if (seq !== P.seq || !o.card.isConnected) return;
+      if (!r || !r.ok) throw new Error('resposta sem ok');
+      guardar(mid, t, r);
+      var ops = Array.isArray(r.opcoes) ? r.opcoes : [];
+      pintarLista(o, t, ops, ops.length ? '' : 'Nada com "' + t + '" na máquina, no catálogo nem no Omie.');
+    }, function (e) {
+      if (seq !== P.seq || !o.card.isConnected) return;
+      nota(e, 'buscar');
+      var semSql = e && (e.pf145 === 'sem_sql' || e.pf123 === 'sem_sql');
+      if (semSql) { try { console.warn('[PFNOVO62] o servidor ainda não tem a busca (SQL PECA_MAQUINA_SUGESTAO)'); } catch (x) {} }
+      pintarLista(o, t, loc.ops, loc.ops.length ? rodLoc : (semSql ? '' : 'A busca falhou — use "Não achei" e o escritório identifica.'));
+    });
+  }
+
+  // ── 6 · os gestos ──────────────────────────────────────────────────────────────────────────────────────────────
+  function escolher(o, op) {
+    var it = mudar(o.i, o.uid, function (x) {
+      x.ref = String(op.codigo || op.descricao || op.ref_id || '').slice(0, 120);
+      x.ref_id = String(op.ref_id || ''); x.ref_fonte = String(op.fonte || '');
+      x.ref_rot = String([op.descricao, op.fonte === 'produto_erp' ? 'Omie ' + op.ref_id : (op.codigo && sa(op.codigo) !== sa(op.descricao) ? op.codigo : '')]
+        .filter(Boolean).join(' · ')).slice(0, 200);
+      delete x.ref_livre; x.ref_esc = x.ref;
+      if (!String(x.nome || '').trim() && op.descricao) x.nome = String(op.descricao).slice(0, 200);
+      if (!String(x.intervalo || '').trim() && op.intervalo) x.intervalo = String(op.intervalo);
+    });
+    if (!it) return;
+    var ref = o.card.querySelector('.pcf148-ref'); if (ref) ref.value = it.ref;
+    var nm = o.card.querySelector('.pcf117-nome'); if (nm && nm.value !== String(it.nome || '')) { nm.value = String(it.nome || ''); o.card.classList.toggle('sem-nome', !String(it.nome || '').trim()); var av = o.card.querySelector('.pcf117-aviso'); if (av && String(it.nome || '').trim()) av.remove(); }
+    var iv = o.card.querySelector('.pcf148-int'); if (iv && iv.value !== String(it.intervalo || '')) iv.value = String(it.intervalo || '');
+    fecharLista(o.card); pintarSelo(o, it);
+  }
+  function livre(o) {
+    var ref = o.card.querySelector('.pcf148-ref'), v = ref ? String(ref.value || '').trim() : '';
+    if (!v) return;
+    var it = mudar(o.i, o.uid, function (x) { x.ref = v.slice(0, 120); x.ref_id = ''; x.ref_fonte = ''; delete x.ref_rot; x.ref_livre = true; x.ref_esc = x.ref; });
+    if (!it) return;
+    fecharLista(o.card); pintarSelo(o, it);
+  }
+  function trocar(o) {
+    var it = mudar(o.i, o.uid, function (x) { x.ref_id = ''; x.ref_fonte = ''; delete x.ref_rot; delete x.ref_livre; delete x.ref_esc; });
+    if (!it) return;
+    pintarSelo(o, it);
+    var ref = o.card.querySelector('.pcf148-ref');
+    if (ref) { try { ref.focus(); } catch (e) {} buscar(o, ref.value); }
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('[data-pfn62]'); if (!b || !P.on()) return;
+    var o = onde(b); if (!o) return;
+    ev.stopPropagation();
+    var a = b.getAttribute('data-pfn62');
+    if (a === 'op') { var box = b.closest('.pfN62-res'), op = box && box.__ops ? box.__ops[parseInt(b.getAttribute('data-k'), 10)] : null; if (op) escolher(o, op); }
+    else if (a === 'livre') livre(o);
+    else if (a === 'trocar') trocar(o);
+  }, false);
+  // digitar na referência: o V117 grava o texto (ouvinte dele, antes deste); aqui a escolha antiga cai e a busca anda
+  document.addEventListener('input', function (ev) {
+    var el = ev.target; if (!el || !el.classList || !el.classList.contains('pcf148-ref') || !P.on()) return;
+    var o = onde(el); if (!o) return;
+    var it = itemDe(o);
+    if (it && (it.ref_id || it.ref_livre) && String(el.value || '').trim() !== String(it.ref_esc || '').trim()) {
+      it = mudar(o.i, o.uid, function (x) { x.ref_id = ''; x.ref_fonte = ''; delete x.ref_rot; delete x.ref_livre; delete x.ref_esc; });
+      pintarSelo(o, it);
+    }
+    clearTimeout(P.t);
+    var v = String(el.value || '');
+    if (v.trim().length < 2) { fecharLista(o.card); return; }
+    P.t = setTimeout(function () { buscar(o, v); }, 300);
+  }, false);
+  document.addEventListener('focusin', function (ev) {
+    var el = ev.target; if (!el || !el.classList || !el.classList.contains('pcf148-ref') || !P.on()) return;
+    var o = onde(el); if (!o) return;
+    preCarregar(o.i);
+    var it = itemDe(o);
+    if (it && !it.ref_id && !it.ref_livre && String(el.value || '').trim().length >= 2) buscar(o, el.value);
+  }, false);
+  // tocar fora do campo e da lista fecha a lista (o toque NA lista é dela: o clique chega)
+  document.addEventListener('pointerdown', function (ev) {
+    var t = ev.target;
+    if (t && t.closest && (t.closest('.pfN62-res') || t.closest('.pcf148-ref'))) return;
+    if (document.querySelector('.pfN62-res')) fecharLista();
+  }, true);
+})();
+</script>
+<!-- ████ FIM PCF_VNOVO62 (PFNOVO62) ████ -->
 
 </body>
 </html>
