@@ -1978,14 +1978,14 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   pgpEnviarPreventiva (o if da pergunta, declarada "PCF_V171 (#486): linha mudada") e 3 linhas de comentario acima dela.
 -->
 <!--
-  PCF_VNOVO458 · PECA TROCADA: O PLANO DA PECA NOVA A VISTA E CONFIRMADO · 09/12/2026 · par sw propertech-vNOVO458 · sem SQL, sem GAS.
+  PCF_V172 · PECA TROCADA: O PLANO DA PECA NOVA A VISTA E CONFIRMADO · 09/12/2026 · par sw propertech-v174 · sem SQL, sem GAS.
   ProperCare-backlog#458 (complementa #61 e o lado do PCF da #276). O "Intervalo entre trocas (h)" sai do "Mais" e fica no cartao da
   peca: na Trocada, logo abaixo da Acao, com "Confirmar" e a proxima troca calculada (sem confirmar a peca nao fica Completa); nas
   demais, uma pilula "Plano: N h" que edita no lugar. Na Trocada o "Precisa trocar?" some e vai 'nao'. Mesmo input (id e data-key),
-  so muda de lugar; payload igual. Bloco PFNOVO458 no fim do body; nenhuma linha antiga mudada.
+  so muda de lugar; payload igual. Bloco PF172 no fim do body; nenhuma linha antiga mudada.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V171</title>
-<meta name="app-build" content="PCF_V171" data-date="2026-12-09">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V172</title>
+<meta name="app-build" content="PCF_V172" data-date="2026-12-10">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -51944,48 +51944,48 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 })();
 </script>
 <!-- ████ FIM PCF_V171 (PF171) ████ -->
-<!-- ████ PCF_VNOVO458 (PFNOVO458) · 🔧 PEÇA TROCADA: O PLANO DA PEÇA NOVA À VISTA E CONFIRMADO · ProperCare-backlog#458 ████ -->
-<style id="pfNOVO458Css">
-/* PCF_VNOVO458 (PFNOVO458) · ProperCare-backlog#458 — o "Intervalo entre trocas (h)" (o PLANO da peça) sai do "▸ Mais" e fica no
-   cartão da peça (PF149). Só vale com a célula .pfNOVO458-plano, que o JS abaixo cria (chave pcfNOVO458 = off ⇒ nenhuma regra pega). */
-table.pt-table.pf149>tbody.pf149-peca>tr.pt-group>td.pfNOVO458-plano{display:block!important;order:3;flex:1 1 100%;min-width:0!important;
+<!-- ████ PCF_V172 (PF172) · 🔧 PEÇA TROCADA: O PLANO DA PEÇA NOVA À VISTA E CONFIRMADO · ProperCare-backlog#458 ████ -->
+<style id="pf172Css">
+/* PCF_V172 (PF172) · ProperCare-backlog#458 — o "Intervalo entre trocas (h)" (o PLANO da peça) sai do "▸ Mais" e fica no
+   cartão da peça (PF149). Só vale com a célula .pf172-plano, que o JS abaixo cria (chave pcf172 = off ⇒ nenhuma regra pega). */
+table.pt-table.pf149>tbody.pf149-peca>tr.pt-group>td.pf172-plano{display:block!important;order:3;flex:1 1 100%;min-width:0!important;
   padding:0!important;border:none!important;background:transparent!important;box-shadow:none!important;width:auto!important}
-table.pt-table.pf149>tbody.pf149-peca.pfNOVO458-troca>tr.pt-group>td.pfNOVO458-plano{order:2}   /* Trocada: logo abaixo da Ação */
-table.pt-table.pf149>tbody.pf149-peca>tr.pt-group>td.pfNOVO458-plano.pfNOVO458-nada,
-table.pt-table.pf149>tbody.pf149-peca>tr.pt-group.pt-na>td.pfNOVO458-plano,
-table.pt-table.pf149>tbody.pf149-peca>tr.pt-group.pt-collapsed-complete>td.pfNOVO458-plano{display:none!important}
-.pfNOVO458-vazia,   /* o lugar antigo do campo (no "▸ Mais" ou a coluna do cenário D) enquanto ele mora aqui */
-table.pt-table.pf149>tbody.pf149-peca>tr.pt-group>td.pt-inp.pfNOVO458-vazia{display:none!important}
+table.pt-table.pf149>tbody.pf149-peca.pf172-troca>tr.pt-group>td.pf172-plano{order:2}   /* Trocada: logo abaixo da Ação */
+table.pt-table.pf149>tbody.pf149-peca>tr.pt-group>td.pf172-plano.pf172-nada,
+table.pt-table.pf149>tbody.pf149-peca>tr.pt-group.pt-na>td.pf172-plano,
+table.pt-table.pf149>tbody.pf149-peca>tr.pt-group.pt-collapsed-complete>td.pf172-plano{display:none!important}
+.pf172-vazia,   /* o lugar antigo do campo (no "▸ Mais" ou a coluna do cenário D) enquanto ele mora aqui */
+table.pt-table.pf149>tbody.pf149-peca>tr.pt-group>td.pt-inp.pf172-vazia{display:none!important}
 /* Trocada: "Precisa trocar?" some (a peça é nova) */
-table.pt-table.pf149>tbody.pf149-peca.pfNOVO458-troca .pcf116-subst{display:none!important}
+table.pt-table.pf149>tbody.pf149-peca.pf172-troca .pcf116-subst{display:none!important}
 /* a caixa do plano */
-.pfNOVO458-plano .pfNOVO458-cx{display:none;border:1.5px solid #fdba74;border-radius:12px;padding:10px 12px;background:rgba(253,186,116,.10)}
-.pfNOVO458-plano.pfNOVO458-troca .pfNOVO458-cx,.pfNOVO458-plano.pfNOVO458-edita .pfNOVO458-cx{display:block}
-.pfNOVO458-plano.pfNOVO458-troca.pfNOVO458-pend .pfNOVO458-cx{border:2px solid #ea580c;background:rgba(234,88,12,.10)}
-.pfNOVO458-plano.pfNOVO458-troca.pfNOVO458-conf .pfNOVO458-cx{border-color:#16a34a;background:rgba(22,163,74,.08)}
-.pfNOVO458-plano .pfNOVO458-rot{display:block;margin:0 0 6px}
-.pfNOVO458-plano .pfNOVO458-lin{display:flex;gap:8px;align-items:stretch}
-table.pt-table.pf149>tbody.pf149-peca>tr.pt-group>td.pfNOVO458-plano .pfNOVO458-lin input{flex:1 1 auto;min-width:0;width:auto!important;
+.pf172-plano .pf172-cx{display:none;border:1.5px solid #fdba74;border-radius:12px;padding:10px 12px;background:rgba(253,186,116,.10)}
+.pf172-plano.pf172-troca .pf172-cx,.pf172-plano.pf172-edita .pf172-cx{display:block}
+.pf172-plano.pf172-troca.pf172-pend .pf172-cx{border:2px solid #ea580c;background:rgba(234,88,12,.10)}
+.pf172-plano.pf172-troca.pf172-conf .pf172-cx{border-color:#16a34a;background:rgba(22,163,74,.08)}
+.pf172-plano .pf172-rot{display:block;margin:0 0 6px}
+.pf172-plano .pf172-lin{display:flex;gap:8px;align-items:stretch}
+table.pt-table.pf149>tbody.pf149-peca>tr.pt-group>td.pf172-plano .pf172-lin input{flex:1 1 auto;min-width:0;width:auto!important;
   min-height:52px!important;font-size:16px!important;border-radius:12px!important;padding:0 12px!important;box-sizing:border-box;text-align:left}
-.pfNOVO458-plano .pfNOVO458-ok{flex:0 0 auto;min-height:52px;min-width:120px;padding:0 14px;border-radius:12px;border:1.5px solid #ea580c;background:#ea580c;
+.pf172-plano .pf172-ok{flex:0 0 auto;min-height:52px;min-width:120px;padding:0 14px;border-radius:12px;border:1.5px solid #ea580c;background:#ea580c;
   color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
-.pfNOVO458-plano .pfNOVO458-ok:active{filter:brightness(.92)}
-.pfNOVO458-plano.pfNOVO458-conf .pfNOVO458-ok{background:#fff;border-color:#16a34a;color:#15803d}
-.pfNOVO458-plano.pfNOVO458-edita .pfNOVO458-ok{background:#fff;border-color:#cbd5e1;color:#0f172a;min-width:72px}
-.pfNOVO458-plano .pfNOVO458-prox{margin-top:8px;font:600 14px Inter,system-ui,sans-serif;line-height:1.35}
-.pfNOVO458-plano .pfNOVO458-prox small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
-.pfNOVO458-plano.pfNOVO458-edita .pfNOVO458-prox{display:none}
+.pf172-plano .pf172-ok:active{filter:brightness(.92)}
+.pf172-plano.pf172-conf .pf172-ok{background:#fff;border-color:#16a34a;color:#15803d}
+.pf172-plano.pf172-edita .pf172-ok{background:#fff;border-color:#cbd5e1;color:#0f172a;min-width:72px}
+.pf172-plano .pf172-prox{margin-top:8px;font:600 14px Inter,system-ui,sans-serif;line-height:1.35}
+.pf172-plano .pf172-prox small{display:block;font-weight:400;font-size:12.5px;opacity:.85}
+.pf172-plano.pf172-edita .pf172-prox{display:none}
 /* Conferida e as demais: o plano é uma pílula; tocar edita */
-.pfNOVO458-plano .pfNOVO458-chip{display:none;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid #fdba74;background:transparent;
+.pf172-plano .pf172-chip{display:none;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid #fdba74;background:transparent;
   color:#c2410c;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}
-.pfNOVO458-plano.pfNOVO458-pilula .pfNOVO458-chip{display:inline-flex;align-items:center}
-.pfNOVO458-plano .pfNOVO458-chip:active{background:rgba(253,186,116,.18)}
+.pf172-plano.pf172-pilula .pf172-chip{display:inline-flex;align-items:center}
+.pf172-plano .pf172-chip:active{background:rgba(253,186,116,.18)}
 /* peça fechada (PF159) com o plano por confirmar: o resumo diz */
-html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458-pend .pf159-res::after{content:' · confirmar o plano'}
-@media print{.pfNOVO458-plano .pfNOVO458-ok{display:none!important}}
+html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pf172-pend .pf159-res::after{content:' · confirmar o plano'}
+@media print{.pf172-plano .pf172-ok{display:none!important}}
 </style>
 <script>
-/* PCF_VNOVO458 (PFNOVO458) — 09/12/2026 · ProperCare-backlog#458 (complementa #61, que levou o intervalo ao "▸ Mais", e o lado
+/* PCF_V172 (PF172) — 09/12/2026 · ProperCare-backlog#458 (complementa #61, que levou o intervalo ao "▸ Mais", e o lado
    do PCF da #276) · zero SQL, zero GAS. Pedido do campo: o "Intervalo entre trocas (h)" é o PLANO da peça — a próxima troca sai
    dele (pgpUltTrocaPeca_: última troca = horímetro da visita; próxima = + intervalo) — e, escondido no "▸ Mais", ninguém conferia:
    ficava o padrão genérico e a próxima troca saía errada. O "Restam (h)" continua sendo o ENCONTRADO (justifica a troca).
@@ -52001,14 +52001,14 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
         marca anterior não vai ao rascunho). O recolher não espera a resposta. A confirmação vale para ESTA Trocada: sair dela zera.
     4 · Um input só: o MESMO <pk>_int (id, data-key, oninput) muda de lugar. Payload, cálculo, rascunho e restore iguais; o
         "▸ Mais" fica com cálculo e observação.
-   Chave de volta: localStorage pcfNOVO458 = 'off' (volta ao V170). Sem prompt/confirm/alert. Diagnóstico: PFNOVO458.erros. */
+   Chave de volta: localStorage pcf172 = 'off' (volta ao V170). Sem prompt/confirm/alert. Diagnóstico: PF172.erros. */
 (function () {
   'use strict';
-  if (window.PFNOVO458) return;
-  var P = window.PFNOVO458 = { versao: 'PCF_VNOVO458', erros: [], confirmados: 0, rebaixados: 0 };
+  if (window.PF172) return;
+  var P = window.PF172 = { versao: 'PCF_V172', erros: [], confirmados: 0, rebaixados: 0 };
   function nota(e, onde) { try { P.erros.push(onde + ': ' + String(e && e.message || e)); if (P.erros.length > 30) P.erros.shift(); } catch (x) {} }
   function $(id) { return document.getElementById(id); }
-  function ativo() { try { return localStorage.getItem('pcfNOVO458') !== 'off' && localStorage.getItem('pcf149') !== 'off'; } catch (e) { return true; } }
+  function ativo() { try { return localStorage.getItem('pcf172') !== 'off' && localStorage.getItem('pcf149') !== 'off'; } catch (e) { return true; } }
   P.ativo = ativo;
   function val(id) { var e = $(id); return e ? String(e.value == null ? '' : e.value).trim() : ''; }
   function tg(el, c, on) { if (el && el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); }   // só escreve quando muda
@@ -52034,12 +52034,12 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
   }
 
   // ── a célula do plano no cartão ────────────────────────────────────────────────────────────
-  var HTML = '<div class="pfNOVO458-cx"><label class="pgp-acao-label pfNOVO458-rot"></label><div class="pfNOVO458-lin"><span class="pfNOVO458-campo" style="display:contents"></span>' +
-             '<button type="button" class="pfNOVO458-ok" data-pfNOVO458="ok"></button></div><div class="pfNOVO458-prox"></div></div>' +
-             '<button type="button" class="pfNOVO458-chip" data-pfNOVO458="chip"></button>';
+  var HTML = '<div class="pf172-cx"><label class="pgp-acao-label pf172-rot"></label><div class="pf172-lin"><span class="pf172-campo" style="display:contents"></span>' +
+             '<button type="button" class="pf172-ok" data-pf172="ok"></button></div><div class="pf172-prox"></div></div>' +
+             '<button type="button" class="pf172-chip" data-pf172="chip"></button>';
   function celula(pk, tr) {
-    var td = $(pk + '_pfNOVO458'); if (td) return td;
-    td = document.createElement('td'); td.className = 'pfNOVO458-plano pfNOVO458-nada'; td.id = pk + '_pfNOVO458'; td.setAttribute('data-pk', pk);
+    var td = $(pk + '_pf172'); if (td) return td;
+    td = document.createElement('td'); td.className = 'pf172-plano pf172-nada'; td.id = pk + '_pf172'; td.setAttribute('data-pk', pk);
     td.innerHTML = HTML;
     td.addEventListener('click', clique);   // nada aqui abre o "▸ Mais" (o onclick da linha)
     var ac = $(pk + '_pf149acao'), det = tr.querySelector(':scope > td.td-detail');
@@ -52056,7 +52056,7 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
     document.querySelectorAll('table.pt-table.pf149:not(.pt-perfil-pistao) > tbody.pf149-peca[data-pk]').forEach(function (tb) {
       try {
         var pk = tb.getAttribute('data-pk'), tr = $(pk + '_tr'), inp = $(pk + '_int'); if (!tr || !inp || pistao(pk)) return;
-        if (!inp.__pfNOVO458lar) inp.__pfNOVO458lar = inp.parentNode;   // onde o motor o pôs: no "▸ Mais" (A/B/C/E) ou a coluna (D)
+        if (!inp.__pf172lar) inp.__pf172lar = inp.parentNode;   // onde o motor o pôs: no "▸ Mais" (A/B/C/E) ou a coluna (D)
         celula(pk, tr);
         var b = $(pk + '_detail_btn'); if (b && b.getAttribute('data-pf149-rot') === '▸ Mais: intervalo, cálculo e observação') b.setAttribute('data-pf149-rot', '▸ Mais: cálculo e observação');
         pintar(pk);
@@ -52065,31 +52065,31 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
   }
   P.montarTodos = montarTodos;
 
-  function colunaD(inp) { var l = inp.__pfNOVO458lar; return !!(l && l.tagName === 'TD'); }
+  function colunaD(inp) { var l = inp.__pf172lar; return !!(l && l.tagName === 'TD'); }
   function morarEm(inp, onde) {
     if (inp.parentNode === onde) return;
-    var lar = inp.__pfNOVO458lar, foco = document.activeElement === inp;
+    var lar = inp.__pf172lar, foco = document.activeElement === inp;
     onde.appendChild(inp);
-    tg(lar, 'pfNOVO458-vazia', onde !== lar);
+    tg(lar, 'pf172-vazia', onde !== lar);
     if (foco) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
   }
   function pintar(pk) {
-    var td = $(pk + '_pfNOVO458'), inp = $(pk + '_int'), tb = $(pk + '_pf149'); if (!td || !inp) return;
-    var lar = inp.__pfNOVO458lar, campo = td.querySelector('.pfNOVO458-campo'); if (!lar || !campo) return;
+    var td = $(pk + '_pf172'), inp = $(pk + '_int'), tb = $(pk + '_pf149'); if (!td || !inp) return;
+    var lar = inp.__pf172lar, campo = td.querySelector('.pf172-campo'); if (!lar || !campo) return;
     var liga = ativo();
     var troca = liga && val(pk + '_acao') === 'trocada' && !ehNa(pk), d = colunaD(inp);
     var modo = !liga || ehNa(pk) ? 'nada' : troca ? 'troca' : d ? 'nada' : aberto[pk] ? 'edita' : 'pilula';
     // o input: na caixa do plano, menos no D fora da Trocada (a coluna é dele) e com a chave off
     morarEm(inp, (!liga || (d && !troca)) ? lar : campo);
-    ['nada', 'troca', 'edita', 'pilula'].forEach(function (m) { tg(td, 'pfNOVO458-' + m, m === modo); });
+    ['nada', 'troca', 'edita', 'pilula'].forEach(function (m) { tg(td, 'pf172-' + m, m === modo); });
     var conf = confirmado(pk), pend = troca && !conf;
-    tg(td, 'pfNOVO458-conf', troca && conf); tg(td, 'pfNOVO458-pend', pend);
-    tg(tb, 'pfNOVO458-troca', troca); tg(tb, 'pfNOVO458-pend', pend);
+    tg(td, 'pf172-conf', troca && conf); tg(td, 'pf172-pend', pend);
+    tg(tb, 'pf172-troca', troca); tg(tb, 'pf172-pend', pend);
     var iv = plano(inp), ht = horimetro(pk);
-    txt(td.querySelector('.pfNOVO458-rot'), troca ? 'Plano desta peça nova (h)' : 'Plano desta peça (h)');
-    txt(td.querySelector('.pfNOVO458-ok'), troca ? (conf ? '✓ Confirmado' : '✓ Confirmar') : 'OK');
-    txt(td.querySelector('.pfNOVO458-chip'), 'Plano: ' + (iv > 0 ? fmt(iv) + ' h' : '—') + ' ✎');
-    var px = td.querySelector('.pfNOVO458-prox'), quer;
+    txt(td.querySelector('.pf172-rot'), troca ? 'Plano desta peça nova (h)' : 'Plano desta peça (h)');
+    txt(td.querySelector('.pf172-ok'), troca ? (conf ? '✓ Confirmado' : '✓ Confirmar') : 'OK');
+    txt(td.querySelector('.pf172-chip'), 'Plano: ' + (iv > 0 ? fmt(iv) + ' h' : '—') + ' ✎');
+    var px = td.querySelector('.pf172-prox'), quer;
     if (!(iv > 0)) quer = ['Informe o plano em horas.', ''];
     else if (ht > 0) quer = ['Próxima troca em ≈ ' + fmt(ht + iv) + ' h', 'horímetro de hoje ' + fmt(ht) + ' h + plano ' + fmt(iv) + ' h'];
     else quer = ['Próxima troca = horímetro de hoje + ' + fmt(iv) + ' h', 'anote o horímetro da máquina'];
@@ -52099,7 +52099,7 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
       if (quer[1]) { var s = document.createElement('small'); s.textContent = quer[1]; px.appendChild(s); }
     }
   }
-  function pintarTodos() { document.querySelectorAll('td.pfNOVO458-plano[data-pk]').forEach(function (td) { try { pintar(td.getAttribute('data-pk')); } catch (e) { nota(e, 'pintar'); } }); }
+  function pintarTodos() { document.querySelectorAll('td.pf172-plano[data-pk]').forEach(function (td) { try { pintar(td.getAttribute('data-pk')); } catch (e) { nota(e, 'pintar'); } }); }
   P.pintarTodos = pintarTodos;
 
   // ── "Precisa trocar?" na Trocada: 'nao' (sai a marca desta visita); fora dela, volta o que estava ─────────────────────────
@@ -52114,7 +52114,7 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
     }
     return mudou;
   }
-  function ajustarTodos() { var n = 0; document.querySelectorAll('td.pfNOVO458-plano[data-pk]').forEach(function (td) { if (ajustarSubst(td.getAttribute('data-pk'))) n++; }); return n; }
+  function ajustarTodos() { var n = 0; document.querySelectorAll('td.pf172-plano[data-pk]').forEach(function (td) { if (ajustarSubst(td.getAttribute('data-pk'))) n++; }); return n; }
 
   // ── confirmar ─────────────────────────────────────────────────────────────────────────────
   function confirmar(pk) {
@@ -52132,12 +52132,12 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
   function clique(ev) {
     ev.stopPropagation();
     try {
-      var b = ev.target && ev.target.closest && ev.target.closest('[data-pfNOVO458]'); if (!b) return;
-      var td = b.closest('td.pfNOVO458-plano'), pk = td && td.getAttribute('data-pk'); if (!pk) return;
-      var k = b.getAttribute('data-pfNOVO458');
+      var b = ev.target && ev.target.closest && ev.target.closest('[data-pf172]'); if (!b) return;
+      var td = b.closest('td.pf172-plano'), pk = td && td.getAttribute('data-pk'); if (!pk) return;
+      var k = b.getAttribute('data-pf172');
       if (k === 'chip') { aberto[pk] = true; pintar(pk); var i = $(pk + '_int'); if (i) { try { i.focus({ preventScroll: true }); i.select(); } catch (e) {} } return; }
       if (k === 'ok') {
-        if (td.classList.contains('pfNOVO458-troca')) confirmar(pk);
+        if (td.classList.contains('pf172-troca')) confirmar(pk);
         else { aberto[pk] = false; pintar(pk); }
       }
     } catch (e) { nota(e, 'clique'); }
@@ -52148,8 +52148,8 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
       var el = ev.target; if (!el || !el.id || !ativo()) return;
       var m = /^(m\d+_[a-z]+\d+)_int$/.exec(el.id);
       if (m) {
-        var pk = m[1], td = $(pk + '_pfNOVO458'); if (!td) return;
-        if (ev.isTrusted !== false && td.classList.contains('pfNOVO458-troca') && td.contains(el)) {
+        var pk = m[1], td = $(pk + '_pf172'); if (!td) return;
+        if (ev.isTrusted !== false && td.classList.contains('pf172-troca') && td.contains(el)) {
           // só o número digitado (> 0) confirma; apagar para redigitar ou pôr 0 deixa (ou volta a) pendente
           var h = $(pk + '_int_ok'), quer = digitado(el) ? '1' : '';
           if (h && h.value !== quer) { h.value = quer; if (quer) P.confirmados++; try { updatePartCompletionStatus(pk); } catch (e) {} }
@@ -52157,13 +52157,13 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
         pintar(pk); return;
       }
       var hm = /^m(\d+)_horimetro$/.exec(String(el.getAttribute('data-key') || ''));
-      if (hm) document.querySelectorAll('td.pfNOVO458-plano[data-pk^="m' + hm[1] + '_"]').forEach(function (td) { pintar(td.getAttribute('data-pk')); });
+      if (hm) document.querySelectorAll('td.pf172-plano[data-pk^="m' + hm[1] + '_"]').forEach(function (td) { pintar(td.getAttribute('data-pk')); });
     } catch (e) { nota(e, 'input'); }
   }, true);
 
   // ── a régua do selo: Trocada sem o plano confirmado não é "Completa" ────────────────────────────────────────────────
   function rebaixar(pk) {
-    if (!ativo() || !$(pk + '_pfNOVO458') || pistao(pk)) return;
+    if (!ativo() || !$(pk + '_pf172') || pistao(pk)) return;
     if (val(pk + '_acao') !== 'trocada' || ehNa(pk) || confirmado(pk)) return;
     var b = $(pk + '_status_badge'); if (!b || !/\bpt-badge-ok\b/.test(b.className)) return;
     b.textContent = 'Semi completa'; b.className = 'pt-status-badge pt-badge-semi';
@@ -52172,7 +52172,7 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
     P.rebaixados++;
   }
   function embrulhar(nome, fazer) {
-    try { var o = window[nome]; if (typeof o !== 'function' || o.__pfNOVO458) return; var n = fazer(o); n.__pfNOVO458 = true; window[nome] = n; } catch (e) { nota(e, 'embrulhar ' + nome); }
+    try { var o = window[nome]; if (typeof o !== 'function' || o.__pf172) return; var n = fazer(o); n.__pf172 = true; window[nome] = n; } catch (e) { nota(e, 'embrulhar ' + nome); }
   }
   embrulhar('updatePartCompletionStatus', function (orig) {
     return function (pk) { var r = orig.apply(this, arguments); try { rebaixar(pk); } catch (e) { nota(e, 'selo'); } return r; };
@@ -52214,7 +52214,7 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
         var fim = function () {
           try {
             montarTodos(); ajustarTodos(); pintarTodos();
-            document.querySelectorAll('td.pfNOVO458-plano.pfNOVO458-troca[data-pk]').forEach(function (td) { try { updatePartCompletionStatus(td.getAttribute('data-pk')); } catch (e) {} });
+            document.querySelectorAll('td.pf172-plano.pf172-troca[data-pk]').forEach(function (td) { try { updatePartCompletionStatus(td.getAttribute('data-pk')); } catch (e) {} });
           } catch (e) { nota(e, n); }
         };
         try { if (r && typeof r.then === 'function') r.then(fim, function () {}); else fim(); } catch (e) {}
@@ -52227,7 +52227,7 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pfNOVO458
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
 </script>
-<!-- ████ FIM PCF_VNOVO458 (PFNOVO458) ████ -->
+<!-- ████ FIM PCF_V172 (PF172) ████ -->
 
 </body>
 </html>
