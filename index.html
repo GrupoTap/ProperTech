@@ -1971,14 +1971,21 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   guardada ... Abrir"), que abre com toque. Bloco PF170 no fim do body; UMA linha mudada (texto da folha do PF126, declarada).
 -->
 <!--
+  PCF_V171 · "O CONTADOR FOI ZERADO?" TAMBEM NO ENVIO DE VARIAS MAQUINAS · 09/12/2026 · par sw propertech-v173 · sem SQL,
+  sem GAS. ProperCare-backlog#486 (achado da auditoria #483; complementa o PF156 da #300). Com 2+ maquinas a pergunta do reset das
+  pecas trocadas (V106 C11) nunca era feita e a resposta ia VAZIA ao servidor. Agora, com o tecnico na tela, ela aparece maquina a
+  maquina com "Maq. N" no titulo; a fila offline continua calada. Bloco PF171 no fim do body; UMA linha mudada no
+  pgpEnviarPreventiva (o if da pergunta, declarada "PCF_V171 (#486): linha mudada") e 3 linhas de comentario acima dela.
+-->
+<!--
   PCF_VNOVO458 · PECA TROCADA: O PLANO DA PECA NOVA A VISTA E CONFIRMADO · 09/12/2026 · par sw propertech-vNOVO458 · sem SQL, sem GAS.
   ProperCare-backlog#458 (complementa #61 e o lado do PCF da #276). O "Intervalo entre trocas (h)" sai do "Mais" e fica no cartao da
   peca: na Trocada, logo abaixo da Acao, com "Confirmar" e a proxima troca calculada (sem confirmar a peca nao fica Completa); nas
   demais, uma pilula "Plano: N h" que edita no lugar. Na Trocada o "Precisa trocar?" some e vai 'nao'. Mesmo input (id e data-key),
   so muda de lugar; payload igual. Bloco PFNOVO458 no fim do body; nenhuma linha antiga mudada.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V170</title>
-<meta name="app-build" content="PCF_V170" data-date="2026-12-08">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V171</title>
+<meta name="app-build" content="PCF_V171" data-date="2026-12-09">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -16845,7 +16852,10 @@ async function pgpEnviarPreventiva(midx=currentMachine, opts){
   // ⚠ Em envio SILENCIOSO (lote / fila offline) não há ninguém para responder.
   //   Aí a pergunta não é feita e a resposta fica VAZIA — que o servidor lê como
   //   "não informado" e trata pelo caminho do C5, sem inventar um 'SIM'.
-  if(!silent){ await pgpTripwireContadorZerado(idx, { silent: silent }); }
+  // PCF_V171 (ProperCare-backlog#486): no envio de VÁRIAS máquinas com o técnico na tela (opts.pf156Pergunta, do
+  //   PF156) há quem responda: a pergunta aparece máquina a máquina. Vazio virava "zerou" no GAS (só 'NAO' segura o
+  //   valorPos) e no pc_pecas_ritmo. Fila offline e a chave pcf156/pcf171 = off continuam calados. Bloco PF171.
+  if(!silent || (opts.pf156Pergunta && window.PF171 && PF171.ativo())){ await pgpTripwireContadorZerado(idx, { silent: false }); }   // PCF_V171 (#486): linha mudada
 
   const _perfEnv = pgpPerfil(idx);
   // V71 (FIX 5): numBrJs_ no lugar de parseInt — "12.500" virava 12 e o
@@ -51893,6 +51903,47 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 })();
 </script>
 <!-- ████ FIM PCF_V170 (PF170) ████ -->
+<!-- ████ PCF_V171 (PF171) · 🔢 "O CONTADOR FOI ZERADO?" TAMBÉM NO ENVIO DE VÁRIAS MÁQUINAS · ProperCare-backlog#486 ████ -->
+<script>
+/* PCF_V171 (PF171) — 09/12/2026 · ProperCare-backlog#486 (achado da auditoria #483) · complementa o PF156 (#300).
+   Defeito: com 2+ máquinas na coleta todo envio é "em lote" (pgpEnviarTodasPreventivas → pgpEnviarPreventiva(i, silent)). O PF156
+   fez as travas de regime e de contador perguntarem com o técnico na tela, mas a pergunta do reset (V106 C11, "Você ZEROU no painel
+   o contador destas peças que trocou?") ficou atrás de um if(!silent): no lote ela nunca aparecia e a resposta ia VAZIA. Vazio não é
+   neutro: o GAS só segura o "contador recomeça" (valorPos) com 'NAO', e o pc_pecas_ritmo conta vazio como "zerou".
+   O que este bloco faz:
+    1 · liga a pergunta no lote: o gancho no pgpEnviarPreventiva pergunta quando opts.pf156Pergunta (o PF156 marca: várias máquinas,
+        o técnico tocou Enviar) e este bloco está ligado. A régua de QUANDO perguntar é a da própria pergunta (peça Trocada com
+        contador progressivo/regressivo; pistão e máquina só com horímetro total não perguntam).
+    2 · a pergunta diz de QUAL máquina é: durante o pgpTripwireContadorZerado do lote, PF156._maq = a máquina; o embrulho do
+        AppDialog.confirm do PF156 põe "Máq. N · Contador das peças trocadas" no título e "Máquina: Máq. N — modelo · série" no texto.
+   Continua calado (como antes): a fila offline (não passa pelo pgpEnviarPreventiva) e a chave pcf156 = off.
+   Foto e leitura do horímetro (conferido na bancada da #486): já não eram caladas no lote — o PF128_tripwireHorimetro usa
+   PF128._emLote (foto que falta: aviso "fica para depois" e a máquina sai no aviso do fim; leitura fora do esperado: pergunta).
+   Chave de volta: localStorage pcf171 = 'off' (o lote volta a mandar a resposta vazia, como no V170). Zero SQL, zero GAS. */
+(function () {
+  'use strict';
+  if (window.PF171) return;
+  var P = window.PF171 = { versao: 'PCF_V171', log: [], noLote: 0 };
+  function nota(e, onde) { try { P.log.push({ onde: onde, msg: String(e && e.message || e), em: Date.now() }); if (P.log.length > 40) P.log.shift(); } catch (x) {} }
+  function ativo() { try { return localStorage.getItem('pcf171') !== 'off'; } catch (e) { return true; } }
+  P.ativo = ativo;
+  //    o nome da máquina vale SÓ durante a pergunta (a mesma regra do PF156: a gravação do envio não herda o nome)
+  try {
+    var f = window.pgpTripwireContadorZerado;
+    if (typeof f === 'function' && !f.__pf171) {
+      window.pgpTripwireContadorZerado = async function () {
+        var pf = window.PF156;
+        if (!ativo() || !pf || pf._lote == null) return f.apply(this, arguments);
+        P.noLote++;
+        pf._maq = pf._lote;
+        try { return await f.apply(this, arguments); } finally { pf._maq = null; }
+      };
+      window.pgpTripwireContadorZerado.__pf171 = true;
+    }
+  } catch (e) { nota(e, 'embrulho'); }
+})();
+</script>
+<!-- ████ FIM PCF_V171 (PF171) ████ -->
 <!-- ████ PCF_VNOVO458 (PFNOVO458) · 🔧 PEÇA TROCADA: O PLANO DA PEÇA NOVA À VISTA E CONFIRMADO · ProperCare-backlog#458 ████ -->
 <style id="pfNOVO458Css">
 /* PCF_VNOVO458 (PFNOVO458) · ProperCare-backlog#458 — o "Intervalo entre trocas (h)" (o PLANO da peça) sai do "▸ Mais" e fica no
