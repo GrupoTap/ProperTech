@@ -52172,6 +52172,7 @@ html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-ft{color:#475569}
     try { return P.html(q, tid); } catch (e) { P.erros++; console.warn('[PFNOVO397] pergunta Número:', e && e.message); return _item.apply(this, arguments); }
   };
   // concluída (ou na fila do aparelho): o que estava guardado desta tarefa sai do celular
+  // ⚠ SOBRESCREVE pfConfirmarTarefa — embrulho: chama o original e só depois esquece o que estava guardado desta tarefa
   var _conf = window.pfConfirmarTarefa;
   if (typeof _conf === 'function') window.pfConfirmarTarefa = async function (tid) {
     var os = osAtual(), r = await _conf.apply(this, arguments);
