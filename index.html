@@ -4,7 +4,7 @@
      Bancada: _testes/NEWFILE_BENCH_HORIMETRO_2026-09-09.mjs (53/53; --negativo
      reprova 14). Laudo: 00_EM_ABERTO/NEWFILE_LAUDO_HORIMETRO_3062_2026-09-09.md
 
-     O CASO: Techto SD30 3062 (Fundição Realeza), preventiva de 08/09/2026.
+     O CASO: Techto SD30 (Cliente I), preventiva de 08/09/2026.
      O painel marcava 5.735 h — a foto está anexada ao PRÓPRIO relatório — e a
      visita gravou 5.614 h, que é o Hor.Total do cadastro desde 24/08, na
      unidade. A estimativa do sistema para aquele dia era 5.743: errou 8 h em 15
@@ -83,7 +83,7 @@
           guardava `_pgpLoadedMachinesByIndex`; o payload caía no fallback de
           chave determinística. MEDIDO NO TRANSPORTE: `saveVisit` e
           `updateMachineParts` saindo com machine_id
-          `MK-sorragmatrizbetoneiras-…` no lugar de `MK-sorrag-…`.
+          `MK-clienteafilialx-…` no lugar de `MK-clientea-…`.
      D3 · POSIÇÃO NÃO É IDENTIDADE. `_editingSessionIndex` é índice numa lista
           que `deletarSessao` (splice) e `autoSaveSession` (unshift) remexem.
           MEDIDO: restaurar a Coleta 1, excluir a Coleta 0 e salvar DESTRÓI a
@@ -96,7 +96,7 @@
           a linha de status do registro (item 6a) e sem as miniaturas ↩ da
           visita anterior (item 4a) — no caminho MAIS usado dos dois.
      D6 · ENTRAR NUMA TAREFA DE OS NÃO SOLTAVA A COLETA SALVA ANTERIOR. MEDIDO:
-          a coleta da SORRAG virou a coleta do outro cliente e sumiu da lista.
+          a coleta do Cliente A virou a coleta do outro cliente e sumiu da lista.
 
      ── 2ª parte da mesma rodada (02/09, pedido do Fernando) ────────────────
      A REGRA DO TRANSPORTE: cliente e regime da primeira aba vão para a máquina
@@ -157,9 +157,9 @@
        não chega ao técnico.
      Bancada: _testes/NEWFILE_T_PCF_V100_portas.mjs (com --negativo).
 
-     O CHAMADO (27/08, Fundição São Cristóvão / Copa 20HP / UT110749R): o mesmo
-     atendimento apareceu em TRÊS lugares na Gestão de Documentos — PGP-2026-0058
-     (só o PDF), INS-2026-0021 (1 arquivo) e 13 fotos + assinatura em
+     O CHAMADO (27/08, Cliente B / Copa 20HP / série NNNNNN): o mesmo
+     atendimento apareceu em TRÊS lugares na Gestão de Documentos — PGP-2026-NNNN
+     (só o PDF), INS-2026-NNNN (1 arquivo) e 13 fotos + assinatura em
      "Atendimentos sem OS". O fluxo correto, nas palavras do Fernando, é "o
      técnico sair da oficina já com a OS aberta e preencher o PCF dentro da OS".
 
@@ -205,7 +205,7 @@
 
      A   🔴 O RECURSO PRINCIPAL DA V98 ERA CÓDIGO MORTO.
          O v127 recusa com `{status:'designada_outro', designado_nome}` e a V98
-         escreveu DUAS telas para tratar isso — "Designada a Paulo Mayer,
+         escreveu DUAS telas para tratar isso — "Designada a Técnico A,
          assumir mesmo assim?" (`pfAssumirTarefa`) e o desfazer do bloqueio
          local (`pfBloquear`). Só que `pgpPostJson` LANÇA para todo status
          diferente de 'ok'. Os dois `if (r.status === 'designada_outro')` nunca
@@ -285,9 +285,9 @@
      ⚠ ORDEM DE PUBLICACAO: GAS v127 primeiro; bumpar o `sw.js` para
        `propertech-v99` JUNTO — sem isso o aparelho serve o V97 do cache.
 
-     🔑 O CHAMADO (27/08, 15h44): a OS PGP-2026-0057 (Jalk, corretiva EXTERNA,
-        RESPONSAVEL = Paulo) apareceu como "A SUA VEZ" no celular do Geovani.
-        Um toque em "Nao consigo fazer" travaria a OS do Paulo para todos.
+     🔑 O CHAMADO (27/08, 15h44): a OS PGP-2026-NNNN (Cliente S, corretiva EXTERNA,
+        RESPONSAVEL = Técnico A) apareceu como "A SUA VEZ" no celular do Técnico D.
+        Um toque em "Nao consigo fazer" travaria a OS do técnico para todos.
         Causa: `_pfMinhaVez` so respeitava designacao para OS ja em andamento;
         fora isso apontava `fila[0]` de uma fila GLOBAL, cega ao responsavel.
         O cabecalho do bloco V94 dizia "A FILA DECIDE" — a decisao de 24/08
@@ -315,7 +315,7 @@
 
      V3  ASSUMIR TAREFA DE OUTRO pede confirmacao: `assumirTarefa` do v127
          devolve `{status:'designada_outro', designado_nome}`; o app pergunta
-         "Designada a Paulo Mayer — assumir mesmo assim?" e reenvia com
+         "Designada a Técnico A — assumir mesmo assim?" e reenvia com
          `forcar:true`. (Dois tecnicos na mesma OS continua possivel.)
 
      V4  "Fila da oficina" vira "BACKLOG" (o nome dizia o que a vista NAO e:
@@ -326,7 +326,7 @@
          O botao da engrenagem vira "📥 Dia" e guarda so o "Preparar o dia"
          (que e acao, nao filtro). Nenhum id/data-*/funcao mudou.
 
-     V5  O card do Backlog mostra "👤 designada a Paulo Mayer" quando a OS e de
+     V5  O card do Backlog mostra "👤 designada a Técnico A" quando a OS e de
          outro (`responsavel_nome` do v127) — o tecnico sabe A QUEM perguntar.
 
      V6  `<meta name="app-build">` estava em PCF_V96 num app V97 — o rodape
@@ -701,7 +701,7 @@
      com CACHE='propertech-v70'; back-end GAS v79 (mesmo CONTRATO de campos).
 
      V70 (29/07/2026) — FIX do perfil que travava em "parafuso" numa OS de pistão.
-     Relatado em campo na OS PGP-2026-0024. ZERO mudança de GAS.
+     Relatado em campo na OS PGP-2026-NNNN. ZERO mudança de GAS.
      CAUSA RAIZ: o perfil era DERIVADO (hidden m<i>_perfil + fallback no
      _PGP_PERFIL_DEFAULT) mas o painel era DESENHADO a partir de um snapshot
      dele, sem registro de qual perfil estava na tela. pgpLoadMachine limpa
@@ -829,7 +829,7 @@
      novaColeta zera as assinaturas. 100% aditivo, frontend-only, sem mudança de
      GAS; nenhum id/data-key/rota/função renomeado. -->
 <!-- V62 (FIX FOTOS DUPLICADAS NO DRIVE, 20/07/2026). Par: sw.js CACHE 'propertech-v62'.
-     CAUSA (auditoria 20/07 na TECH_ATTACHMENTS: 32 linhas excedentes, 29 na PGP-2026-0012 —
+     CAUSA (auditoria 20/07 na TECH_ATTACHMENTS: 32 linhas excedentes, 29 na PGP-2026-NNNN —
      97 fotos exibidas, 68 únicas; reenvios em rajadas de ~30-40s): flushPendingDriveUploads
      NÃO tinha trava de reentrância e a fila 'pgp_pending_drive' só era salva ao FIM do laço.
      Com o V61 disparando pgpFlushPending() em todo ping OK (online/visibilitychange/timer 90s),
@@ -863,7 +863,7 @@
 <!-- V60 (Fases A + B/C, STAGED — NÃO PUBLICADO). Fase A: confirmação reforçada ao concluir tarefa terminal (t.Acao_Terminal). Fase B: modal de conclusão renderiza slots de foto (pfRenderRequisitosHtml/pfUploadFotoTarefa reusam compressPhotoForDrive + salvarFotosDrivePGP, chave os|tarefa|slot); trava no mínimo. Fase C: checklist (rádio/checkbox) gateia a conclusão. pfConfirmarTarefa valida e envia respostas_json. Requer GAS v72 (colunas Requisitos_JSON/Respostas_JSON; getPipelineByOS já devolve via getSheetDataActive) + PCM V82. Renomear arquivo para PCF_V60.html ao publicar. Ver PATCH_FASES_BCD_2026-07-15.md. -->
 <!-- v58: FILTRO Todas/Minhas na lista de OS (par do GAS_properCare_v69.js). O técnico passa a enxergar TODAS as OS (getOS com escopo:'todas'), não só as vinculadas a ele, para poder assumir tarefas de qualquer OS. Nova linha de chips "Todas as OS"/"Minhas" (padrão: Todas as OS). "Minhas" filtra por o.designada_para_mim (flag vinda do getOS = usuário no vínculo da OS OU Usuario_Designado de alguma tarefa, qualquer fase). Novas: var _pfOsDesignFilter, função pfSetOSDesignFilter, chips .pf-os-design-filter-chip; pfLoadOS acrescenta params.escopo='todas'; pfRenderOS aplica o filtro e o toggle de chip. 100% aditivo; nenhum id/data-key/rota/função existente renomeado. Publicar como PCF_V58.html. -->
 <!-- V74: CADASTRO DE CLIENTE VIRA ATO DE ADMIN DENTRO DA OS (par do GAS v82 / PCM V102).
-     CASO REAL: o técnico cadastrou "Herculano Mineradora" ao lado da "Herculano Mineração"
+     CASO REAL: o técnico cadastrou "Cliente P Mineradora" ao lado da "Cliente P Mineração"
      já existente. O vetor não era um botão de "cadastrar cliente" — é que TODO envio de
      visita disparava saveClient com o que estivesse na seção "1. Dados do Cliente", e o
      GAS, não achando o nome (clientKey diferente), INSERIA cliente novo em silêncio.
@@ -891,7 +891,7 @@
 <!-- v55: CORREÇÕES DE UX (par PCM v77) — ver PROMPT_CLAUDE_CODE_UX_FRONTS_2026-07-11.md. 100% aditivo; nenhum id/data-view/data-key/rota/função renomeado; node --check real passa nos 3 blocos de script. (1) pgpEnviarGS(srcBtn) — o clique em btnEnviarGSMain (tela principal) não dava feedback nenhum (só o botão do modal btnEnviarGS recebia disabled/texto), então o usuário clicava de novo e disparava 2 envios concorrentes. Agora mira o botão realmente clicado (srcBtn), trava AMBOS os botões (guarda reentrante _pgpEnviarGSBusy + finally garante reabilitação mesmo em erro), espelha o status também na tela principal (novo #pgpSendStatusMain) e mostra aviso visível "🔴 Sem conexão — salvo na fila, reenvio automático" em vez de enfileirar em silêncio. (2) Barreira de toque na borda inferior: viewport-fit=cover + env(safe-area-inset-bottom) em .modal-body/.cfg-box/.foto-picker-box e nas telas do #pfOverlay (pipeline), para o rodapé de ações não cair atrás da barra de gestos do celular. (3) Feedback de processamento: novo CSS .btn.is-busy/.pf-btn.is-busy/.btn-preventiva.is-busy (spinner) + helper _comLoadingBtn_ portado do PCM, aplicado a pgpEnviarGS, pgpDoSerialSearch, pfAssumirTarefa/pfLiberarTarefa/pfConfirmarTarefa e pgpEnviarTodasPreventivas (botões de rede prioritários). -->
 <!-- v54: ROBUSTEZ "ONDA 1" (par do GAS_properCare_v67.js / PCM v76). Aditivo; nenhum id/data-key/rota/função renomeado; todos os blocos de script passam em node --check. (N13) novo helper global pgpUid() (crypto.randomUUID com fallback ao padrão antigo) substitui o sufixo Math.random().toString(36).slice(2,6) na geração dos IDs VIS- (payload de preventiva e nova coleta) — remove a classe de colisão de visit_id, que torna confiável a idempotência do saveVisit. (N12) pgpRegisterNew passa a EXIGIR série OU tag no cadastro de campo (validação 100% local/offline-first): série vazia + tag vazia eram bloqueadas? não — geravam a chave colapsante MK-cliente-marca-modelo (duas máquinas distintas na mesma linha); agora, sem série, a chave usa TAG-+tag (mesmo esquema do saveMachine no GAS). Placeholders de nm_serial/nm_tag sinalizam "série OU TAG obrigatória". -->
 <!-- v53: OS DE INSPEÇÃO/COLETA automática (par do GAS_properCare_v65.js). Toda coleta avulsa (inspeção sem OS) passa a ganhar uma "casa": novo helper pgpGarantirOSInspecaoAvulsa(midx) chama a rota abrirOSInspecao do GAS (idempotente por cliente+máquina+dia), grava window._PGP_OS_ID/_PGP_OS_CLIENTE e é chamado ANTES de subir foto (queuePhotoDriveUpload) e PDF (gerarPDF) — as fotos sobem na captura, então a OS precisa existir antes. Reinicia a OS ao trocar de cliente na mesma sessão (não mistura). pgpDriveMaquinaId passa a enviar o id MK- real da máquina carregada (antes mandava a série pura, ex.: "33027", ambígua entre clientes) com fallback p/ série/TAG. 100% aditivo; nenhum id/data-key/rota renomeado. -->
-<!-- v52: GUARDA DE FRONT contra os_id "grudento" (par do GAS_properCare_v64.js / PCM v73). Corrige o vazamento em que uma inspeção fora de OS herdava o os_id de um atendimento anterior de OUTRO cliente (Fusari salvando na OS/pasta da Aluminas). Novo window._PGP_OS_CLIENTE (gravado por pgpIniciarPreventivaDeOS a partir de r.os.cliente) + helper pgpOsIdSeguro(clientAtual) que só devolve window._PGP_OS_ID se o cliente da máquina carregada bater com o cliente dono da OS; caso contrário SUPRIME o os_id (o back-end v64 é a defesa final). pgpOsIdSeguro substitui window._PGP_OS_ID nos payloads de foto (queuePhotoDriveUpload), PDF (queuePdfDriveUpload x2) e preventiva (pgpBuildPayload). Se o cliente da OS é desconhecido (fluxo de pipeline), cai aberto e o GAS valida. 100% aditivo; nenhum id/data-key/rota renomeado. -->
+<!-- v52: GUARDA DE FRONT contra os_id "grudento" (par do GAS_properCare_v64.js / PCM v73). Corrige o vazamento em que uma inspeção fora de OS herdava o os_id de um atendimento anterior de OUTRO cliente (Cliente Z salvando na OS/pasta do Cliente H). Novo window._PGP_OS_CLIENTE (gravado por pgpIniciarPreventivaDeOS a partir de r.os.cliente) + helper pgpOsIdSeguro(clientAtual) que só devolve window._PGP_OS_ID se o cliente da máquina carregada bater com o cliente dono da OS; caso contrário SUPRIME o os_id (o back-end v64 é a defesa final). pgpOsIdSeguro substitui window._PGP_OS_ID nos payloads de foto (queuePhotoDriveUpload), PDF (queuePdfDriveUpload x2) e preventiva (pgpBuildPayload). Se o cliente da OS é desconhecido (fluxo de pipeline), cai aberto e o GAS valida. 100% aditivo; nenhum id/data-key/rota renomeado. -->
 <!-- v51: HORÍMETRO DINÂMICO (par do GAS_properCare_v63.js / PCM v72). Regra do Fernando: o técnico NÃO vê fator/erro/botões de calibração. O bloco visível "Calibração do horímetro" foi REMOVIDO da seção "3. Horímetro e Regime". No lugar, o campo "Horas totais" já vem PRÉ-PREENCHIDO com o horímetro projetado para a data da leitura (base = última leitura real + dias × horas/dia do regime × fator), com uma dica "Estimado p/ DD/MM … — corrija se diferente"; e o valor mostrado de CADA peça também é projetado pelo mesmo delta de horas (contador progressivo soma, regressivo subtrai), recalculando rodadas/restantes. Novo motor: pfProjetarHorimetros(idx) (busca o fator via getHorimetroCalib e cacheia em eq._horimCalib) + pfReprojetar(idx,force) (recalcula ao carregar a máquina e ao trocar a "Data da leitura"); helpers _pfTs/pfHorasSemana mantidos. Campo OCULTO m<idx>_horimetro_estimado guarda o estimado projetado e viaja no payload (horimetro_estimado) para o GAS auto-calibrar o fator ao salvar (sem ação do técnico). Removidas as antigas pfPrefillHorimetro/pfCalibrarHorimetro. Só o ADM (PCM) vê estimado×real×erro×fator. -->
 <!-- v50: FLUXO DE OFICINA — lock por técnico no pipeline (par do GAS_properCare_v62.js). Cada card de tarefa disponível ganha "🔒 Assumir tarefa" (ação assumirTarefa, atômica no GAS); enquanto o técnico detém o lock aparece "🔒 Você está executando" + "Liberar tarefa" (liberarTarefa) e as ações (Concluir/Abrir formulário) só ficam ativas para ele; os demais técnicos veem "🔒 Em execução por X" com as ações bloqueadas. Ao concluir a tarefa o GAS libera o lock automaticamente. Card também mostra "👤 Perfil" (Perfil_Responsavel). Novas funções pfAssumirTarefa/pfLiberarTarefa; gating dentro de pfBuildCard. Status 'dispensado'/'condicional' não exibem ações. Horímetro com calibração (§5.3): na seção "3. Horímetro e Regime" de cada máquina, novo bloco "📊 Calibração do horímetro" — botão "↺ Carregar última + fator" (getHorimetroCalib) e "📊 Registrar real e calibrar" (registrarHorimetroReal) que envia a leitura real (= Horas totais) vs. a estimativa corrigida e recalibra o fator por média móvel. machine_id resolvido por pgpGetLoadedMachineForIndex(idx). Funções pfHorimMachineId/_pfNum/pfPrefillHorimetro/pfCalibrarHorimetro; 100% aditivo, não altera o fluxo de coleta/preventiva. A auto-projeção do estimado pelo regime (feita hoje em background no PCM) pode preencher o campo automaticamente num passo futuro. -->
 <!-- v49: A2 (auditoria 08/07/2026) — busca de fallback "N° série, TAG ou cliente" (#pgpSearchInput): Enter (pgpOnKey) e clique na sugestão (pgpSelectAc) passam a chamar pgpDoSerialSearch() (mesma rota do botão "Buscar"), em vez de pgpDoSearch() (busca só-cliente que rejeitava série/TAG ou jogava a série no campo Cliente do cadastro novo). pgpDoSearch fica sem call site (mantida, não removida). Troca de 1 palavra em 2 linhas; nenhum id/data-key/função renomeado; frontend-only, sem GAS. -->
@@ -1067,10 +1067,10 @@ v33 — Resiliência de rede em campo + evitar chamadas concorrentes na
 <!-- ══════════════════════════════════════════════════════════════════════════
      PCF V87 — 08/08/2026 — ADM MULTI-APARELHO + ASSUMIR TAREFA INSTANTÂNEO
      Par: sw v87 (SOBE EM PAR) + GAS v94. Base: V86 intacta.
-     Chamado do Fernando (08/08, OS #PGP-2026-0035 FERTEC aberta no celular DELE,
+     Chamado do Fernando (08/08, OS #PGP-2026-NNNN CLIENTE T aberta no celular DELE,
      coletada em campo por OUTRO aparelho): assumir tarefa demorava 10–30 s,
-     o rodapé mostrou assinaturas de OUTRO cliente (Fundição Realeza) na OS da
-     FERTEC, as fotos da preventiva não apareceram e "Faltam 17" (as peças não
+     o rodapé mostrou assinaturas de OUTRO cliente (Cliente I) na OS da
+     CLIENTE T, as fotos da preventiva não apareceram e "Faltam 17" (as peças não
      voltavam porque o CENÁRIO nunca era selecionado no restore).
 
      (P1) ASSUMIR OTIMISTA TAMBÉM ONLINE — pfAssumirTarefa aplica
@@ -1119,7 +1119,7 @@ v33 — Resiliência de rede em campo + evitar chamadas concorrentes na
        na cara do técnico.
 
      ⚠ ESTA VERSÃO NÃO É O QUE DESBLOQUEIA O REGISTRO. Os dois primeiros
-       sintomas do chamado FERTEC (07/08) — "ℹ Esta preventiva já foi
+       sintomas do chamado CLIENTE T (07/08) — "ℹ Esta preventiva já foi
        registrada" e a OS que não encerra — são consertados NO SERVIDOR, pelo
        GAS v93, e valem para o celular que já está em campo com a V82. A V86
        resolve o TERCEIRO: a tela que abria zerada e obrigava o técnico a ir no
@@ -1383,7 +1383,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   ══════════════════════════════════════════════════════════════════════════
   PCF PCF_V109 — o PDF da preventiva que nao chegava na Gestao de Documentos
                                                               11/09/2026
-  O CASO: OS PGP-2026-0076 (PROPER locacao, Odin OD20 202514020), preventiva
+  O CASO: OS PGP-2026-NNNN (PROPER locacao, Odin OD20 de série NNNNNN), preventiva
   concluida no celular em 10/09 18:14. OS concluida, fotos e assinaturas no
   Drive — o PDF nao. O tecnico mandou o PDF por fora: 10,46 MB, 6 paginas.
 
@@ -1582,7 +1582,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
 -->
 <!--
   PCF_V118 · REABERTURA ROBUSTA · 29/09/2026 · feito SOBRE o PCF_V117 (no ar) · par sw propertech-v120.
-  Chamado da PGP-2026-0094: o formulário do Geovani dizia concluída com a tarefa aberta.
+  Chamado da PGP-2026-NNNN: o formulário do Técnico D dizia concluída com a tarefa aberta.
   O formulário do ProperForms passa a abrir com tstatus (o status da tarefa) na URL; o card
   da tarefa aberta ganha uma linha quando este aparelho tem envio para ela (na fila, chegou
   e o servidor NÃO concluiu, ou enviado e a tarefa segue aberta); o aviso da volta do
@@ -1605,7 +1605,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
 -->
 <!--
   PCF_V122 · COLETA SEGURA (1a entrega) · 05/10/2026 · feito SOBRE o PCF_V121 no ar · par sw propertech-v124.
-  O caso da OS PGP-2026-0091: os PDFs de inspecao subiram e a coleta nunca chegou, em silencio.
+  O caso da OS PGP-2026-NNNN: os PDFs de inspecao subiram e a coleta nunca chegou, em silencio.
   Salvar no aparelho com prova (grava, rele e compara), selo unico de estado por maquina no formulario,
   no card da tarefa e no Minhas OS, Concluir coleta no rodape, Somente o PDF dentro de Mais opcoes com o aviso,
   Reenviar no card (o mesmo envio, mesmo visit_id) e Descartar com confirmacao e lixeira de 7 dias.
@@ -1698,7 +1698,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
 -->
 <!--
   PCF_V137 · CLIENTE DA OS NA RAZAO SOCIAL · 13/10/2026 · feito SOBRE o PCF_V136 no ar · par sw propertech-v139.
-  Caso real 13/10 (OS PGP-2026-0119, J.R. Ferragens, preventiva aberta SEM maquina): o tecnico digitou a maquina a mao, a
+  Caso real 13/10 (OS PGP-2026-NNNN, Cliente R, preventiva aberta SEM maquina): o tecnico digitou a maquina a mao, a
   Razao Social ficou vazia (pgpLoadClientDataFromObj nunca a preenche; dentro da OS ela e travada pelo V74) e o guardiao
   OS x cliente tratou "SemCliente" como OUTRO cliente: fotos sem OS e a preventiva oferecida como AVULSA.
   Regra: dentro de OS de cliente conhecido, razao social VAZIA = cliente da OS (preenchida; valor existente nunca muda).
@@ -1706,7 +1706,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
 -->
 <!--
   PCF_V138 · CAMPO RAPIDO E OFF-LINE · 15/10/2026 · feito SOBRE o PCF_V137 no ar · par sw propertech-v140.
-  Pedido do Fernando 15/10 (prints da OS-000155 e INS-2026-0031, Laac, G11P BQR133806): o Concluir coleta continuava com
+  Pedido do Fernando 15/10 (prints da OS-NNNNNN e INS-2026-NNNN, Cliente V, G11P de série NNNNNN): o Concluir coleta continuava com
   cara de pronto depois do envio; a alteracao feita DEPOIS do envio ficava so no celular (a janela deixava a maquina
   desmarcada como "Ja enviada"); o "ja enviada" nao sabia de qual OS; o botao desligado da janela era verde.
   E: marcar as EMPRESAS a visitar e baixar tudo para lancar sem sinal; Liberar tarefa e Cheguei/Sai respondem no toque.
@@ -1714,8 +1714,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
 -->
 <!--
   PCF_V139 · TROCAR DE OS LIMPA A TELA · 15/10/2026 · feito SOBRE o PCF_V138 no ar · par sw propertech-v141.
-  Caso real (Paulo Mayer, 15/10): depois da preventiva da SORRAG, a OS 117 da PLASGURT abriu com as fotos, as
-  referencias e o contador da Sorrag. Abrir uma OS diferente da que esta na tela nao limpava o painel; numa OS com
+  Caso real (Técnico A, 15/10): depois da preventiva do Cliente A, a OS NNN da CLIENTE U abriu com as fotos, as
+  referencias e o contador do Cliente A. Abrir uma OS diferente da que esta na tela nao limpava o painel; numa OS com
   maquina o modo merge (V71) levava o horimetro e as observacoes da anterior para a maquina nova.
   Agora: a coleta anterior que nao foi enviada e GUARDADA (Coletas guardadas, com prova) e a tela comeca limpa;
   reabrir a OS dona oferece Trazer de volta; OS sem maquina vinculada avisa. Zero SQL, zero GAS. Bloco PF139 no fim.
@@ -1729,7 +1729,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
 -->
 <!--
   PCF_V141 · ASSUMIR TAREFA NAO JOGA A TELA PARA O TOPO · 21/10/2026 · feito SOBRE o PCF_V140 no ar · par sw propertech-v143.
-  Pedido do Fernando (21/10, print da PGP-2026-0069). Medido: OS rolada a 623 px voltava a 0 no Assumir, nos dois visuais.
+  Pedido do Fernando (21/10, print da PGP-2026-NNNN). Medido: OS rolada a 623 px voltava a 0 no Assumir, nos dois visuais.
   Causa: a repintura local do pipeline (Assumir, Liberar, decidir, concluir) passava pelo Carregando pipeline curto, que zera a
   rolagem. Com a mesma OS ja desenhada, toda repintura passa a ser soft (a lista fica ate a nova chegar). + guardiao ROLAGEM_V1
   (o mesmo bloco do PCM V295) para os outros botoes. Zero SQL/GAS. Blocos ROLAGEM_V1 e PF141 no fim.
@@ -1751,7 +1751,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
 <!--
   PCF_V144 · CADASTRO DO CLIENTE PELA INSPECAO DE CAMPO · 22/10/2026 · feito SOBRE o PCF_V143 no ar · par sw propertech-v146 · par do GAS v178.
   Na inspecao avulsa o PCF abre sozinho a OS INS- e, a partir dai, a trava V74 (cadastro e do escritorio) descartava CNPJ, contato,
-  telefone, e-mail, cidade e filial digitados em campo, sem aviso (ACS Macharia, INS-2026-0034, 16/10). Agora a INS aberta pelo PCF
+  telefone, e-mail, cidade e filial digitados em campo, sem aviso (Cliente W, INS-2026-NNNN, 16/10). Agora a INS aberta pelo PCF
   nao trava o cadastro: o corpo do saveClient sai com origem campo_ins e o GAS v178 preenche o que esta vazio e transforma o que e
   diferente em pedido de correcao (faixa amarela de Clientes). Faixa verde na secao 1, aviso pos-envio com o resultado, DV do
   CNPJ/CPF conferido antes de enviar. OS aberta pelo escritorio: V74 igual. Zero SQL. Bloco PF144 no fim; 2 remendos no corpo do saveClient.
@@ -4363,7 +4363,7 @@ tr.pt-group.pt-nao-conforme{background:#fff5f4}
      vivo com os chips RECENTES (que são globais, do aparelho, sem nenhum
      vínculo com a OS): um toque abria a lista de máquinas de OUTRO cliente
      e a coleta ia parar no painel da OS errada — reproduzido em 30/07 na OS
-     da PROPER locação oferecendo máquina da Fundição Realeza.
+     da PROPER locação oferecendo máquina do Cliente I.
      Aqui o único caminho é incluir outra máquina DO CLIENTE DA OS.
      ═══════════════════════════════════════════════════════════════════════ -->
 <div id="pgpOsMaquinasBar" class="pgp-os-maq-bar" style="display:none">
@@ -4566,7 +4566,7 @@ tr.pt-group.pt-nao-conforme{background:#fff5f4}
     <div id="pgpSolicCampos"></div>
     <div class="pgp-solic-field">
       <label>Por que precisa mudar? *</label>
-      <textarea id="pgpSolicJustificativa" rows="3" placeholder="Ex: a placa na portaria diz Herculano Mineração S/A e o CNPJ bate com o da nota"></textarea>
+      <textarea id="pgpSolicJustificativa" rows="3" placeholder="Ex: a placa na portaria diz CLIENTE EXEMPLO S/A e o CNPJ bate com o da nota"></textarea>
     </div>
     <div id="pgpSolicStatus" style="font-size:12px;margin:6px 0;min-height:16px"></div>
     <button id="pgpSolicEnviar" onclick="pgpEnviarSolicitacaoCadastro()" style="width:100%;background:#3b82f6;color:#fff;border:0;border-radius:10px;padding:13px;font-weight:700;font-size:15px;margin-top:6px;cursor:pointer">📤 Enviar pedido ao escritório</button>
@@ -5535,7 +5535,7 @@ function pgpEnqueueDriveUpload(entry){
   // A V77 so olhava `dataBase64` (o nome do campo das FOTOS). O PDF manda
   // `base64` — o nome que o `salvarPdfDrive` do GAS le. Entao todo PDF que
   // falhava no 1o envio ia INTEIRO para o localStorage (~5,2 milhoes de
-  // caracteres de teto) e o de 10 MB da OS PGP-2026-0076 foi descartado como
+  // caracteres de teto) e o de 10 MB da OS PGP-2026-NNNN foi descartado como
   // "armazenamento local sem espaco". Agora o item guarda QUAL campo era
   // (`b64Campo`) e o reenvio devolve o conteudo no MESMO campo.
   // ⚠ `dataBase64` tem prioridade: e o comportamento de antes para foto.
@@ -5667,7 +5667,7 @@ function pgpDriveClientName(midx) {
 // se ele for seguro para o cliente da máquina carregada. Quando a OS foi aberta,
 // pgpIniciarPreventivaDeOS grava window._PGP_OS_CLIENTE; se depois for carregada
 // uma máquina de OUTRO cliente (inspeção avulsa na mesma sessão), o os_id é
-// SUPRIMIDO — evitando que fotos/PDF/preventiva da Fusari caiam na OS da Aluminas.
+// SUPRIMIDO — evitando que fotos/PDF/preventiva do Cliente Z caiam na OS do Cliente H.
 // Se o cliente da OS é desconhecido (ex.: fluxo de pipeline), cai aberto e o
 // back-end (GAS v64) faz a validação final. Nunca é mais permissivo que o back.
 function pgpOsIdSeguro(clientAtual) {
@@ -5694,8 +5694,8 @@ function pgpOsIdSeguro(clientAtual) {
   // da OS FICA ABERTA PARA SEMPRE. O técnico vê o toast de sucesso e vai
   // embora; o único rastro era o console.warn acima, que ninguém lê.
   //
-  // Acontece na prática com variante de nome de cliente ("SORRAG" ×
-  // "SORRAG Filial"), máquina escolhida da lista errada ou razão social ainda
+  // Acontece na prática com variante de nome de cliente ("Cliente A" ×
+  // "Cliente A Filial"), máquina escolhida da lista errada ou razão social ainda
   // em branco no painel.
   //
   // ⚠ Esta função é chamada MUITAS vezes (9 call sites, alguns em laço de
@@ -5757,7 +5757,7 @@ async function pgpGarantirOSInspecaoAvulsa(midx){
         window._PGP_OS_ID = r.id_os;
         window._PGP_OS_CLIENTE = r.cliente || cliente;
         // V78 (A6) — o GAS já devolve numero_os; sem isto o campo "Ordem de
-        // Serviço" do PDF imprimia o id interno (OS-000123) em vez de INS-2026-XXXX.
+        // Serviço" do PDF imprimia o id interno (OS-NNNNNN) em vez de INS-2026-XXXX.
         if (r.numero_os) window._PGP_OS_NUMERO = r.numero_os;
         return r.id_os;
       }
@@ -9229,8 +9229,8 @@ function captureState() {
   // fallback `pgpMachineKey(cliente, marca, modelo, série)` — que NÃO é a
   // mesma chave quando a máquina foi cadastrada sob outro nome de cliente.
   // MEDIDO NO TRANSPORTE, mesma máquina, mesma tela:
-  //     antes de salvar ... machine_id = MK-sorrag-schulz-srp3010iii-41805
-  //     depois de restaurar  machine_id = MK-sorragmatrizbetoneiras-schulz-…
+  //     antes de salvar ... machine_id = MK-clientea-marca-modelo-NNNNN
+  //     depois de restaurar  machine_id = MK-clienteafilialx-marca-…
   // e é ESSE id que sai pela rede em `saveVisit` e `updateMachineParts`: a
   // visita e as peças vão para uma máquina que não existe. Da tela some o
   // card verde e o histórico junto.
@@ -9572,7 +9572,7 @@ function _pgpPosicaoAindaValida(sessions, idx){
 // V103 (D6) — trocar de trabalho é trocar de coleta. Entrar numa tarefa de OS
 // (ou em outra OS) reaproveitava o `_currentSessionId` da coleta ANTERIOR: o
 // "Concluir visita" da OS gravava por cima da coleta salva de outro cliente.
-// Medido: coleta da SORRAG virou coleta do "OUTRO CLIENTE LTDA", e a da SORRAG
+// Medido: coleta do Cliente A virou coleta do "OUTRO CLIENTE LTDA", e a do Cliente A
 // deixou de existir.
 function pgpSoltarColetaSalva(){
   _editingSessionIndex = -1;
@@ -10132,7 +10132,7 @@ function pgpCreateReportBuilder() {
   const { jsPDF } = window.jspdf;
   // ══════════════════════════════════════════════════════════════════════
   // V109 (C1) — `compress:true`, O QUE OS 7 FORMULARIOS JA TINHAM.
-  // Sem ele o jsPDF grava PNG CRU: as duas assinaturas da OS PGP-2026-0076
+  // Sem ele o jsPDF grava PNG CRU: as duas assinaturas da OS PGP-2026-NNNN
   // viraram 8,1 MB (de um PDF de 10,46 MB) e o PDF nao chegou ao Drive.
   // As fotos sao JPEG e entram como estao — so muda o que era desperdicio.
   // ⚠ Nao tirar: e ele que mantem o PDF abaixo do que o 4G sobe em 45 s.
@@ -10877,7 +10877,7 @@ function pgpCreateReportBuilder() {
 // {
 //   perfilId: 'pistao'|'parafuso',
 //   tipoVisita: 'preventiva'|'inspecao',   // V73: título do PDF
-//   osNumero:  'PGP-2026-0026' | '',       // V73: seção 2
+//   osNumero:  'PGP-2026-NNNN' | '',       // V73: seção 2
 //   cliente:    {razao_social,filial,cnpj,contato,telefone,email,cidade,ult_visita,prox_visita},
 //   maquina:    {marca,modelo,ns,ano,tipo,potencia,localizacao,tag,data_visita,obs_op},
 //   horimetro:  {total,data_leitura,regime,h_sem_total,tecnico},
@@ -13783,7 +13783,7 @@ function pgpHorimetroInt_(v){
 // V71.1 — faixa "Personalizado" SEM nenhum dia marcado: passa pelos filtros
 // (tem dias='custom', início e fim) mas vale ZERO hora por semana, então o regime
 // é gravado e continua inútil — o horímetro nunca projeta. Achado em produção em
-// 30/07 em 2 máquinas (Localiza BQR143640 e Pama PAU707873), gravadas assim meses
+// 30/07 em 2 máquinas (Cliente D e Cliente Y, séries mascaradas), gravadas assim meses
 // atrás. É a mesma família do bug do regime: dado que parece salvo e não serve.
 function pgpFaixasCustomSemDia(regime){
   try{
@@ -14815,7 +14815,7 @@ function pgpClientSearchFallback(){
 // ══════════════════════════════════════════════════════════════════════════
 // V74 — TRAVA DE CADASTRO DE CLIENTE DENTRO DA OS + SOLICITAÇÃO DE CORREÇÃO
 //
-// Por que existe: o cliente "Herculano Mineradora" nasceu de um envio de visita
+// Por que existe: o cliente "Cliente P Mineradora" nasceu de um envio de visita
 // comum. A seção 1 é digitável, todo envio manda saveClient com o que estiver
 // nela, e o GAS insere quando não acha o nome. Dentro de uma OS isso nunca faz
 // sentido — a OS já foi aberta pelo escritório PARA um cliente cadastrado.
@@ -14887,8 +14887,8 @@ function pgpAplicarTravaCadastro(){
 }
 
 // ── (T5) CLIENTES PARECIDOS ────────────────────────────────────────────────
-// O alerta da v8 só pegava igualdade normalizada — "Herculano Mineradora" e
-// "Herculano Mineração" normalizam diferente e passavam batido. Aqui vale
+// O alerta da v8 só pegava igualdade normalizada — "Cliente P Mineradora" e
+// "Cliente P Mineração" normalizam diferente e passavam batido. Aqui vale
 // similaridade por BIGRAMAS (Dice) + primeiro token igual, tudo local/offline.
 function _pgpBigramas(str){
   var out = {}, t = String(str||'');
@@ -14929,7 +14929,7 @@ function pgpClientesParecidos(nome, limiar){
       continue;
     }
     var sc = pgpSimilaridade(alvo, norm);
-    // primeiro token igual (Herculano/Herculano) puxa o score para cima: é o
+    // primeiro token igual (Cliente/Cliente) puxa o score para cima: é o
     // padrão real de filial/razão social escrita de outro jeito.
     var tokC = norm.split(' ')[0];
     if(tok && tokC && tok === tokC && tok.length >= 4) sc = Math.max(sc, 0.75);
@@ -17172,7 +17172,7 @@ async function pgpRegisterNew(btnEl){
   } else {
     // V74 (T5): fluxo avulso segue livre, mas cliente parecido para a criação
     // para o técnico confirmar. É exatamente o passo que faltava no caso
-    // "Herculano Mineradora" x "Herculano Mineração".
+    // "Cliente P Mineradora" x "Cliente P Mineração".
     const _escolhido = await pgpConfirmarClienteNovo(client);
     if(_escolhido === null){ showNotification('Cadastro cancelado.'); return; }
     client = _escolhido;
@@ -20365,7 +20365,7 @@ async function pfLoadPipeline(opts) {
 // V107 (Z1) — O ICONE NAO CONHECIA `condicional` NEM `dispensado`.
 //
 // Os dois caiam no `default` e saiam como ⬜, o MESMO quadradinho da tarefa que
-// o tecnico tem de fazer agora. Medido na OS de ensaio PGP-2026-0074, com a
+// o tecnico tem de fazer agora. Medido na OS de ensaio PGP-2026-NNNN, com a
 // decisao do eletrico respondida "nao":
 //     ⬜  dispensado    Diagnostico eletrico (Form 04)   <- foi DESCARTADO
 //     ⬜  pendente      Orcar e cadastrar pecas          <- e a de AGORA
@@ -21578,7 +21578,7 @@ async function pfAbrirForm(tarefaId, formUrl, btn) {
     // inverso ficou aberto: uma tarefa auto:inspecao cujo Form_URL cadastrado
     // contenha "modo=preventiva" caía no ramo de preventiva. É plausível na
     // prática porque os dois tipos apontam para o MESMO destino e a Prioridade 1
-    // é sempre o Form_URL cru da planilha. Caso real: OS #PGP-2026-0030
+    // é sempre o Form_URL cru da planilha. Caso real: OS #PGP-2026-NNNN
     // (INSPECAO_E_COMERCIAL) abrindo com PREVENTIVA marcada.
     // ═══════════════════════════════════════════════════════════════════
     var _ehPreventiva = !_tInsp && (formUrl.indexOf('modo=preventiva') >= 0 || formUrl.indexOf('modo=pistao') >= 0 || _tPrev);
@@ -21618,7 +21618,7 @@ async function pfAbrirForm(tarefaId, formUrl, btn) {
       // não chamava nada: o painel 0 nascia vazio e o técnico escolhia UMA
       // máquina à mão. Uma OS de inspeção com 2 máquinas selecionadas no PCM
       // chegava ao campo como 1 — e o relatório saía com 1.
-      // Caso real: PGP-2026-0060 (SORRAG - Matriz, 2 máquinas), 31/08/2026.
+      // Caso real: PGP-2026-NNNN (Cliente A - Matriz, 2 máquinas), 31/08/2026.
       // O servidor estava certo o tempo todo: total 2, missing [].
       //
       // ⚠ Depois do `_PGP_OS_CLIENTE` de propósito (lição V78/C1): a função
@@ -22067,7 +22067,7 @@ function pgpAtualizarStatusAssinaturas() {
   var a = window._PGP_ASSINATURAS || {};
   // V87 (P2) — o rodapé passa a respeitar o MESMO guard de contexto do PDF e
   // do upload. Era o furo que o Fernando viu na tela: "✅ Técnico: FERNANDO ·
-  // ✅ Responsável: Luiz Ricardo" (Fundição Realeza) em cima da OS da FERTEC —
+  // ✅ Responsável: Técnico E" (Cliente I) em cima da OS da CLIENTE T —
   // assinaturas de uma visita ANTERIOR guardadas na chave global do aparelho.
   var temAlguma = !!((a.tecnico && a.tecnico.dataUrl) || (a.responsavel && a.responsavel.dataUrl));
   if (temAlguma) {
@@ -23046,7 +23046,7 @@ function _pf108VigiarChegada() {
       function () {}, { enableHighAccuracy: true, maximumAge: 20000, timeout: 30000 });
   } catch (e) { _pf108Watch = null; }
 }
-// "Você está na Metasal. Registrar a chegada da OS 0072?" — só se a permissão
+// "Você está no Cliente E. Registrar a chegada da OS NNNN?" — só se a permissão
 // de localização JÁ foi dada (abrir o app nunca pede GPS sozinho).
 async function _pf108PertoDeCliente() {
   if (!_pf108Bloco('G') || !navigator.geolocation || document.getElementById('pf108Perto')) return;
@@ -25828,7 +25828,7 @@ function getVisitsByMachine(machineId) {
 }
 function getMachinesByClient(clientQuery, opts) {
   // ── v128 · ALIASES E ID ───────────────────────────────────────────────────
-  // 🔴 Em 27/08 o PCM mobile pediu as máquinas da Fundição São Cristóvão
+  // 🔴 Em 27/08 o PCM mobile pediu as máquinas do Cliente B
   //    mandando `cliente_id` + `cliente` — e esta função só lê `client`. A
   //    resposta foi `{status:'error', error:'client obrigatório'}`, o front
   //    engoliu em lista vazia e a tela AFIRMOU "Sem máquinas cadastradas" num
@@ -26902,7 +26902,7 @@ function getPipelineByOS(os_id) {
   // v98 (D-5) — `template_ativo` / `template_nome_ativo`: qual template gerou o
   // pipeline que está NO AR nesta OS. ADITIVO (front antigo ignora). É o dado
   // que faltava para uma tela conseguir dizer "esta OS está rodando o pipeline
-  // de OUTRO serviço" — o defeito de 13/08 na PGP-2026-0039, em que a OS ficou
+  // de OUTRO serviço" — o defeito de 13/08 na PGP-2026-NNNN, em que a OS ficou
   // com o template que o TIPO apontava no dia da criação, meses depois de o
   // vínculo tipo→template ter sido corrigido.
   var _tplAtivo = '', _tplNomeAtivo = '';
@@ -29001,7 +29001,7 @@ function getTarefasAdm(params) {
       // v92 — de onde saiu a decisão: 'perfil' (config viva de CAT_PERFIS),
       // 'carimbo' (perfil sumiu/renomeou; valeu o Executor da linha) ou
       // 'default'. `carimbo_divergente` marca a linha cujo Executor gravado
-      // contradiz o perfil de hoje — é o sintoma exato da PGP-2026-0034.
+      // contradiz o perfil de hoje — é o sintoma exato da PGP-2026-NNNN.
       executor_origem: _det.origem,
       carimbo_divergente: !!_det.divergente
     });
@@ -33284,7 +33284,7 @@ try{
 /* ════════════════════════════════════════════════════════════════════════════
    PCF_V118 (29/09/2026) — REABERTURA ROBUSTA · o card diz a verdade sobre o formulário enviado
    Par: GAS v159 · formulários com REAB_V1 · PCM V212.
-   Chamado da PGP-2026-0094 (Geovani): no PCM a tarefa "em andamento"; no celular o formulário
+   Chamado da PGP-2026-NNNN (Técnico D): no PCM a tarefa "em andamento"; no celular o formulário
    dizia "concluída, voltando ao pipeline". O PCF não tinha como saber que o formulário SAIU e a
    tarefa NÃO fechou — e ao voltar só dizia "toque em ↻ em alguns segundos" (para sempre).
      T  ao abrir um formulário do ProperForms, a URL leva `tstatus=<status da tarefa>`: o formulário
@@ -34827,7 +34827,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
 <script>
 /* ════════════════════════════════════════════════════════════════════════════════════════════════
    PCF_V122 — 05/10/2026 — COLETA SEGURA, 1ª ENTREGA (bloco COLSEG_V1). Par: SQL COLETA_SEGURA_1 + PCM V241.
-   O caso: OS PGP-2026-0091 aberta 7 dias. Os 2 PDFs de inspeção SUBIRAM; a coleta (a visita) nunca chegou e a I01
+   O caso: OS PGP-2026-NNNN aberta 7 dias. Os 2 PDFs de inspeção SUBIRAM; a coleta (a visita) nunca chegou e a I01
    (auto:inspecao) não fechou — ninguém foi avisado. No V121 o PDF só sai se o registro de envio mudou (coleta enviada
    OU na fila do aparelho) — ou pelo "📄 Só o PDF", que não envia nada. Os dois casos eram SILENCIOSOS.
    Fernando: "precisa ficar mais simples e objetivo"; "o técnico fica com receio de fechar o app e perder os dados".
@@ -41357,7 +41357,7 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
 <!-- ████ FIM PCF_V136 (PF136) ████ -->
 
 <!-- ████ PCF_V137 (PF137) · CLIENTE DA OS NA RAZÃO SOCIAL · 13/10/2026 ████
-  Caso real (13/10, Paulo Mayer, OS PGP-2026-0119, J.R. Ferragens e Madeiras LTDA, preventiva aberta SEM máquina):
+  Caso real (13/10, Técnico A, OS PGP-2026-NNNN, Cliente R, preventiva aberta SEM máquina):
   o técnico digitou a máquina direto na seção 2 e, ao concluir, o app disse "a máquina na tela é de SemCliente" e
   ofereceu salvar a preventiva AVULSA, fora da OS. As 23 fotos já tinham subido sem a OS.
   Causa (medida no V136):
@@ -41379,7 +41379,7 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
   Quem carimba: painel virgem ao abrir a OS (sem máquina, leitura, foto ou peça) · painel novo criado dentro da OS ·
   escolher a máquina (pgpLoadMachine) · "Limpar máquina" num painel que ficou limpo. Digitar por cima NUNCA muda o dono
   de um painel (auditoria 3: um dígito na série adotava a coleta de outra OS ou avulsa). Estado restaurado SEM carimbo (coletas do V136 e
-  rascunhos avulsos) recebe o carimbo da OS DELE (st.osId; avulso = nenhum) — a coleta do Paulo volta na OS-0119, e uma
+  rascunhos avulsos) recebe o carimbo da OS DELE (st.osId; avulso = nenhum) — a coleta do Técnico A volta na OS-NNNN, e uma
   coleta de outra OS (ou avulsa) restaurada com a OS errada aberta NÃO é adotada (o guardião suprime, como no V136).
   Cliente "confiável" para a OS: o que o getMaquinasByOS devolveu para ELA, o canônico do pipeline para ELA ou o
   osCliente gravado na coleta DELA. Cliente de OS anterior esperando a rede não vale (auditoria: offline sem cache).
@@ -42523,8 +42523,8 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
 <!-- ████ FIM PCF_V138 (PF138) ████ -->
 
 <!-- ████ PCF_V139 (PF139) · TROCAR DE OS LIMPA A TELA · 15/10/2026 ████
-  Caso real (15/10, Paulo Mayer, PCF V137): fez a preventiva da SORRAG e abriu a OS PGP-2026-0117 da PLASGURT (ATI 10hp).
-  A tela seguiu com as fotos, a referencia W7193, o contador 0019 e as fotos "visita anterior" da Sorrag.
+  Caso real (15/10, Técnico A, PCF V137): fez a preventiva do Cliente A e abriu a OS PGP-2026-NNNN da CLIENTE U (ATI 10hp).
+  A tela seguiu com as fotos, a referencia W7193, o contador 0019 e as fotos "visita anterior" do Cliente A.
   Causa (medida no V138, bancada T_PCF_V139):
    1. pgpIniciarPreventivaDeOS (o caminho UNICO de preventiva e inspecao de OS) zera o vinculo das maquinas (v47) e solta a
       coleta salva (V103 D6), mas NAO limpa o painel.
@@ -42577,7 +42577,7 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
     } catch (e) {}
   }
   // auditoria 2 (J1): "a OS da tela" vive SÓ na memória desta abertura do app. Gravada no celular, a OS de ontem virava a
-  // dona de uma coleta AVULSA digitada hoje (guardada como Sorrag/preventiva, e o Trazer montava máquina fantasma na Sorrag).
+  // dona de uma coleta AVULSA digitada hoje (guardada como Cliente A/preventiva, e o Trazer montava máquina fantasma no Cliente A).
   // Na abertura a tela é de ninguém; restoreDraft/restaurarSessao/abrir OS/OS avulsa dizem de quem ela passa a ser.
   PF139.tela = { os: '', cli: '', tipo: '', num: '', em: Date.now(), de: 'abertura' };
   function carimbo(i) { var el = document.querySelector('[data-key="m' + i + '_pf137os_scenario"]'); return el ? txt(el.value) : ''; }
@@ -43609,7 +43609,7 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
 <script>
 /* ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
    PCF_V141 — 21/10/2026 — rodada 2026-10-21_FERNANDO_rolagem_e_gavetas (sobre o PCF_V140 no ar; par sw propertech-v143).
-   Pedido do Fernando (print da PGP-2026-0069): "clico em ASSUMIR TAREFA e a tela sobe pro topo".
+   Pedido do Fernando (print da PGP-2026-NNNN): "clico em ASSUMIR TAREFA e a tela sobe pro topo".
    🔎 MEDIDO na bancada (OS de oficina com 14 tarefas, rolada a 623 px): 623 → 0 no toque, nos dois visuais.
    CAUSA: o Assumir (e Liberar, decidir, concluir, a volta do servidor, o vigia do V122…) repinta o pipeline com o estado local —
    pfLoadPipeline({_warmData}). Esse caminho NÃO é "soft": antes de desenhar, ele troca a lista pelo "Carregando pipeline…" (uma linha),
@@ -43661,7 +43661,7 @@ var PF141 = window.PF141 = { versao: 'PCF_V141', pintada: '', suaves: 0, chamada
 <!-- ████ FIM PCF_V141 (PF141) ████ -->
 
 <!-- ████ PCF_V142 (PF142) · HORA AGENDADA DA OS · 21/10/2026 ████
-  Pedido do Fernando (21/10 11h03, print da OS PGP-2026-0119): mostrar o HORARIO em que a OS foi agendada, nao so o dia.
+  Pedido do Fernando (21/10 11h03, print da OS PGP-2026-NNNN): mostrar o HORARIO em que a OS foi agendada, nao so o dia.
   Causa: o PCM grava a hora como texto HH:MM, mas a planilha transforma o texto em HORA e o servidor devolve a celula
   como data do ano 1899 (1899-12-30T11:36:28.000Z). O PCF so aceitava HH:MM: a hora era descartada e as listas
   (Minhas OS, A sua vez, Meu dia) mostravam so o dia - e ordenavam a OS como se fosse 23h59.
@@ -43829,7 +43829,7 @@ html.pf129 #pf142Agenda .s{color:#475569}
 </style>
 <script>
 /* ═════ PCF_V144 (PF144) — CADASTRO DO CLIENTE PELA INSPEÇÃO DE CAMPO · 22/10/2026 · par do GAS v178 ═════
-   Rodada 2026-10-22_FERNANDO_cadastro_pela_inspecao. Caso real: ACS Macharia e Usinagem, INS-2026-0034 (16/10) — o CNPJ coletado foi
+   Rodada 2026-10-22_FERNANDO_cadastro_pela_inspecao. Caso real: Cliente W, INS-2026-NNNN (16/10) — o CNPJ coletado foi
    para o PDF e para VISITAS, mas não para o cadastro; a emissão da proposta v1 pediu o CNPJ.
    O DEFEITO: na inspeção AVULSA o PCF abre sozinho a OS INS- (pgpGarantirOSInspecaoAvulsa) e, a partir daí, pgpCadTravado()
    (= pgpEmOS() && _PGP_OS_CLIENTE) ficava verdadeiro como se a OS fosse do escritório: o saveClient saía como 'campo_os' e o GAS
