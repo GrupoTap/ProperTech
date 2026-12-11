@@ -1984,8 +1984,17 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   demais, uma pilula "Plano: N h" que edita no lugar. Na Trocada o "Precisa trocar?" some e vai 'nao'. Mesmo input (id e data-key),
   so muda de lugar; payload igual. Bloco PF172 no fim do body; nenhuma linha antiga mudada.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V172</title>
-<meta name="app-build" content="PCF_V172" data-date="2026-12-10">
+<!--
+  PCF_V173 · PERGUNTA DO TIPO NUMERO NO CHECKLIST DA TAREFA · 09/12/2026 · par sw propertech-v175 · sem SQL, sem GAS.
+  ProperCare-backlog#397 (antes da #340; serve ao roteiro da #396). O checklist de conclusao da tarefa (montado no PCM) ganha a
+  pergunta Numero: unidade, casas, faixa minima/maxima e varios campos na mesma linha (R / S / T). No card "Concluir tarefa": campos
+  com teclado numerico (virgula ou ponto), unidade e faixa a vista, previa do que foi entendido. Fora da faixa (decisao #397-a):
+  observacao e foto da medicao obrigatorias para concluir. A resposta vai no respostas_json de sempre (sem GAS novo). Sim/Nao, Uma
+  opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
+  Chave de volta: localStorage pcf173 = 'off'.
+-->
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V173</title>
+<meta name="app-build" content="PCF_V173" data-date="2026-12-11">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -21362,7 +21371,9 @@ async function pfConfirmarTarefa(tarefaId) {
   var _resp = _pfRespostas[tarefaId] || { fotos:{}, checklist:{} };
   var _faltaFoto = (_req.fotos||[]).find(function(f){ return ((_resp.fotos[f.id]||[]).length) < (f.min||0); });
   if (_faltaFoto) { pfShowUnlockBanner('⚠ Faltam fotos: ' + (_faltaFoto.rotulo||_faltaFoto.id), true); return; }
+  if (window.PF173) { var _e397 = PF173.coletar(tarefaId, _req, _resp); if (_e397) { pfShowUnlockBanner('⚠ ' + _e397, true); return; } }   /* PCF_V173 (#397): linha inserida — a pergunta Número (valores, faixa, observação e foto) */
   (_req.checklist||[]).forEach(function(q){
+    if (q && q.tipo === 'numero' && window.PF173) return;   /* PCF_V173 (#397): linha inserida — a resposta Número já veio do PF173 */
     var nm = 'pfChk-'+tarefaId+'-'+q.id;
     var marcados = Array.prototype.slice.call(document.querySelectorAll('input[name="'+nm+'"]:checked')).map(function(x){return x.value;});
     _resp.checklist[q.id] = (q.tipo==='multipla') ? marcados : (marcados[0]||'');
@@ -52228,6 +52239,244 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pf172-pen
 })();
 </script>
 <!-- ████ FIM PCF_V172 (PF172) ████ -->
+<!-- ████ PCF_V173 (PF173) · 📏 PERGUNTA DO TIPO NÚMERO NO CHECKLIST DA TAREFA (MEDIDA COM UNIDADE E FAIXA) · ProperCare-backlog#397 ████ -->
+<style id="pf173Css">
+/* PCF_V173 (PF173) · ProperCare-backlog#397 — só pinta o que o JS abaixo cria (.pfN397); chave pcf173 = off ⇒ nada disto aparece. */
+.pfN397{margin:10px 0;padding:10px;border:1px solid #334155;border-radius:10px}
+.pfN397-per{font-size:12px;color:#94a3b8;margin-bottom:6px;line-height:1.35}
+.pfN397-fx{display:block;font-size:11.5px;color:#64748b;margin-top:2px}
+.pfN397-lin{display:flex;gap:8px;align-items:flex-end}
+.pfN397-c{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pfN397-c > span{font-size:11px;font-weight:700;color:#94a3b8}
+.pfN397-cx{display:flex;align-items:center;gap:6px;min-width:0}
+.pfN397-cx > b{flex:0 0 auto;font-size:13px;font-weight:600;color:#94a3b8}
+.pfN397 input.pfN397-v{flex:1 1 auto;width:100%;min-width:0;min-height:48px;box-sizing:border-box;font-size:16px;padding:0 10px;border-radius:10px;
+  background:#1e293b;border:1px solid #334155;color:#e2e8f0;text-align:right}
+.pfN397 input.pfN397-v.pfN397-erro{border:2px solid #f59e0b}
+.pfN397 input.pfN397-v.pfN397-fora{border:2px solid #dc2626}
+.pfN397-prev{font-size:12px;margin-top:6px;color:#94a3b8;min-height:16px}
+.pfN397-prev .pfN397-ok{color:#16a34a;font-weight:700}
+.pfN397-prev .pfN397-ruim{color:#dc2626;font-weight:700}
+.pfN397-foraBox{margin-top:8px;padding:10px;border-radius:10px;border:2px solid #dc2626;background:rgba(220,38,38,.08)}
+.pfN397-foraBox[hidden]{display:none}
+.pfN397-av{font-size:13px;font-weight:700;color:#dc2626;margin-bottom:6px}
+.pfN397-foraBox textarea{width:100%;box-sizing:border-box;min-height:60px;font-size:16px}
+.pfN397-ft{font-size:12px;color:#94a3b8;margin:8px 0 4px}
+.pfN397-cnt{font-size:11px;color:#64748b}
+.pfN397-foraBox input[type=file]{display:block;width:100%;max-width:100%;box-sizing:border-box;min-height:44px}
+/* visual novo (PF161): fundo claro */
+html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397{border-color:#e2e8f0;background:#fff}
+html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-per{color:#334155;font-size:14px;font-weight:600}
+html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-c > span,html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-cx > b{color:#475569}
+html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pf-confirm-area input.pfN397-v{min-height:48px;font-size:16px!important;text-align:right}
+html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pf-confirm-area input.pfN397-v.pfN397-erro{border:2px solid #f59e0b!important}
+html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pf-confirm-area input.pfN397-v.pfN397-fora{border:2px solid #dc2626!important;background:#fef2f2!important}
+html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-foraBox{background:#fef2f2}
+html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-av{color:#b91c1c}
+html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-ft{color:#475569}
+</style>
+<script>
+/* PCF_V173 (PF173) — 09/12/2026 · ProperCare-backlog#397 (antes da #340; serve ao roteiro da #396).
+   O checklist de conclusão da tarefa (Requisitos_JSON.checklist) ganha a pergunta do tipo NÚMERO, montada no PCM (Administração ›
+   Roteiros › tarefa › Checklist de conclusão): { tipo:'numero', unidade, casas, min, max, campos:['R','S','T'] (vazio = um campo) }.
+   O que este bloco faz no card "Concluir tarefa":
+    1 · desenha a pergunta: um campo por fase na mesma linha (R / S / T), teclado numérico (inputmode=decimal), unidade ao lado e a
+        faixa escrita; aceita vírgula ou ponto ("0,12" = "0.12") e mostra o que entendeu ("= 0,12 mm ✓").
+    2 · FORA DA FAIXA (decisão #397-a, 02/12): o campo fica vermelho e abre, logo abaixo, a observação e a foto da medição —
+        as duas são OBRIGATÓRIAS para concluir (a foto sobe pelo mesmo caminho das fotos da tarefa, vaga fx_<pergunta>).
+    3 · na conclusão (gancho no pfConfirmarTarefa): confere obrigatória, valor válido, observação e foto e grava a resposta em
+        respostas_json.checklist[<id>] = { tipo:'numero', pergunta, unidade, casas, min, max, valores:[{campo, valor, fora}], fora, obs }.
+        As perguntas Sim/Não, Uma opção e Múltipla não mudam (o original continua a lê-las), nem as respostas antigas.
+    4 · o que foi digitado fica no celular por tarefa (pf173_v1, 3 dias): a repintura do roteiro e o app que caiu não apagam.
+   Linhas antigas: DUAS linhas inseridas no pfConfirmarTarefa (declaradas "PCF_V173 (#397)"); nenhuma antiga mudou.
+   Chave de volta: localStorage pcf173 = 'off' (a pergunta Número volta a aparecer só como texto e não trava a conclusão). */
+(function () {
+  'use strict';
+  if (window.PF173) return;
+  var P = window.PF173 = { versao: '173', erros: 0, coletas: 0 };
+  var CH = 'pf173_v1', DIAS = 3;
+  P.on = function () { try { return localStorage.getItem('pcf173') !== 'off'; } catch (e) { return true; } };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function osAtual() { try { return String(typeof _pfOsId !== 'undefined' && _pfOsId != null ? _pfOsId : ''); } catch (e) { return ''; } }
+
+  // ── número digitado em pt-BR: null = vazio · NaN = não é número ─────────────────────────────────────────────────────────
+  P.ler = function (s) {
+    s = String(s == null ? '' : s).replace(/\s+/g, '');
+    if (!s) return null;
+    if (!/^[-+]?[\d.,]+$/.test(s) || !/\d/.test(s)) return NaN;
+    if (s.indexOf(',') >= 0 && s.indexOf('.') >= 0) s = s.replace(/\./g, '').replace(',', '.');   // 1.234,5
+    else s = s.replace(',', '.');
+    if ((s.match(/\./g) || []).length > 1) return NaN;
+    var n = Number(s);
+    return isFinite(n) ? n : NaN;
+  };
+  function casasDe(q) { var c = parseInt(q && q.casas, 10); return (c >= 0 && c <= 4) ? c : 1; }
+  function num(v) { return (v === null || v === undefined || v === '' || !isFinite(Number(v))) ? null : Number(v); }
+  P.fmt = function (n, casas) {
+    if (n === null || n === undefined || !isFinite(n)) return '';
+    var c = Math.max(0, casas || 0), dec = (String(n).split('.')[1] || '').length;
+    try { return Number(n).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: Math.max(c, Math.min(dec, 6)) }); }
+    catch (e) { return String(n).replace('.', ','); }
+  };
+  P.faixa = function (q) {
+    var mi = num(q.min), ma = num(q.max), c = casasDe(q), u = q.unidade ? ' ' + q.unidade : '';
+    if (mi !== null && ma !== null) return P.fmt(mi, c) + ' a ' + P.fmt(ma, c) + u;
+    if (mi !== null) return 'no mínimo ' + P.fmt(mi, c) + u;
+    if (ma !== null) return 'no máximo ' + P.fmt(ma, c) + u;
+    return '';
+  };
+  P.fora = function (v, q) {
+    if (v === null || !isFinite(v)) return false;
+    var mi = num(q.min), ma = num(q.max);
+    return (mi !== null && v < mi) || (ma !== null && v > ma);
+  };
+  function campos(q) { var c = Array.isArray(q.campos) ? q.campos.map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean) : []; return c.length ? c : ['']; }
+  function idv(tid, q, i) { return 'pfNum-' + tid + '-' + q.id + '-' + i; }
+  function ido(tid, q) { return 'pfNumObs-' + tid + '-' + q.id; }
+  P.slot = function (q) { return 'fx_' + q.id; };
+
+  // ── o que foi digitado, guardado no celular por OS e tarefa ─────────────────────────────────────────────────────────────
+  function lerG() { try { var v = JSON.parse(localStorage.getItem(CH) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } }
+  function gravarG(v) { try { localStorage.setItem(CH, JSON.stringify(v)); } catch (e) {} }
+  function guardados(os, tid) {
+    var v = lerG(), corte = Date.now() - DIAS * 864e5, mudou = false;
+    Object.keys(v).forEach(function (o) { Object.keys(v[o] || {}).forEach(function (t) { if (!v[o][t] || Number(v[o][t].ts || 0) < corte) { delete v[o][t]; mudou = true; } });
+      if (!Object.keys(v[o] || {}).length) { delete v[o]; mudou = true; } });
+    if (mudou) gravarG(v);
+    return ((v[os] || {})[tid] || {}).v || {};
+  }
+  function guardar(os, tid, id, valor) {
+    if (!os || !tid) return;
+    var v = lerG(); v[os] = v[os] || {}; var e = v[os][tid] = v[os][tid] || { v: {} };
+    e.v[id] = valor; e.ts = Date.now(); gravarG(v);
+  }
+  P.esquecer = function (tid, os) { os = os || osAtual(); var v = lerG(); if (v[os] && v[os][tid]) { delete v[os][tid]; if (!Object.keys(v[os]).length) delete v[os]; gravarG(v); } };
+  P.guardados = function (tid, os) { return guardados(os || osAtual(), tid); };
+
+  // ── a pergunta no card ─────────────────────────────────────────────────────────────────────────────────────────────────
+  P.html = function (q, tid) {
+    var os = osAtual(), g = guardados(os, tid), cs = campos(q), un = String(q.unidade || ''), fx = P.faixa(q), algumFora = false;
+    var h = '<div class="pfN397" data-pfn397-q="' + esc(q.id) + '" data-pfn397-t="' + esc(tid) + '">' +
+      '<div class="pfN397-per">' + esc(q.pergunta || '') + (un ? ' (' + esc(un) + ')' : '') + (q.obrigatoria ? ' *' : '') +
+      (fx ? '<span class="pfN397-fx">faixa: ' + esc(fx) + '</span>' : '') + '</div><div class="pfN397-lin">';
+    cs.forEach(function (c, i) {
+      var id = idv(tid, q, i), val = g[id] != null ? String(g[id]) : '', n = P.ler(val);
+      var cls = (n !== null && isNaN(n)) ? ' pfN397-erro' : (P.fora(n, q) ? ' pfN397-fora' : '');
+      if (cls === ' pfN397-fora') algumFora = true;
+      h += '<label class="pfN397-c">' + (c ? '<span>' + esc(c) + '</span>' : '') + '<span class="pfN397-cx">' +
+        '<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" class="pfN397-v' + cls + '" id="' + esc(id) + '"' +
+        ' data-pfn397-i="' + i + '" value="' + esc(val) + '" placeholder="—"' +
+        ' aria-label="' + esc((q.pergunta || '') + (c ? ' ' + c : '')) + '">' + (un && cs.length === 1 ? '<b>' + esc(un) + '</b>' : '') + '</span></label>';
+    });
+    var oid = ido(tid, q), obs = g[oid] != null ? String(g[oid]) : '', sl = P.slot(q);
+    h += '</div><div class="pfN397-prev" id="pfNumPrev-' + esc(tid) + '-' + esc(q.id) + '">' + previa(q, cs.map(function (c, i) { return g[idv(tid, q, i)]; }), cs) + '</div>' +
+      '<div class="pfN397-foraBox" id="pfNumFora-' + esc(tid) + '-' + esc(q.id) + '"' + (algumFora ? '' : ' hidden') + '>' +
+        '<div class="pfN397-av">⚠ Fora da faixa: escreva o que foi visto e tire a foto da medição para concluir.</div>' +
+        '<textarea class="pf-obs-input pfN397-obs" id="' + esc(oid) + '" data-pfn397-o="1" rows="2" placeholder="Observação da medição (obrigatória)…">' + esc(obs) + '</textarea>' +
+        '<div class="pfN397-ft">📷 Foto da medição (obrigatória)</div>' +
+        '<input type="file" accept="image/*" capture="environment" multiple onchange="pfOnFotoTarefa(this,\'' + String(tid).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\',\'' + esc(sl) + '\')">' +
+        '<div class="pfN397-cnt" id="pfFotoCount-' + esc(tid) + '-' + esc(sl) + '"></div>' +
+      '</div></div>';
+    return h;
+  };
+  function previa(q, brutos, cs) {
+    var c = casasDe(q), un = q.unidade ? ' ' + q.unidade : '', partes = [];
+    brutos.forEach(function (b, i) {
+      var n = P.ler(b); if (n === null) return;
+      var rot = cs[i] ? cs[i] + ' ' : '';
+      if (isNaN(n)) { partes.push('<span class="pfN397-ruim">' + esc(rot) + '"' + esc(b) + '" não é número</span>'); return; }
+      partes.push(esc(rot) + '= ' + esc(P.fmt(n, c) + un) + (P.fora(n, q) ? ' <span class="pfN397-ruim">fora</span>' : ((num(q.min) !== null || num(q.max) !== null) ? ' <span class="pfN397-ok">✓</span>' : '')));
+    });
+    return partes.join(' · ');
+  }
+  // digitando: guarda, recalcula a prévia e abre/fecha a observação + foto SÓ desta pergunta (nada é repintado)
+  P.aoDigitar = function (el) {
+    var box = el && el.closest ? el.closest('.pfN397') : null; if (!box) return;
+    var tid = box.getAttribute('data-pfn397-t'), qid = box.getAttribute('data-pfn397-q'), q = P.pergunta(tid, qid);
+    guardar(osAtual(), tid, el.id, el.value);
+    if (!q || el.getAttribute('data-pfn397-o')) return;
+    var cs = campos(q), brutos = [], fora = false;
+    cs.forEach(function (c, i) {
+      var inp = $(idv(tid, q, i)); var b = inp ? inp.value : ''; brutos.push(b);
+      var n = P.ler(b), f = P.fora(n, q); if (f) fora = true;
+      if (inp) { inp.classList.toggle('pfN397-erro', n !== null && isNaN(n)); inp.classList.toggle('pfN397-fora', f); }
+    });
+    var pv = $('pfNumPrev-' + tid + '-' + qid); if (pv) pv.innerHTML = previa(q, brutos, cs);
+    var fb = $('pfNumFora-' + tid + '-' + qid); if (fb && fb.hidden === fora) fb.hidden = !fora;
+  };
+  document.addEventListener('input', function (e) { var t = e.target; if (t && t.closest && t.closest('.pfN397') && (t.getAttribute('data-pfn397-i') != null || t.getAttribute('data-pfn397-o'))) P.aoDigitar(t); }, true);
+
+  P.pergunta = function (tid, qid) {
+    try {
+      var t = (_pfTarefas || []).find(function (x) { return String(x.Tarefa_ID) === String(tid); });
+      var req = (typeof pfReqDe === 'function') ? pfReqDe(t || {}) : {};
+      return (req.checklist || []).find(function (q) { return q && String(q.id) === String(qid); }) || null;
+    } catch (e) { return null; }
+  };
+
+  // ── a conclusão: confere e grava a resposta (gancho no pfConfirmarTarefa; devolve o texto do erro ou null) ─────────────
+  P.coletar = function (tid, req, resp) {
+    var lista = ((req && req.checklist) || []).filter(function (q) { return q && q.tipo === 'numero'; });
+    if (!lista.length) return null;
+    resp.checklist = resp.checklist || {}; resp.fotos = resp.fotos || {};
+    if (!P.on()) {   // desligado: a pergunta aparece só como texto e não trava (o original pularia sem resposta)
+      lista.forEach(function (q) { resp.checklist[q.id] = { tipo: 'numero', pergunta: String(q.pergunta || ''), desligado: true, valores: [] }; });
+      return null;
+    }
+    var os = osAtual(), g = guardados(os, tid), resps = {};
+    for (var k = 0; k < lista.length; k++) {
+      var q = lista[k], cs = campos(q), vals = [], fora = false, nome = String(q.pergunta || q.id);
+      for (var i = 0; i < cs.length; i++) {
+        var inp = $(idv(tid, q, i)), bruto = inp ? inp.value : (g[idv(tid, q, i)] || ''), n = P.ler(bruto);
+        var rot = cs[i] ? ' (' + cs[i] + ')' : '';
+        if (n !== null && isNaN(n)) { foco(inp); return 'Valor inválido em "' + nome + '"' + rot + ': use só números, ex.: 0,12'; }
+        if (n === null && q.obrigatoria) { foco(inp); return 'Responda: ' + nome + rot; }
+        var f = P.fora(n, q); if (f) fora = true;
+        vals.push({ campo: cs[i], valor: n, fora: f });
+      }
+      var algum = vals.some(function (x) { return x.valor !== null; });
+      var r = { tipo: 'numero', pergunta: String(q.pergunta || ''), unidade: String(q.unidade || ''), casas: casasDe(q),
+                min: num(q.min), max: num(q.max), valores: vals, fora: fora };
+      if (fora) {
+        var fb = $('pfNumFora-' + tid + '-' + q.id); if (fb) fb.hidden = false;
+        var ob = $(ido(tid, q)), obs = String(ob ? ob.value : (g[ido(tid, q)] || '')).trim();
+        if (obs.length < 3) { foco(ob); return 'Fora da faixa em "' + nome + '": escreva a observação da medição'; }
+        var subindo = 0; try { subindo = (window.PF127 && PF127.subindo) ? PF127.subindo() : 0; } catch (e) {}
+        var nf = (resp.fotos[P.slot(q)] || []).length;
+        if (!nf) { foco(fb); return subindo ? 'Espere a foto terminar de subir e toque em Confirmar de novo' : 'Fora da faixa em "' + nome + '": tire a foto da medição'; }
+        r.obs = obs;
+      }
+      resps[q.id] = algum ? r : '';
+    }
+    Object.keys(resps).forEach(function (id) { resp.checklist[id] = resps[id]; });
+    P.coletas++;
+    return null;
+  };
+  function foco(el) { try { if (el) { el.scrollIntoView({ block: 'center' }); if (el.focus && el.tagName !== 'DIV') el.focus({ preventScroll: true }); } } catch (e) {} }
+
+  // ── ganchos (por window, no fim do body) ─────────────────────────────────────────────────────────────────────────────────
+  // ⚠ SOBRESCREVE pfChecklistItemHtml — embrulho: só a pergunta do tipo Número muda; as outras passam ao original
+  var _item = window.pfChecklistItemHtml;
+  if (typeof _item === 'function') window.pfChecklistItemHtml = function (q, tid) {
+    if (!q || q.tipo !== 'numero' || !P.on()) return _item.apply(this, arguments);
+    try { return P.html(q, tid); } catch (e) { P.erros++; console.warn('[PF173] pergunta Número:', e && e.message); return _item.apply(this, arguments); }
+  };
+  // concluída (ou na fila do aparelho): o que estava guardado desta tarefa sai do celular
+  // ⚠ SOBRESCREVE pfConfirmarTarefa — embrulho: chama o original e só depois esquece o que estava guardado desta tarefa
+  var _conf = window.pfConfirmarTarefa;
+  if (typeof _conf === 'function') window.pfConfirmarTarefa = async function (tid) {
+    var os = osAtual(), r = await _conf.apply(this, arguments);
+    try {
+      var t = (_pfTarefas || []).find(function (x) { return String(x.Tarefa_ID) === String(tid); });
+      if (t && (String(t.Status || '') === 'completo' || t._pf116Fila || t._pf116Confirmando)) P.esquecer(String(tid), os);
+      else if (!$('pfConfirm-' + tid) && t) P.esquecer(String(tid), os);
+    } catch (e) {}
+    return r;
+  };
+})();
+</script>
+<!-- ████ FIM PCF_V173 (PF173) ████ -->
 
 </body>
 </html>
