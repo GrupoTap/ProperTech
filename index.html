@@ -1985,16 +1985,16 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   so muda de lugar; payload igual. Bloco PF172 no fim do body; nenhuma linha antiga mudada.
 -->
 <!--
-  PCF_VNOVO397 · PERGUNTA DO TIPO NUMERO NO CHECKLIST DA TAREFA · 09/12/2026 · par sw propertech-vNOVO397 · sem SQL, sem GAS.
+  PCF_V173 · PERGUNTA DO TIPO NUMERO NO CHECKLIST DA TAREFA · 09/12/2026 · par sw propertech-v175 · sem SQL, sem GAS.
   ProperCare-backlog#397 (antes da #340; serve ao roteiro da #396). O checklist de conclusao da tarefa (montado no PCM) ganha a
   pergunta Numero: unidade, casas, faixa minima/maxima e varios campos na mesma linha (R / S / T). No card "Concluir tarefa": campos
   com teclado numerico (virgula ou ponto), unidade e faixa a vista, previa do que foi entendido. Fora da faixa (decisao #397-a):
   observacao e foto da medicao obrigatorias para concluir. A resposta vai no respostas_json de sempre (sem GAS novo). Sim/Nao, Uma
-  opcao e Multipla nao mudam. Bloco PFNOVO397 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
-  Chave de volta: localStorage pcfNOVO397 = 'off'.
+  opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
+  Chave de volta: localStorage pcf173 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V172</title>
-<meta name="app-build" content="PCF_V172" data-date="2026-12-10">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V173</title>
+<meta name="app-build" content="PCF_V173" data-date="2026-12-11">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -21371,9 +21371,9 @@ async function pfConfirmarTarefa(tarefaId) {
   var _resp = _pfRespostas[tarefaId] || { fotos:{}, checklist:{} };
   var _faltaFoto = (_req.fotos||[]).find(function(f){ return ((_resp.fotos[f.id]||[]).length) < (f.min||0); });
   if (_faltaFoto) { pfShowUnlockBanner('⚠ Faltam fotos: ' + (_faltaFoto.rotulo||_faltaFoto.id), true); return; }
-  if (window.PFNOVO397) { var _e397 = PFNOVO397.coletar(tarefaId, _req, _resp); if (_e397) { pfShowUnlockBanner('⚠ ' + _e397, true); return; } }   /* PCF_VNOVO397 (#397): linha inserida — a pergunta Número (valores, faixa, observação e foto) */
+  if (window.PF173) { var _e397 = PF173.coletar(tarefaId, _req, _resp); if (_e397) { pfShowUnlockBanner('⚠ ' + _e397, true); return; } }   /* PCF_V173 (#397): linha inserida — a pergunta Número (valores, faixa, observação e foto) */
   (_req.checklist||[]).forEach(function(q){
-    if (q && q.tipo === 'numero' && window.PFNOVO397) return;   /* PCF_VNOVO397 (#397): linha inserida — a resposta Número já veio do PFNOVO397 */
+    if (q && q.tipo === 'numero' && window.PF173) return;   /* PCF_V173 (#397): linha inserida — a resposta Número já veio do PF173 */
     var nm = 'pfChk-'+tarefaId+'-'+q.id;
     var marcados = Array.prototype.slice.call(document.querySelectorAll('input[name="'+nm+'"]:checked')).map(function(x){return x.value;});
     _resp.checklist[q.id] = (q.tipo==='multipla') ? marcados : (marcados[0]||'');
@@ -52239,9 +52239,9 @@ html.pf159.pf149-prev table.pt-table.pf149>tbody.pf149-peca.pf159-fech.pf172-pen
 })();
 </script>
 <!-- ████ FIM PCF_V172 (PF172) ████ -->
-<!-- ████ PCF_VNOVO397 (PFNOVO397) · 📏 PERGUNTA DO TIPO NÚMERO NO CHECKLIST DA TAREFA (MEDIDA COM UNIDADE E FAIXA) · ProperCare-backlog#397 ████ -->
-<style id="pfNOVO397Css">
-/* PCF_VNOVO397 (PFNOVO397) · ProperCare-backlog#397 — só pinta o que o JS abaixo cria (.pfN397); chave pcfNOVO397 = off ⇒ nada disto aparece. */
+<!-- ████ PCF_V173 (PF173) · 📏 PERGUNTA DO TIPO NÚMERO NO CHECKLIST DA TAREFA (MEDIDA COM UNIDADE E FAIXA) · ProperCare-backlog#397 ████ -->
+<style id="pf173Css">
+/* PCF_V173 (PF173) · ProperCare-backlog#397 — só pinta o que o JS abaixo cria (.pfN397); chave pcf173 = off ⇒ nada disto aparece. */
 .pfN397{margin:10px 0;padding:10px;border:1px solid #334155;border-radius:10px}
 .pfN397-per{font-size:12px;color:#94a3b8;margin-bottom:6px;line-height:1.35}
 .pfN397-fx{display:block;font-size:11.5px;color:#64748b;margin-top:2px}
@@ -52276,7 +52276,7 @@ html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-av{color:#b91c1c}
 html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-ft{color:#475569}
 </style>
 <script>
-/* PCF_VNOVO397 (PFNOVO397) — 09/12/2026 · ProperCare-backlog#397 (antes da #340; serve ao roteiro da #396).
+/* PCF_V173 (PF173) — 09/12/2026 · ProperCare-backlog#397 (antes da #340; serve ao roteiro da #396).
    O checklist de conclusão da tarefa (Requisitos_JSON.checklist) ganha a pergunta do tipo NÚMERO, montada no PCM (Administração ›
    Roteiros › tarefa › Checklist de conclusão): { tipo:'numero', unidade, casas, min, max, campos:['R','S','T'] (vazio = um campo) }.
    O que este bloco faz no card "Concluir tarefa":
@@ -52287,15 +52287,15 @@ html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-ft{color:#475569}
     3 · na conclusão (gancho no pfConfirmarTarefa): confere obrigatória, valor válido, observação e foto e grava a resposta em
         respostas_json.checklist[<id>] = { tipo:'numero', pergunta, unidade, casas, min, max, valores:[{campo, valor, fora}], fora, obs }.
         As perguntas Sim/Não, Uma opção e Múltipla não mudam (o original continua a lê-las), nem as respostas antigas.
-    4 · o que foi digitado fica no celular por tarefa (pfNOVO397_v1, 3 dias): a repintura do roteiro e o app que caiu não apagam.
-   Linhas antigas: DUAS linhas inseridas no pfConfirmarTarefa (declaradas "PCF_VNOVO397 (#397)"); nenhuma antiga mudou.
-   Chave de volta: localStorage pcfNOVO397 = 'off' (a pergunta Número volta a aparecer só como texto e não trava a conclusão). */
+    4 · o que foi digitado fica no celular por tarefa (pf173_v1, 3 dias): a repintura do roteiro e o app que caiu não apagam.
+   Linhas antigas: DUAS linhas inseridas no pfConfirmarTarefa (declaradas "PCF_V173 (#397)"); nenhuma antiga mudou.
+   Chave de volta: localStorage pcf173 = 'off' (a pergunta Número volta a aparecer só como texto e não trava a conclusão). */
 (function () {
   'use strict';
-  if (window.PFNOVO397) return;
-  var P = window.PFNOVO397 = { versao: 'NOVO397', erros: 0, coletas: 0 };
-  var CH = 'pfNOVO397_v1', DIAS = 3;
-  P.on = function () { try { return localStorage.getItem('pcfNOVO397') !== 'off'; } catch (e) { return true; } };
+  if (window.PF173) return;
+  var P = window.PF173 = { versao: '173', erros: 0, coletas: 0 };
+  var CH = 'pf173_v1', DIAS = 3;
+  P.on = function () { try { return localStorage.getItem('pcf173') !== 'off'; } catch (e) { return true; } };
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function osAtual() { try { return String(typeof _pfOsId !== 'undefined' && _pfOsId != null ? _pfOsId : ''); } catch (e) { return ''; } }
@@ -52460,7 +52460,7 @@ html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-ft{color:#475569}
   var _item = window.pfChecklistItemHtml;
   if (typeof _item === 'function') window.pfChecklistItemHtml = function (q, tid) {
     if (!q || q.tipo !== 'numero' || !P.on()) return _item.apply(this, arguments);
-    try { return P.html(q, tid); } catch (e) { P.erros++; console.warn('[PFNOVO397] pergunta Número:', e && e.message); return _item.apply(this, arguments); }
+    try { return P.html(q, tid); } catch (e) { P.erros++; console.warn('[PF173] pergunta Número:', e && e.message); return _item.apply(this, arguments); }
   };
   // concluída (ou na fila do aparelho): o que estava guardado desta tarefa sai do celular
   // ⚠ SOBRESCREVE pfConfirmarTarefa — embrulho: chama o original e só depois esquece o que estava guardado desta tarefa
@@ -52476,7 +52476,7 @@ html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-ft{color:#475569}
   };
 })();
 </script>
-<!-- ████ FIM PCF_VNOVO397 (PFNOVO397) ████ -->
+<!-- ████ FIM PCF_V173 (PF173) ████ -->
 
 </body>
 </html>
