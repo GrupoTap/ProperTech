@@ -404,12 +404,12 @@
          divergente, maquina sem id). Agora: o `tipo` deixa de ser filtro (a OS
          + a maquina ja identificam a visita), e quando a conexao so fica verde
          DEPOIS da carga a reposicao e reexecutada uma vez.
-  PCF_VNOVO62 · A REFERENCIA DO ITEM ADICIONAL VIRA BUSCA (MAQUINA, CATALOGO, OMIE) · 10/12/2026 · par sw propertech-vNOVO62 ·
-  SQL PECA_MAQUINA_SUGESTAO (roda ANTES) · GAS vNOVO62. ProperCare-backlog#62, parte 1. O campo "Referencia / codigo da peca" do
+  PCF_V174 · A REFERENCIA DO ITEM ADICIONAL VIRA BUSCA (MAQUINA, CATALOGO, OMIE) · 10/12/2026 · par sw propertech-v176 ·
+  SQL PECA_MAQUINA_SUGESTAO (roda ANTES) · GAS v206. ProperCare-backlog#62, parte 1. O campo "Referencia / codigo da peca" do
   item adicional busca nas pecas desta maquina, no catalogo e no Omie (como o + Peca da OS); escolheu = o item leva o id do que foi
   escolhido; nao achou = "Nao achei", fica a identificar. Sem internet, a lista que o celular guardou. O item Trocada (ou com
-  referencia + intervalo) vira sugestao no PCM; nada entra na maquina sem o escritorio confirmar. Bloco PFNOVO62 no fim do body;
-  DUAS linhas antigas mudadas no PCF_V117 (itemHtml e listaPayload, declaradas). Chave de volta: localStorage pcfNOVO62 = 'off'.
+  referencia + intervalo) vira sugestao no PCM; nada entra na maquina sem o escritorio confirmar. Bloco PF174 no fim do body;
+  DUAS linhas antigas mudadas no PCF_V117 (itemHtml e listaPayload, declaradas). Chave de volta: localStorage pcf174 = 'off'.
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -1999,8 +1999,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V173</title>
-<meta name="app-build" content="PCF_V173" data-date="2026-12-11">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V174</title>
+<meta name="app-build" content="PCF_V174" data-date="2026-12-11">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -32981,7 +32981,7 @@ try{
       // PCF_V148 (ProperCare-backlog#60): referência, horímetro da troca e intervalo — opcionais, viajam no item
       '<div class="pcf148-campos">' +
       '<label class="largo">Referência / código da peça<input type="text" class="pcf148-ref" data-f="ref" maxlength="120" placeholder="Ex.: W 962" value="' + esc(it.ref || '') + '" autocomplete="off" name="pcf148_ref_nofill" data-lpignore="true" data-1p-ignore></label>' +
-      (window.PFNOVO62 && PFNOVO62.selo ? PFNOVO62.selo(i, it) : '') +   /* PCF_VNOVO62 (#62): linha inserida — o selo da escolha da busca */
+      (window.PF174 && PF174.selo ? PF174.selo(i, it) : '') +   /* PCF_V174 (#62): linha inserida — o selo da escolha da busca */
       '<label>Horímetro da troca (h)<input type="text" inputmode="numeric" class="pcf148-hor" maxlength="12" autocomplete="off" data-f="horim_troca" placeholder="Ex.: 5735" value="' + esc(it.horim_troca || '') + '"></label>' +
       '<label>Intervalo de troca (h)<input type="text" inputmode="numeric" class="pcf148-int" maxlength="12" autocomplete="off" data-f="intervalo" placeholder="Ex.: 2000" value="' + esc(it.intervalo || '') + '"></label>' +
       '</div>' +
@@ -33211,7 +33211,7 @@ try{
                // PCF_V148 (ProperCare-backlog#60): vazios = ''. O GAS v180 ainda não grava estes três no banco
                // (ficam no aparelho, no rascunho do servidor e no PDF) — a gravação no banco é issue própria.
                ref: String(it.ref || '').trim().slice(0, 120), horim_troca: _num148(it.horim_troca), intervalo: _num148(it.intervalo),
-               ref_id: String(it.ref_id || '').trim().slice(0, 120), ref_fonte: it.ref_id ? String(it.ref_fonte || '') : '',   /* PCF_VNOVO62 (#62): linha inserida — o que foi escolhido na busca ('' = digitado) */
+               ref_id: String(it.ref_id || '').trim().slice(0, 120), ref_fonte: it.ref_id ? String(it.ref_fonte || '') : '',   /* PCF_V174 (#62): linha inserida — o que foi escolhido na busca ('' = digitado) */
                ts: Number(it.ts) || 0 };
     });
   }
@@ -52486,10 +52486,10 @@ html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-ft{color:#475569}
 </script>
 <!-- ████ FIM PCF_V173 (PF173) ████ -->
 
-<!-- ████ PCF_VNOVO62 (PFNOVO62) · 🔎 A REFERÊNCIA DO ITEM ADICIONAL VIRA BUSCA: PEÇAS DA MÁQUINA → CATÁLOGO → OMIE · ProperCare-backlog#62 ████ -->
-<style id="pfNOVO62Css">
-/* PCF_VNOVO62 (PFNOVO62) · ProperCare-backlog#62 — a lista usa as classes do ＋ Peça da OS (.pf145-op / .pf145-sel / .pf145-dica);
-   aqui só o lugar dela dentro da grade do item (.pcf148-campos) e o título de cada grupo. Chave pcfNOVO62 = off ⇒ nada disto aparece. */
+<!-- ████ PCF_V174 (PF174) · 🔎 A REFERÊNCIA DO ITEM ADICIONAL VIRA BUSCA: PEÇAS DA MÁQUINA → CATÁLOGO → OMIE · ProperCare-backlog#62 ████ -->
+<style id="pf174Css">
+/* PCF_V174 (PF174) · ProperCare-backlog#62 — a lista usa as classes do ＋ Peça da OS (.pf145-op / .pf145-sel / .pf145-dica);
+   aqui só o lugar dela dentro da grade do item (.pcf148-campos) e o título de cada grupo. Chave pcf174 = off ⇒ nada disto aparece. */
 .pfN62-res{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;margin:0 0 4px}
 .pfN62-res .pf145-op{width:100%}
 .pfN62-sel{grid-column:1 / -1;margin:0 0 4px}
@@ -52500,7 +52500,7 @@ html.pf161 #pfOverlay.pf161-os #pfPipelineConteudo .pfN397-ft{color:#475569}
 html.pf129 .pfN62-g{color:#475569}
 </style>
 <script>
-/* PCF_VNOVO62 (PFNOVO62) — 10/12/2026 · ProperCare-backlog#62, parte 1 (prévia aprovada em 10/12; decisões D1–D3 de 07/12).
+/* PCF_V174 (PF174) — 10/12/2026 · ProperCare-backlog#62, parte 1 (prévia aprovada em 10/12; decisões D1–D3 de 07/12).
    O campo "Referência / código da peça" do item adicional (seção 7, PCF V117/V148) vira BUSCA, do mesmo jeito do ＋ Peça da OS:
      1 · ao digitar (2+ letras) busca no servidor (rpc pc_extra_peca_buscar): primeiro as peças DESTA máquina, depois o catálogo e o
          Omie. Escolheu ⇒ "✓ … (catálogo)" com "trocar"; o item leva ref_id + ref_fonte (o id do que foi escolhido).
@@ -52508,13 +52508,13 @@ html.pf129 .pfN62-g{color:#475569}
      3 · sem internet: a lista que o celular guardou (as peças da máquina, lidas ao tocar no campo, e as buscas já feitas), com a hora.
    O item "Trocada" (ou com referência + intervalo) vira sugestão de peça da máquina no PCM (🧹 Pendências) — nada entra na máquina
    sem o escritório confirmar (D1). Linhas antigas: DUAS no bloco PCF_V117 (itemHtml: o selo da escolha · listaPayload: ref_id e
-   ref_fonte), declaradas "PCF_VNOVO62 (#62)". Chave de volta: localStorage pcfNOVO62 = 'off' (o campo volta a ser texto livre;
+   ref_fonte), declaradas "PCF_V174 (#62)". Chave de volta: localStorage pcf174 = 'off' (o campo volta a ser texto livre;
    o que já foi escolhido continua no item e vai ao servidor). */
 (function () {
   'use strict';
-  if (window.PFNOVO62) return;
-  var P = window.PFNOVO62 = { versao: 'NOVO62', log: [], seq: 0, t: null, voo: {} };
-  var OFF = 'pcfNOVO62', CK = 'pfNOVO62_ref_v1', VELHO = 6 * 3600 * 1000;
+  if (window.PF174) return;
+  var P = window.PF174 = { versao: '174', log: [], seq: 0, t: null, voo: {} };
+  var OFF = 'pcf174', CK = 'pf174_ref_v1', VELHO = 6 * 3600 * 1000;
   var FONTE = { peca_maquina: 'peça desta máquina', catalogo: 'catálogo', produto_erp: 'Omie' };
   P.on = function () { try { return localStorage.getItem(OFF) !== 'off'; } catch (e) { return true; } };
   function nota(e, onde) { try { P.log.push({ onde: onde, msg: String((e && e.message) || e), em: Date.now() }); if (P.log.length > 30) P.log.shift(); } catch (x) {} }
@@ -52666,7 +52666,7 @@ html.pf129 .pfN62-g{color:#475569}
       if (seq !== P.seq || !o.card.isConnected) return;
       nota(e, 'buscar');
       var semSql = e && (e.pf145 === 'sem_sql' || e.pf123 === 'sem_sql');
-      if (semSql) { try { console.warn('[PFNOVO62] o servidor ainda não tem a busca (SQL PECA_MAQUINA_SUGESTAO)'); } catch (x) {} }
+      if (semSql) { try { console.warn('[PF174] o servidor ainda não tem a busca (SQL PECA_MAQUINA_SUGESTAO)'); } catch (x) {} }
       pintarLista(o, t, loc.ops, loc.ops.length ? rodLoc : (semSql ? '' : 'A busca falhou — use "Não achei" e o escritório identifica.'));
     });
   }
@@ -52740,7 +52740,7 @@ html.pf129 .pfN62-g{color:#475569}
   }, true);
 })();
 </script>
-<!-- ████ FIM PCF_VNOVO62 (PFNOVO62) ████ -->
+<!-- ████ FIM PCF_V174 (PF174) ████ -->
 
 </body>
 </html>
