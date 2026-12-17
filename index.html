@@ -52757,14 +52757,13 @@ html.pf129 .pfN62-g{color:#475569}
        interna), que não mexe em layout, não cria camada e escurece qualquer cor de fundo — a cor fica amarrada ao botão.
        Especificidade baixa (0,1,0): o `:active` próprio de cada classe continua valendo onde já existe.
    2 · Botão PREENCHIDO (verde, laranja, azul) escurece com a mesma película: a cor do retorno é a do próprio botão.
-   3 · Alvo que CONTÉM outro alvo (o cartão da OS com o 🗺, o cabeçalho da etapa) não entra na reserva (senão o cartão inteiro
+   3 · Alvo que CONTÉM outro alvo (o cabeçalho da etapa, a linha do item, a vaga de foto) não entra na reserva (senão o cartão inteiro
        piscaria ao tocar no botão de dentro): ganha o seu `:active` por classe, abaixo.
    Visual antigo (chave pf129_visual_novo = '0') sai na #309-D7: a reserva vale nele também, sem esforço por classe. */
 :where(button, [role=button], [role=tab], input[type=button], input[type=submit], summary, label[for], a[href], [onclick]:not([onclick="event.stopPropagation()"])):where(:not(:has(button, a[href], [role=button], [onclick]:not([onclick="event.stopPropagation()"])))):active{
   box-shadow:inset 0 0 0 100vmax rgba(15,23,42,.12)
 }
 /* 3 · alvos que CONTÊM outro alvo: pintam só quando o toque não é no de dentro (`:has(… :active)`) */
-.pf129-row:active:not(:has(button:active)),
 .section-header:active:not(:has(button:active)),
 .pf130-assin > .h:active{box-shadow:inset 0 0 0 100vmax rgba(15,23,42,.08)}
 .field-label:active,
