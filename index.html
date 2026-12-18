@@ -410,11 +410,11 @@
   escolhido; nao achou = "Nao achei", fica a identificar. Sem internet, a lista que o celular guardou. O item Trocada (ou com
   referencia + intervalo) vira sugestao no PCM; nada entra na maquina sem o escritorio confirmar. Bloco PF174 no fim do body;
   DUAS linhas antigas mudadas no PCF_V117 (itemHtml e listaPayload, declaradas). Chave de volta: localStorage pcf174 = 'off'.
-  PCF_VNOVO489 · O TOQUE PINTA: TODO BOTAO MUDA DE APARENCIA AO ENCOSTAR O DEDO · so tela (CSS + uma escuta vazia de touchstart) ·
+  PCF_V176 · O TOQUE PINTA: TODO BOTAO MUDA DE APARENCIA AO ENCOSTAR O DEDO · so tela (CSS + uma escuta vazia de touchstart) ·
   zero SQL, zero GAS. ProperCare-backlog#489 (parte PCF). Mesma causa do PCM V167: o realce nativo do toque esta desligado em todo
   elemento e so parte das classes tinha `:active`. Pelicula interna em todo alvo-folha + `:active` por classe onde o visual novo
-  vencia a reserva; o iPhone so acende `:active` com escuta de touchstart. Bloco PFNOVO489 no fim do body. Chave de volta:
-  localStorage pcfNOVO489 = 'off'.
+  vencia a reserva; o iPhone so acende `:active` com escuta de touchstart. Bloco PF176 no fim do body. Chave de volta:
+  localStorage pcf176 = 'off'.
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -2004,8 +2004,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V175</title>
-<meta name="app-build" content="PCF_V175" data-date="2026-12-12">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V176</title>
+<meta name="app-build" content="PCF_V176" data-date="2026-12-18">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -52747,9 +52747,9 @@ html.pf129 .pfN62-g{color:#475569}
 </script>
 <!-- ████ FIM PCF_V174 (PF174) ████ -->
 
-<!-- ████ PCF_VNOVO489 (PFNOVO489) · 👆 O TOQUE PINTA: TODO BOTÃO MUDA DE APARÊNCIA AO ENCOSTAR O DEDO · ProperCare-backlog#489 ████ -->
-<style id="pfNOVO489Css">
-/* PCF_VNOVO489 (PFNOVO489) · ProperCare-backlog#489 — a mesma causa do PCM V167: o `*{-webkit-tap-highlight-color:transparent}`
+<!-- ████ PCF_V176 (PF176) · 👆 O TOQUE PINTA: TODO BOTÃO MUDA DE APARÊNCIA AO ENCOSTAR O DEDO · ProperCare-backlog#489 ████ -->
+<style id="pf176Css">
+/* PCF_V176 (PF176) · ProperCare-backlog#489 — a mesma causa do PCM V167: o `*{-webkit-tap-highlight-color:transparent}`
    do topo desliga o realce nativo do toque em TODO elemento, e no dedo `:hover` não existe — o `:active` é o único retorno que
    sobra. Só parte das classes ganhou um `:active` próprio; o resto (o "Continuar esta OS", as abas de baixo, o ☰, os itens do
    Menu, os cabeçalhos de etapa, Salvar/Concluir…) não mudava um pixel. Medido na bancada da ProperCare-backlog#489.
@@ -52778,19 +52778,19 @@ html.pf159 .pcf117-acoes > .pcf117-add:active{background:#ffedd5!important}
 html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1f5f9!important}
 </style>
 <script>
-/* PCF_VNOVO489 (PFNOVO489) · ProperCare-backlog#489 — no iPhone (Safari/WebKit) o `:active` só acende quando a página escuta
+/* PCF_V176 (PF176) · ProperCare-backlog#489 — no iPhone (Safari/WebKit) o `:active` só acende quando a página escuta
    `touchstart`; o PCF não escutava em lugar nenhum, então nem o `:active` que já existia aparecia lá. Escuta vazia e passiva:
-   não muda rolagem nem clique. Chave de volta: localStorage pcfNOVO489 = 'off' (some a película; o toque volta a ser o de antes). */
+   não muda rolagem nem clique. Chave de volta: localStorage pcf176 = 'off' (some a película; o toque volta a ser o de antes). */
 (function () {
   'use strict';
-  if (window.PFNOVO489) return;
-  var P = window.PFNOVO489 = { versao: 'NOVO489' }, OFF = 'pcfNOVO489';
+  if (window.PF176) return;
+  var P = window.PF176 = { versao: '176' }, OFF = 'pcf176';
   P.on = function () { try { return localStorage.getItem(OFF) !== 'off'; } catch (e) { return true; } };
-  if (!P.on()) { var s = document.getElementById('pfNOVO489Css'); if (s) s.disabled = true; return; }
+  if (!P.on()) { var s = document.getElementById('pf176Css'); if (s) s.disabled = true; return; }
   try { document.addEventListener('touchstart', function () {}, { passive: true }); } catch (e) {}
 })();
 </script>
-<!-- ████ FIM PCF_VNOVO489 (PFNOVO489) ████ -->
+<!-- ████ FIM PCF_V176 (PF176) ████ -->
 
 </body>
 </html>
