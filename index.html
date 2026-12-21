@@ -418,13 +418,13 @@
   PCF_V177 · TEXTOS QUE FAZEM PARAR, LOTE 1 · ProperCare-backlog#684 · zero SQL, zero GAS. Tres linhas antigas mudadas: o "Continuar"
   do rascunho vira "Continuar a coleta" (nucleo), os dois "OK" da faixa do PCF_V146 viram "Fechar o aviso", e o erro do PCF_V122 deixa de
   colar o erro cru (mensagem do banco em portugues passa; o resto diz "tente de novo; se repetir, avise o escritorio"). Sem chave de volta.
-  PCF_VNOVO680 · SEM JANELA DO NAVEGADOR: A PERGUNTA NO BALAO JUNTO DO BOTAO · ProperCare-backlog#680 (parte PCF) · zero SQL, zero GAS.
+  PCF_V178 · SEM JANELA DO NAVEGADOR: A PERGUNTA NO BALAO JUNTO DO BOTAO · ProperCare-backlog#680 (parte PCF) · zero SQL, zero GAS.
   As janelas do navegador (confirm/prompt/alert) que sobravam no PCF saem: descartar envio da fila, contador zerado, contador maior que o
   horimetro, regime vazio ou sem dia, coleta que nao entra na OS (preventiva e inspecao), horimetro menor que o da ultima visita, assumir
   tarefa de outro, remover foto anterior, concluir tarefa que encerra a OS ou a etapa, conferir a carga da caminhonete e copiar o
   diagnostico da fila. A pergunta abre num balao preso ao botao tocado, com o botao que diz o que faz. Motor: a copia byte a byte do
-  CONFIRMA_V1 do PCM (ferramentas/blocos/CONFIRMA_V1.html) + bloco PFNOVO680 (o balao por cima das folhas do PCF). Linhas antigas
-  mudadas no nucleo, no PCF V108 e no PCF_V122 (declaradas "PCF_VNOVO680 (#680)"). Chave de volta: localStorage pcm_v454 = 'off'
+  CONFIRMA_V1 do PCM (ferramentas/blocos/CONFIRMA_V1.html) + bloco PF178 (o balao por cima das folhas do PCF). Linhas antigas
+  mudadas no nucleo, no PCF V108 e no PCF_V122 (declaradas "PCF_V178 (#680)"). Chave de volta: localStorage pcm_v454 = 'off'
   (as janelas de antes; a mesma chave do PCM).
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
@@ -2015,8 +2015,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V177</title>
-<meta name="app-build" content="PCF_V177" data-date="2026-12-20">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V178</title>
+<meta name="app-build" content="PCF_V178" data-date="2026-12-21">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -12032,7 +12032,7 @@ function pgpPodarFilas(opts){
 
 // V81 — descarte manual de item ATIVO. Confirmação explícita porque, ao
 // contrário da fila de conferir, este item ainda não teve veredito do servidor.
-function pgpDescartarPending(idx, jaPerguntou){   // PCF_VNOVO680 (#680): balão no botão; jaPerguntou = quem chama já perguntou (PF122)
+function pgpDescartarPending(idx, jaPerguntou){   // PCF_V178 (#680): balão no botão; jaPerguntou = quem chama já perguntou (PF122)
   var list = pgpGetPending();
   var it = list[idx]; if(!it) return;
   var r = pgpFilaItemResumo(it);
@@ -12064,7 +12064,7 @@ function pgpCopiarFilaDiag(){
   var s = JSON.stringify(o, null, 2);
   try { navigator.clipboard.writeText(s); showNotification('📋 Diagnóstico copiado — cole no WhatsApp do escritório.'); }
   catch(e){ try{ CONFIRMA_V1.campo({ titulo:'Copie este texto', texto:'Toque no campo, selecione tudo e copie para o WhatsApp do escritório.',
-    valor: JSON.stringify(o), sim:'Pronto' }); }catch(_){} }   // PCF_VNOVO680 (#680): o campo no balão (era prompt)
+    valor: JSON.stringify(o), sim:'Pronto' }); }catch(_){} }   // PCF_V178 (#680): o campo no balão (era prompt)
 }
 
 // V81 — nomes de ação em português no painel da fila (o card mostrava a action
@@ -13891,7 +13891,7 @@ async function pgpTripwireContadorZerado(idx, opts){
     }catch(_){
       try { zerou = await CONFIRMA_V1.pergunta({ titulo:'Você zerou no painel o contador destas peças?', lista: comContador,
         texto:'Se zerou, o sistema conta a partir de agora. Se não, guarda o contador como está e o escritório vê a pendência.',
-        sim:'Zerei no painel', nao:'Não zerei' }); } catch(__) { zerou = false; }   // PCF_VNOVO680 (#680): balão (era confirm)
+        sim:'Zerei no painel', nao:'Não zerei' }); } catch(__) { zerou = false; }   // PCF_V178 (#680): balão (era confirm)
     }
     // ⚠ Fechar a caixa sem responder cai em "não zerei", de propósito: é a
     //   resposta que guarda o número REAL lido no painel. Errar para o lado de
@@ -13943,7 +13943,7 @@ async function pgpTripwireContadores(idx, opts){
     try{
       segue = await AppDialog.confirm(msg, { title:'Contador maior que o horímetro', okLabel:'Enviar mesmo assim', cancelLabel:'Voltar e corrigir', danger:true });
     }catch(_){
-      try { segue = await CONFIRMA_V1.pergunta({ titulo:'Contador maior que o horímetro', texto: msg, sim:'Enviar mesmo assim', nao:'Voltar e corrigir', perigo:true }); } catch(__) { segue = true; }   // PCF_VNOVO680 (#680): balão (era confirm)
+      try { segue = await CONFIRMA_V1.pergunta({ titulo:'Contador maior que o horímetro', texto: msg, sim:'Enviar mesmo assim', nao:'Voltar e corrigir', perigo:true }); } catch(__) { segue = true; }   // PCF_V178 (#680): balão (era confirm)
     }
     return segue ? { ok:true } : { ok:false, motivo:'cancelado pelo técnico (contador impossível)' };
   }catch(_){ return { ok:true }; }   // tripwire nunca trava o envio por bug próprio
@@ -13961,7 +13961,7 @@ async function pgpTripwireRegime(idx, payload, opts){
         + 'Assim o regime vale ZERO hora por semana: ele é gravado mas não serve para nada — o horímetro não vai projetar '
         + 'e a preventiva não vai ser calculada.\n\nMarque os dias na seção 3 (ou troque para uma opção pronta, ex.: Seg–Sex).';
       if(opts.silent) return { ok:false, motivo:'faixa personalizada sem dia marcado' };
-      try{ showNotification(msgD); }catch(_){ try{ CONFIRMA_V1.aviso({ titulo:'Regime sem dia marcado', texto: msgD, erro:true }); }catch(__){} }   // PCF_VNOVO680 (#680): aviso na tela (era alert)
+      try{ showNotification(msgD); }catch(_){ try{ CONFIRMA_V1.aviso({ titulo:'Regime sem dia marcado', texto: msgD, erro:true }); }catch(__){} }   // PCF_V178 (#680): aviso na tela (era alert)
       return { ok:false, motivo:'faixa personalizada sem dia marcado' };
     }
     if(regime.length) return { ok:true };
@@ -13981,7 +13981,7 @@ async function pgpTripwireRegime(idx, payload, opts){
     try{
       segue = await AppDialog.confirm(msg, { title:'Regime de trabalho vazio', okLabel:'Enviar sem regime', danger:true });
     }catch(_){
-      try { segue = await CONFIRMA_V1.pergunta({ titulo:'Regime de trabalho vazio', texto: msg, sim:'Enviar sem regime', nao:'Voltar e preencher', perigo:true }); } catch(__) { segue = true; }   // PCF_VNOVO680 (#680): balão (era confirm)
+      try { segue = await CONFIRMA_V1.pergunta({ titulo:'Regime de trabalho vazio', texto: msg, sim:'Enviar sem regime', nao:'Voltar e preencher', perigo:true }); } catch(__) { segue = true; }   // PCF_V178 (#680): balão (era confirm)
     }
     return segue ? { ok:true } : { ok:false, motivo:'cancelado pelo técnico (regime vazio)' };
   }catch(_){ return { ok:true }; }   // tripwire nunca pode travar o envio por bug próprio
@@ -16999,7 +16999,7 @@ async function pgpEnviarPreventiva(midx=currentMachine, opts){
       var _cliPainel = pgpDriveClientName(idx);
       var _cliOS = window._PGP_OS_CLIENTE || '(desconhecido)';
       if (silent) return { status:'skipped', reason:'máquina de outro cliente — vínculo com a OS suprimido' };
-      var _segueAssim = await CONFIRMA_V1.pergunta({ titulo:'⚠ Esta coleta NÃO vai entrar na OS',   // PCF_VNOVO680 (#680): balão (era confirm)
+      var _segueAssim = await CONFIRMA_V1.pergunta({ titulo:'⚠ Esta coleta NÃO vai entrar na OS',   // PCF_V178 (#680): balão (era confirm)
         texto: 'A OS aberta é do cliente "' + _cliOS + '" e a máquina na tela é de "' + _cliPainel + '". ' +
           'Para não misturar as OS, a preventiva será salva como AVULSA e a tarefa do pipeline continuará em aberto.',
         sim:'Salvar como avulsa', nao:'Voltar e escolher a máquina da OS', perigo:true });
@@ -17975,7 +17975,7 @@ async function pgpEnviarGS(srcBtn){
     const _newHour  = parseInt(payload.hourTotal) || 0;
 
   if (_prevHour > 0 && _newHour > 0 && _newHour < _prevHour) {
-    const _confirmRegressao = await CONFIRMA_V1.pergunta({ titulo:'⚠️ Horímetro menor que o da última visita',   // PCF_VNOVO680 (#680): balão (era confirm)
+    const _confirmRegressao = await CONFIRMA_V1.pergunta({ titulo:'⚠️ Horímetro menor que o da última visita',   // PCF_V178 (#680): balão (era confirm)
       texto: `O horímetro informado (${_newHour.toLocaleString('pt-BR')} h) é MENOR que o da última visita registrada ` +
         `(${_prevHour.toLocaleString('pt-BR')} h). Só vale se o horímetro físico da máquina foi trocado ou zerado.`,
       sim:'Enviar mesmo assim', nao:'Voltar e corrigir', perigo:true });
@@ -18028,7 +18028,7 @@ async function pgpEnviarGS(srcBtn){
   // vazio aqui é normal.
   if (window._PGP_TAREFA_ID && window._PGP_OS_ID && !visitBody.os_id) {
     var _cliP = pgpDriveClientName(i);
-    var _segueInsp = await CONFIRMA_V1.pergunta({ titulo:'⚠ Esta coleta NÃO vai entrar na OS',   // PCF_VNOVO680 (#680): balão (era confirm)
+    var _segueInsp = await CONFIRMA_V1.pergunta({ titulo:'⚠ Esta coleta NÃO vai entrar na OS',   // PCF_V178 (#680): balão (era confirm)
       texto: 'A OS aberta é do cliente "' + (window._PGP_OS_CLIENTE || '(desconhecido)') + '" e a máquina na tela é de "' + _cliP + '". ' +
         'Para não misturar as OS, a inspeção será salva como AVULSA e a tarefa do pipeline continuará em aberto.',
       sim:'Salvar como avulsa', nao:'Voltar e escolher a máquina da OS', perigo:true });
@@ -20735,7 +20735,7 @@ async function pfAssumirTarefa(tarefaId, btn) {
         _okF = (typeof AppDialog !== 'undefined' && AppDialog && typeof AppDialog.confirm === 'function')
           ? await AppDialog.confirm('Esta tarefa esta designada a ' + _quem + '. Assumir mesmo assim? (voces dois ficam na OS)',
                                     { title: 'Designada a ' + _quem, okLabel: 'Assumir mesmo assim', cancelLabel: 'Deixar com ' + _quem })
-          : await CONFIRMA_V1.pergunta({ titulo:'Designada a ' + _quem, texto:'Assumir mesmo assim? Vocês dois ficam na OS.', sim:'Assumir mesmo assim', nao:'Deixar com ' + _quem });   // PCF_VNOVO680 (#680): balão (era confirm)
+          : await CONFIRMA_V1.pergunta({ titulo:'Designada a ' + _quem, texto:'Assumir mesmo assim? Vocês dois ficam na OS.', sim:'Assumir mesmo assim', nao:'Deixar com ' + _quem });   // PCF_V178 (#680): balão (era confirm)
       } catch (eC) { _okF = false; }
       if (_okF) {
         r = await pgpPostJson('assumirTarefa', { os_id: _pfOsId, tarefa_id: tarefaId, usuario: usuario, forcar: true },
@@ -20752,7 +20752,7 @@ async function pfAssumirTarefa(tarefaId, btn) {
       pfLockLocalOffline(tarefaId, r.locked_by || _prevLock || '');
       try { await pfLoadPipeline({ _warmData: { tarefas: _pfTarefas } }); } catch(eW2) {}
       if (typeof pfToast === 'function') pfToast('🔒 Já está em execução por ' + (r.locked_by || 'outro técnico'));
-      else CONFIRMA_V1.aviso({ titulo:'🔒 Tarefa já em execução', texto:'Está com ' + (r.locked_by || 'outro técnico') + '.' });   // PCF_VNOVO680 (#680): aviso na tela (era alert)
+      else CONFIRMA_V1.aviso({ titulo:'🔒 Tarefa já em execução', texto:'Está com ' + (r.locked_by || 'outro técnico') + '.' });   // PCF_V178 (#680): aviso na tela (era alert)
     } else if (r && r.status === 'error') {
       // ROLLBACK: o servidor recusou (tarefa de adm, status indisponível…).
       pfLockLocalOffline(tarefaId, _prevLock || '');
@@ -20990,7 +20990,7 @@ async function pfRemoverFotoAnterior(midx, photoKey, attachmentId){
       'Ela sai da lista de fotos anteriores para todo mundo. O arquivo continua guardado no Drive.',
       { title:'Remover foto anterior', okLabel:'Remover', cancelLabel:'Manter', danger:true });
   } catch(e){ try { ok = await CONFIRMA_V1.pergunta({ titulo:'Remover esta foto do histórico da máquina?', texto:'Ela sai da lista de fotos anteriores para todo mundo. O arquivo continua no Drive.',
-    sim:'Remover a foto', nao:'Manter', perigo:true }); } catch(_){ ok = false; } }   // PCF_VNOVO680 (#680): balão (era confirm)
+    sim:'Remover a foto', nao:'Manter', perigo:true }); } catch(_){ ok = false; } }   // PCF_V178 (#680): balão (era confirm)
   if(!ok) return;
   try {
     await pgpPostJson('desativarAnexo', { attachment_id: attachmentId }, 1);
@@ -21379,12 +21379,12 @@ async function pfConfirmarTarefa(tarefaId) {
   // v71 Fase A: confirmação reforçada em tarefa terminal
   var _tf = (_pfTarefas || []).find(function(x){ return String(x.Tarefa_ID) === String(tarefaId); });
   var _acao = _tf ? String(_tf.Acao_Terminal || '').trim() : '';
-  if (_acao === 'fechar_os' && !(await CONFIRMA_V1.pergunta({ titulo:'⚠ Concluir esta tarefa vai ENCERRAR a OS', sim:'Concluir e encerrar a OS', nao:'Voltar', perigo:true }))) return;   // PCF_VNOVO680 (#680): balão (era confirm)
+  if (_acao === 'fechar_os' && !(await CONFIRMA_V1.pergunta({ titulo:'⚠ Concluir esta tarefa vai ENCERRAR a OS', sim:'Concluir e encerrar a OS', nao:'Voltar', perigo:true }))) return;   // PCF_V178 (#680): balão (era confirm)
   // V78 (P1/C2/F2) — até a V77 este texto PROMETIA algo que o GAS documentava
   // não fazer ('fechar_pipeline' era no-op declarado). Agora o v83 encerra a
   // camada de verdade — e o texto passa a descrever o que de fato acontece,
   // inclusive que as tarefas ainda abertas da etapa CONTINUAM na lista.
-  if (_acao === 'fechar_pipeline' && !(await CONFIRMA_V1.pergunta({ titulo:'Concluir vai ENCERRAR esta etapa do pipeline',   // PCF_VNOVO680 (#680): balão (era confirm)
+  if (_acao === 'fechar_pipeline' && !(await CONFIRMA_V1.pergunta({ titulo:'Concluir vai ENCERRAR esta etapa do pipeline',   // PCF_V178 (#680): balão (era confirm)
       texto:'As tarefas ainda abertas desta etapa continuam na sua lista. A execução é liberada pelo escritório.',
       sim:'Concluir e encerrar a etapa', nao:'Voltar' }))) return;
   // v72 Fases B/C: valida fotos mínimas + checklist obrigatório e coleta respostas
@@ -23375,7 +23375,7 @@ window._pf108CargaConferir = async function (momento, btn, lista) {
     return { tipo: it.tipo, item_id: it.item_id || '', descricao: it.descricao || '', nome: it.nome, qtde: it.qtde, ok: !!_pf108Carga.marcas[it.k] };
   });
   var faltas = itens.filter(function (i) { return !i.ok; }).length;
-  if (faltas && !(await CONFIRMA_V1.pergunta({ titulo: faltas + ' item(ns) sem marcar', texto:'Vão como ' + (momento === 'volta' ? 'NÃO VOLTOU' : 'FALTOU') + ' e o escritório é avisado.',   // PCF_VNOVO680 (#680): balão (era confirm)
+  if (faltas && !(await CONFIRMA_V1.pergunta({ titulo: faltas + ' item(ns) sem marcar', texto:'Vão como ' + (momento === 'volta' ? 'NÃO VOLTOU' : 'FALTOU') + ' e o escritório é avisado.',   // PCF_V178 (#680): balão (era confirm)
     sim: momento === 'volta' ? 'Registrar como não voltou' : 'Registrar como faltou', nao:'Voltar e marcar', ancora: btn }))) return;
   var eu = _pf108Eu();
   if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
@@ -35699,7 +35699,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
           if (qual === 'dead') {
             alvo.forEach(function (x) { var l = dead(), k = -1; for (var i = 0; i < l.length; i++) if (idDo(l[i]) === idDo(x)) { k = i; break; } if (k >= 0) pgpDescartarDead(k); });
           } else {
-            // PCF_VNOVO680 (#680): a pergunta já foi feita aqui — jaPerguntou = true (era trocar o window.confirm por um "sim")
+            // PCF_V178 (#680): a pergunta já foi feita aqui — jaPerguntou = true (era trocar o window.confirm por um "sim")
             alvo.forEach(function (x) { var l = pend(), k = -1; for (var i = 0; i < l.length; i++) if (idDo(l[i]) === idDo(x)) { k = i; break; } if (k >= 0) pgpDescartarPending(k, true); });
           }
           try { pgpUpdatePendingBadge(); pgpRenderFilaPanel(); } catch (e) {}
@@ -53000,9 +53000,9 @@ html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1
 })();
 </script>
 <!-- ████ FIM PCM V454 ████ -->
-<!-- ████ PCF_VNOVO680 (PFNOVO680) · 💬 SEM JANELA DO NAVEGADOR: A PERGUNTA NO BALÃO JUNTO DO BOTÃO · ProperCare-backlog#680 ████ -->
-<style id="pfNOVO680Css">
-/* PCF_VNOVO680 (PFNOVO680) · ProperCare-backlog#680 (parte PCF) — o motor CONFIRMA_V1 logo acima é a cópia byte a byte de
+<!-- ████ PCF_V178 (PF178) · 💬 SEM JANELA DO NAVEGADOR: A PERGUNTA NO BALÃO JUNTO DO BOTÃO · ProperCare-backlog#680 ████ -->
+<style id="pf178Css">
+/* PCF_V178 (PF178) · ProperCare-backlog#680 (parte PCF) — o motor CONFIRMA_V1 logo acima é a cópia byte a byte de
    ferramentas/blocos/CONFIRMA_V1.html (F4: não se mexe nele). O PCF tem folhas e janelas com z-index até 100200 (o motor usa 99500):
    o balão e a faixa do Desfazer sobem para ficar por cima delas — a pergunta feita de dentro da folha da carga ou da tarefa aparece.
    E as cores: o motor lê as variáveis do PCM (--text, --surface-2…), que no tema escuro do PCF são claras — título e "Não" sumiam no
@@ -53011,7 +53011,7 @@ html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1
   --accent:#f07725;--red:#b91c1c;--orange:#d97706;--font-sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 #cfv1Feito{z-index:100410}
 </style>
-<!-- ████ FIM PCF_VNOVO680 (PFNOVO680) ████ -->
+<!-- ████ FIM PCF_V178 (PF178) ████ -->
 
 </body>
 </html>
