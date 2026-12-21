@@ -415,6 +415,9 @@
   elemento e so parte das classes tinha `:active`. Pelicula interna em todo alvo-folha + `:active` por classe onde o visual novo
   vencia a reserva; o iPhone so acende `:active` com escuta de touchstart. Bloco PF176 no fim do body. Chave de volta:
   localStorage pcf176 = 'off'.
+  PCF_V177 · TEXTOS QUE FAZEM PARAR, LOTE 1 · ProperCare-backlog#684 · zero SQL, zero GAS. Tres linhas antigas mudadas: o "Continuar"
+  do rascunho vira "Continuar a coleta" (nucleo), os dois "OK" da faixa do PCF_V146 viram "Fechar o aviso", e o erro do PCF_V122 deixa de
+  colar o erro cru (mensagem do banco em portugues passa; o resto diz "tente de novo; se repetir, avise o escritorio"). Sem chave de volta.
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -2004,8 +2007,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V176</title>
-<meta name="app-build" content="PCF_V176" data-date="2026-12-18">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V177</title>
+<meta name="app-build" content="PCF_V177" data-date="2026-12-20">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -4290,7 +4293,7 @@ tr.pt-group.pt-nao-conforme{background:#fff5f4}
 
 <div class="restore-banner" id="restoreBanner">
   <div class="restore-banner-text">↩ Rascunho encontrado — <span id="restoreBannerInfo">coleta anterior</span></div>
-  <button class="btn-restore" onclick="restoreDraft(this)">Continuar</button>
+  <button class="btn-restore" onclick="restoreDraft(this)">Continuar a coleta</button>
   <button class="btn-discard-draft" onclick="discardDraft()" title="Descartar">✕</button>
 </div>
 
@@ -35626,7 +35629,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
         if (!t) { aviso('⚠ Não achei a tarefa — atualize a OS.'); return; }
         await pfAbrirForm(t.Tarefa_ID, pfGetFormUrl(t.Tipo, t), null);
       }
-    } catch (e) { aviso('⚠ ' + String((e && e.message) || e)); }
+    } catch (e) { aviso('⚠ Não deu certo: ' + (function (m) { return (/[à-ú]/i.test(m) && !/PGRST|\bSQL\b|\bGAS\b|function|does not exist|violates|TypeError|undefined/i.test(m)) ? m.replace(/[\s.]+$/, '') + '.' : 'tente de novo; se repetir, avise o escritório.'; })(String((e && e.message) || ''))); console.warn('[PCF_V122] ação:', e); }   // #684: nunca o erro cru na tela
     finally {
       delete _acaoVoo[chave];
       if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
@@ -45350,7 +45353,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
     PF146.retomadas++;
     faixa('<div class="tx">↩ <b>Coleta retomada</b>' + (nome ? ' — ' + esc(nome) : '') + (quando ? ' · salva ' + esc(hhmm(quando)) : '') +
       (fotos ? ' · 📷 ' + fotos + ' foto(s)' : '') + '. Confira a última foto antes de seguir. (Para começar outra: ☰ → Nova coleta.)</div>' +
-      '<button type="button" data-pf146="fechar">OK</button>', 'ok');   // auditoria 1 (M5): sem "Descartar" aqui — a reserva já saiu, ele apagaria a única cópia
+      '<button type="button" data-pf146="fechar">Fechar o aviso</button>', 'ok');   // auditoria 1 (M5): sem "Descartar" aqui — a reserva já saiu, ele apagaria a única cópia
   }
   PF146.faixaRetomada = faixaRetomada;
   // C1 · o app reabriu com a coleta aberta: a reserva do PF127 é retomada sem o cartão
@@ -45608,7 +45611,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
       faixa('<div class="tx">↩ <b>Coleta recuperada do servidor</b> (salva ' + esc(hhmm(st.pf146.salvo_em)) + ').' +
         (veio ? '' : ' ⚠ ' + faltam + ' campo(s) não bateram — confira antes de registrar.') +
         (nf ? ' 📷 ' + nf + ' foto(s) não voltam pelo servidor: tire de novo as que faltarem.' : '') + ' Ela também fica em ☰ → Coletas guardadas.</div>' +
-        '<button type="button" data-pf146="fechar">OK</button>', veio ? 'ok' : '');
+        '<button type="button" data-pf146="fechar">Fechar o aviso</button>', veio ? 'ok' : '');
       log('D: recuperada', o.os, veio ? 'ok' : 'divergiu ' + faltam);
       return veio;
     } catch (e) {
