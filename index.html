@@ -418,6 +418,14 @@
   PCF_V177 · TEXTOS QUE FAZEM PARAR, LOTE 1 · ProperCare-backlog#684 · zero SQL, zero GAS. Tres linhas antigas mudadas: o "Continuar"
   do rascunho vira "Continuar a coleta" (nucleo), os dois "OK" da faixa do PCF_V146 viram "Fechar o aviso", e o erro do PCF_V122 deixa de
   colar o erro cru (mensagem do banco em portugues passa; o resto diz "tente de novo; se repetir, avise o escritorio"). Sem chave de volta.
+  PCF_V178 · SEM JANELA DO NAVEGADOR: A PERGUNTA NO BALAO JUNTO DO BOTAO · ProperCare-backlog#680 (parte PCF) · zero SQL, zero GAS.
+  As janelas do navegador (confirm/prompt/alert) que sobravam no PCF saem: descartar envio da fila, contador zerado, contador maior que o
+  horimetro, regime vazio ou sem dia, coleta que nao entra na OS (preventiva e inspecao), horimetro menor que o da ultima visita, assumir
+  tarefa de outro, remover foto anterior, concluir tarefa que encerra a OS ou a etapa, conferir a carga da caminhonete e copiar o
+  diagnostico da fila. A pergunta abre num balao preso ao botao tocado, com o botao que diz o que faz. Motor: a copia byte a byte do
+  CONFIRMA_V1 do PCM (ferramentas/blocos/CONFIRMA_V1.html) + bloco PF178 (o balao por cima das folhas do PCF). Linhas antigas
+  mudadas no nucleo, no PCF V108 e no PCF_V122 (declaradas "PCF_V178 (#680)"). Chave de volta: localStorage pcm_v454 = 'off'
+  (as janelas de antes; a mesma chave do PCM).
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -2007,8 +2015,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V177</title>
-<meta name="app-build" content="PCF_V177" data-date="2026-12-20">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V178</title>
+<meta name="app-build" content="PCF_V178" data-date="2026-12-21">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -12024,12 +12032,22 @@ function pgpPodarFilas(opts){
 
 // V81 — descarte manual de item ATIVO. Confirmação explícita porque, ao
 // contrário da fila de conferir, este item ainda não teve veredito do servidor.
-function pgpDescartarPending(idx){
+function pgpDescartarPending(idx, jaPerguntou){   // PCF_V178 (#680): balão no botão; jaPerguntou = quem chama já perguntou (PF122)
   var list = pgpGetPending();
   var it = list[idx]; if(!it) return;
   var r = pgpFilaItemResumo(it);
-  if(!confirm('Descartar este envio?\n\n' + pgpFilaAcaoLabel(r.action) + ' · ' + r.maq + ' · ' + r.idade +
-              '\n\nEle NÃO será enviado ao Sheets. O PDF/relatório no aparelho continua intacto.')) return;
+  if(!jaPerguntou){
+    var _s680 = JSON.stringify(it);
+    CONFIRMA_V1.pergunta({ titulo:'Descartar este envio?', texto: pgpFilaAcaoLabel(r.action) + ' · ' + r.maq + ' · ' + r.idade +
+      '. Ele NÃO vai ao servidor. O PDF/relatório no aparelho continua intacto.', sim:'Descartar o envio', nao:'Manter na fila', perigo:true })
+      .then(function(ok){
+        if(!ok) return;
+        var l = pgpGetPending(), k = -1;   // a fila pode ter andado enquanto o balão estava aberto: acha o MESMO item, nunca pela posição
+        for(var i = 0; i < l.length; i++) if(JSON.stringify(l[i]) === _s680){ k = i; break; }
+        if(k >= 0) pgpDescartarPending(k, true);
+      });
+    return;
+  }
   list.splice(idx,1);
   try{ localStorage.setItem(PENDING_KEY, JSON.stringify(list)); }catch(e){} pgpInvalidarFilaContagens();   // V88 (B1)
   pgpUpdatePendingBadge(); pgpRenderFilaPanel();
@@ -12045,7 +12063,8 @@ function pgpCopiarFilaDiag(){
     perdidos:(function(){ try{ return pgpGetPerdidos().length; }catch(e){ return -1; } })() };
   var s = JSON.stringify(o, null, 2);
   try { navigator.clipboard.writeText(s); showNotification('📋 Diagnóstico copiado — cole no WhatsApp do escritório.'); }
-  catch(e){ try{ prompt('Copie este texto:', s); }catch(_){} }
+  catch(e){ try{ CONFIRMA_V1.campo({ titulo:'Copie este texto', texto:'Toque no campo, selecione tudo e copie para o WhatsApp do escritório.',
+    valor: JSON.stringify(o), sim:'Pronto' }); }catch(_){} }   // PCF_V178 (#680): o campo no balão (era prompt)
 }
 
 // V81 — nomes de ação em português no painel da fila (o card mostrava a action
@@ -13870,7 +13889,9 @@ async function pgpTripwireContadorZerado(idx, opts){
       zerou = await AppDialog.confirm(msg, { title:'Contador das peças trocadas',
         okLabel:'✅ Zerei no painel', cancelLabel:'Não zerei' });
     }catch(_){
-      try { zerou = confirm(msg + '\n\n[OK] = zerei   ·   [Cancelar] = não zerei'); } catch(__) { zerou = false; }
+      try { zerou = await CONFIRMA_V1.pergunta({ titulo:'Você zerou no painel o contador destas peças?', lista: comContador,
+        texto:'Se zerou, o sistema conta a partir de agora. Se não, guarda o contador como está e o escritório vê a pendência.',
+        sim:'Zerei no painel', nao:'Não zerei' }); } catch(__) { zerou = false; }   // PCF_V178 (#680): balão (era confirm)
     }
     // ⚠ Fechar a caixa sem responder cai em "não zerei", de propósito: é a
     //   resposta que guarda o número REAL lido no painel. Errar para o lado de
@@ -13922,7 +13943,7 @@ async function pgpTripwireContadores(idx, opts){
     try{
       segue = await AppDialog.confirm(msg, { title:'Contador maior que o horímetro', okLabel:'Enviar mesmo assim', cancelLabel:'Voltar e corrigir', danger:true });
     }catch(_){
-      try { segue = confirm(msg); } catch(__) { segue = true; }
+      try { segue = await CONFIRMA_V1.pergunta({ titulo:'Contador maior que o horímetro', texto: msg, sim:'Enviar mesmo assim', nao:'Voltar e corrigir', perigo:true }); } catch(__) { segue = true; }   // PCF_V178 (#680): balão (era confirm)
     }
     return segue ? { ok:true } : { ok:false, motivo:'cancelado pelo técnico (contador impossível)' };
   }catch(_){ return { ok:true }; }   // tripwire nunca trava o envio por bug próprio
@@ -13940,7 +13961,7 @@ async function pgpTripwireRegime(idx, payload, opts){
         + 'Assim o regime vale ZERO hora por semana: ele é gravado mas não serve para nada — o horímetro não vai projetar '
         + 'e a preventiva não vai ser calculada.\n\nMarque os dias na seção 3 (ou troque para uma opção pronta, ex.: Seg–Sex).';
       if(opts.silent) return { ok:false, motivo:'faixa personalizada sem dia marcado' };
-      try{ showNotification(msgD); }catch(_){ try{ alert(msgD); }catch(__){} }
+      try{ showNotification(msgD); }catch(_){ try{ CONFIRMA_V1.aviso({ titulo:'Regime sem dia marcado', texto: msgD, erro:true }); }catch(__){} }   // PCF_V178 (#680): aviso na tela (era alert)
       return { ok:false, motivo:'faixa personalizada sem dia marcado' };
     }
     if(regime.length) return { ok:true };
@@ -13960,7 +13981,7 @@ async function pgpTripwireRegime(idx, payload, opts){
     try{
       segue = await AppDialog.confirm(msg, { title:'Regime de trabalho vazio', okLabel:'Enviar sem regime', danger:true });
     }catch(_){
-      try { segue = confirm(msg); } catch(__) { segue = true; }
+      try { segue = await CONFIRMA_V1.pergunta({ titulo:'Regime de trabalho vazio', texto: msg, sim:'Enviar sem regime', nao:'Voltar e preencher', perigo:true }); } catch(__) { segue = true; }   // PCF_V178 (#680): balão (era confirm)
     }
     return segue ? { ok:true } : { ok:false, motivo:'cancelado pelo técnico (regime vazio)' };
   }catch(_){ return { ok:true }; }   // tripwire nunca pode travar o envio por bug próprio
@@ -16978,12 +16999,10 @@ async function pgpEnviarPreventiva(midx=currentMachine, opts){
       var _cliPainel = pgpDriveClientName(idx);
       var _cliOS = window._PGP_OS_CLIENTE || '(desconhecido)';
       if (silent) return { status:'skipped', reason:'máquina de outro cliente — vínculo com a OS suprimido' };
-      var _segueAssim = window.confirm(
-        '⚠ Esta coleta NÃO vai entrar na OS.\n\n' +
-        'A OS aberta é do cliente "' + _cliOS + '" e a máquina na tela é de "' + _cliPainel + '".\n' +
-        'Para não misturar as OS, o vínculo foi removido: a preventiva será salva como AVULSA ' +
-        'e a tarefa do pipeline continuará em aberto.\n\n' +
-        'OK = salvar mesmo assim (avulsa)\nCancelar = voltar e escolher a máquina pelo banco de máquinas da OS');
+      var _segueAssim = await CONFIRMA_V1.pergunta({ titulo:'⚠ Esta coleta NÃO vai entrar na OS',   // PCF_V178 (#680): balão (era confirm)
+        texto: 'A OS aberta é do cliente "' + _cliOS + '" e a máquina na tela é de "' + _cliPainel + '". ' +
+          'Para não misturar as OS, a preventiva será salva como AVULSA e a tarefa do pipeline continuará em aberto.',
+        sim:'Salvar como avulsa', nao:'Voltar e escolher a máquina da OS', perigo:true });
       if (!_segueAssim) return;
     }
   }catch(e){
@@ -17956,19 +17975,10 @@ async function pgpEnviarGS(srcBtn){
     const _newHour  = parseInt(payload.hourTotal) || 0;
 
   if (_prevHour > 0 && _newHour > 0 && _newHour < _prevHour) {
-    const _confirmRegressao = confirm(
-      `⚠️ Atenção!
-
-` +
-      `O horímetro informado (${_newHour.toLocaleString('pt-BR')}h) é MENOR ` +
-      `que o da última visita registrada (${_prevHour.toLocaleString('pt-BR')}h).
-
-` +
-      `Isso só é válido se o horímetro físico da máquina foi trocado ou zerado.
-
-` +
-      `Deseja enviar mesmo assim?`
-    );
+    const _confirmRegressao = await CONFIRMA_V1.pergunta({ titulo:'⚠️ Horímetro menor que o da última visita',   // PCF_V178 (#680): balão (era confirm)
+      texto: `O horímetro informado (${_newHour.toLocaleString('pt-BR')} h) é MENOR que o da última visita registrada ` +
+        `(${_prevHour.toLocaleString('pt-BR')} h). Só vale se o horímetro físico da máquina foi trocado ou zerado.`,
+      sim:'Enviar mesmo assim', nao:'Voltar e corrigir', perigo:true });
     if (!_confirmRegressao) continue;
   }
 
@@ -18018,13 +18028,10 @@ async function pgpEnviarGS(srcBtn){
   // vazio aqui é normal.
   if (window._PGP_TAREFA_ID && window._PGP_OS_ID && !visitBody.os_id) {
     var _cliP = pgpDriveClientName(i);
-    var _segueInsp = window.confirm(
-      '⚠ Esta coleta NÃO vai entrar na OS.\n\n' +
-      'A OS aberta é do cliente "' + (window._PGP_OS_CLIENTE || '(desconhecido)') +
-      '" e a máquina na tela é de "' + _cliP + '".\n' +
-      'O vínculo foi removido para não misturar as OS: a inspeção será salva como AVULSA ' +
-      'e a tarefa do pipeline continuará em aberto.\n\n' +
-      'OK = salvar mesmo assim\nCancelar = voltar e escolher a máquina pelo banco de máquinas da OS');
+    var _segueInsp = await CONFIRMA_V1.pergunta({ titulo:'⚠ Esta coleta NÃO vai entrar na OS',   // PCF_V178 (#680): balão (era confirm)
+      texto: 'A OS aberta é do cliente "' + (window._PGP_OS_CLIENTE || '(desconhecido)') + '" e a máquina na tela é de "' + _cliP + '". ' +
+        'Para não misturar as OS, a inspeção será salva como AVULSA e a tarefa do pipeline continuará em aberto.',
+      sim:'Salvar como avulsa', nao:'Voltar e escolher a máquina da OS', perigo:true });
     if (!_segueInsp) { if (btn) { btn.disabled = false; } return; }
   }
 
@@ -20728,7 +20735,7 @@ async function pfAssumirTarefa(tarefaId, btn) {
         _okF = (typeof AppDialog !== 'undefined' && AppDialog && typeof AppDialog.confirm === 'function')
           ? await AppDialog.confirm('Esta tarefa esta designada a ' + _quem + '. Assumir mesmo assim? (voces dois ficam na OS)',
                                     { title: 'Designada a ' + _quem, okLabel: 'Assumir mesmo assim', cancelLabel: 'Deixar com ' + _quem })
-          : window.confirm('Esta tarefa esta designada a ' + _quem + '. Assumir mesmo assim?');
+          : await CONFIRMA_V1.pergunta({ titulo:'Designada a ' + _quem, texto:'Assumir mesmo assim? Vocês dois ficam na OS.', sim:'Assumir mesmo assim', nao:'Deixar com ' + _quem });   // PCF_V178 (#680): balão (era confirm)
       } catch (eC) { _okF = false; }
       if (_okF) {
         r = await pgpPostJson('assumirTarefa', { os_id: _pfOsId, tarefa_id: tarefaId, usuario: usuario, forcar: true },
@@ -20745,7 +20752,7 @@ async function pfAssumirTarefa(tarefaId, btn) {
       pfLockLocalOffline(tarefaId, r.locked_by || _prevLock || '');
       try { await pfLoadPipeline({ _warmData: { tarefas: _pfTarefas } }); } catch(eW2) {}
       if (typeof pfToast === 'function') pfToast('🔒 Já está em execução por ' + (r.locked_by || 'outro técnico'));
-      else alert('Tarefa já está em execução por ' + (r.locked_by || 'outro técnico'));
+      else CONFIRMA_V1.aviso({ titulo:'🔒 Tarefa já em execução', texto:'Está com ' + (r.locked_by || 'outro técnico') + '.' });   // PCF_V178 (#680): aviso na tela (era alert)
     } else if (r && r.status === 'error') {
       // ROLLBACK: o servidor recusou (tarefa de adm, status indisponível…).
       pfLockLocalOffline(tarefaId, _prevLock || '');
@@ -20982,7 +20989,8 @@ async function pfRemoverFotoAnterior(midx, photoKey, attachmentId){
       'Remover esta foto do histórico da máquina?\n\n' +
       'Ela sai da lista de fotos anteriores para todo mundo. O arquivo continua guardado no Drive.',
       { title:'Remover foto anterior', okLabel:'Remover', cancelLabel:'Manter', danger:true });
-  } catch(e){ try { ok = confirm('Remover esta foto do histórico da máquina?'); } catch(_){ ok = false; } }
+  } catch(e){ try { ok = await CONFIRMA_V1.pergunta({ titulo:'Remover esta foto do histórico da máquina?', texto:'Ela sai da lista de fotos anteriores para todo mundo. O arquivo continua no Drive.',
+    sim:'Remover a foto', nao:'Manter', perigo:true }); } catch(_){ ok = false; } }   // PCF_V178 (#680): balão (era confirm)
   if(!ok) return;
   try {
     await pgpPostJson('desativarAnexo', { attachment_id: attachmentId }, 1);
@@ -21371,15 +21379,14 @@ async function pfConfirmarTarefa(tarefaId) {
   // v71 Fase A: confirmação reforçada em tarefa terminal
   var _tf = (_pfTarefas || []).find(function(x){ return String(x.Tarefa_ID) === String(tarefaId); });
   var _acao = _tf ? String(_tf.Acao_Terminal || '').trim() : '';
-  if (_acao === 'fechar_os' && !window.confirm('⚠ Concluir esta tarefa vai ENCERRAR a OS. Confirmar?')) return;
+  if (_acao === 'fechar_os' && !(await CONFIRMA_V1.pergunta({ titulo:'⚠ Concluir esta tarefa vai ENCERRAR a OS', sim:'Concluir e encerrar a OS', nao:'Voltar', perigo:true }))) return;   // PCF_V178 (#680): balão (era confirm)
   // V78 (P1/C2/F2) — até a V77 este texto PROMETIA algo que o GAS documentava
   // não fazer ('fechar_pipeline' era no-op declarado). Agora o v83 encerra a
   // camada de verdade — e o texto passa a descrever o que de fato acontece,
   // inclusive que as tarefas ainda abertas da etapa CONTINUAM na lista.
-  if (_acao === 'fechar_pipeline' && !window.confirm(
-      'Concluir vai ENCERRAR esta etapa do pipeline.\n\n' +
-      'As tarefas ainda abertas desta etapa continuam na sua lista. A execução é ' +
-      'liberada pelo escritório.\n\nConfirmar?')) return;
+  if (_acao === 'fechar_pipeline' && !(await CONFIRMA_V1.pergunta({ titulo:'Concluir vai ENCERRAR esta etapa do pipeline',   // PCF_V178 (#680): balão (era confirm)
+      texto:'As tarefas ainda abertas desta etapa continuam na sua lista. A execução é liberada pelo escritório.',
+      sim:'Concluir e encerrar a etapa', nao:'Voltar' }))) return;
   // v72 Fases B/C: valida fotos mínimas + checklist obrigatório e coleta respostas
   var _req = pfReqDe(_tf || {});
   var _resp = _pfRespostas[tarefaId] || { fotos:{}, checklist:{} };
@@ -23368,7 +23375,8 @@ window._pf108CargaConferir = async function (momento, btn, lista) {
     return { tipo: it.tipo, item_id: it.item_id || '', descricao: it.descricao || '', nome: it.nome, qtde: it.qtde, ok: !!_pf108Carga.marcas[it.k] };
   });
   var faltas = itens.filter(function (i) { return !i.ok; }).length;
-  if (faltas && !confirm(faltas + ' item(ns) sem marcar vão como ' + (momento === 'volta' ? 'NÃO VOLTOU' : 'FALTOU') + ' e o escritório é avisado. Confirmar?')) return;
+  if (faltas && !(await CONFIRMA_V1.pergunta({ titulo: faltas + ' item(ns) sem marcar', texto:'Vão como ' + (momento === 'volta' ? 'NÃO VOLTOU' : 'FALTOU') + ' e o escritório é avisado.',   // PCF_V178 (#680): balão (era confirm)
+    sim: momento === 'volta' ? 'Registrar como não voltou' : 'Registrar como faltou', nao:'Voltar e marcar', ancora: btn }))) return;
   var eu = _pf108Eu();
   if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
   var r;
@@ -34871,7 +34879,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
      D4  Card da tarefa auto:inspecao / auto:preventiva: o selo de cada máquina; coleta na fila, travada, recusada,
          descartada ou só com PDF ⇒ botão ali mesmo. Reenviar = o MESMO job (mesmo visit_id; o GAS reconhece pelo ramo
          duplicate), nunca um envio novo.
-     +   Fila de envios: "Descartar" de item que NÃO chegou ao servidor pede confirmação numa janela (era confirm()
+     +   Fila de envios: "Descartar" de item que NÃO chegou ao servidor pede confirmação numa janela (era o confirm
          nativo no ativo e NADA no de conferir), e o descartado vai para uma lixeira de 7 dias — o selo oferece trazer
          de volta. Nunca se oferece apagar sem dizer que aquilo NÃO chegou.
    Só ADITIVO: embrulha por window[nome]; prefixo PF122/pcf122/pf122-. Os botões antigos ficam no DOM (o "Só o PDF"
@@ -35691,11 +35699,8 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
           if (qual === 'dead') {
             alvo.forEach(function (x) { var l = dead(), k = -1; for (var i = 0; i < l.length; i++) if (idDo(l[i]) === idDo(x)) { k = i; break; } if (k >= 0) pgpDescartarDead(k); });
           } else {
-            var c0 = window.confirm;                  // o pgpDescartarPending (V81) pergunta com confirm(): a pergunta já foi feita aqui
-            try {
-              window.confirm = function () { return true; };
-              alvo.forEach(function (x) { var l = pend(), k = -1; for (var i = 0; i < l.length; i++) if (idDo(l[i]) === idDo(x)) { k = i; break; } if (k >= 0) pgpDescartarPending(k); });
-            } finally { window.confirm = c0; }
+            // PCF_V178 (#680): a pergunta já foi feita aqui — jaPerguntou = true (era trocar o window.confirm por um "sim")
+            alvo.forEach(function (x) { var l = pend(), k = -1; for (var i = 0; i < l.length; i++) if (idDo(l[i]) === idDo(x)) { k = i; break; } if (k >= 0) pgpDescartarPending(k, true); });
           }
           try { pgpUpdatePendingBadge(); pgpRenderFilaPanel(); } catch (e) {}
           aviso('🗑 Descartado' + (alvo.length > 1 ? 's ' + alvo.length + ' envios' : '') + ' — fica 7 dias na lixeira deste celular.');
@@ -37339,7 +37344,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
         chave presente e diferente fica a do APARELHO e e listada como conflito. Arquivo de OUTRO tecnico
         pede confirmacao com o nome dos dois.
    3. Os dois itens entram no menu ☰ do PCF (embrulho do pcf116AbrirMenu, sem tocar no V116).
-   ⚠ Sem prompt()/confirm()/alert() nativos: AppDialog e a folha do proprio menu.
+   ⚠ Sem as janelas nativas do navegador (prompt/confirm/alert): AppDialog e a folha do proprio menu.
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -38179,7 +38184,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
       "Nao comecou"), lida do barramento do V128 (evento pcf:secao) — nunca do texto "3/5".
    3. FOTOS COMO VAGAS: a secao de fotos vira uma grade; cada foto pedida e uma vaga (pendente, feita, N/D).
    4. TEMA CLARO no PCF inteiro enquanto a chave estiver ligada (o escuro continua sendo o padrao).
-   ⚠ Sem prompt()/confirm()/alert() nativos. Nada renomeado. Toda escrita de DOM so com html.pf129.
+   ⚠ Sem as janelas nativas do navegador (prompt/confirm/alert). Nada renomeado. Toda escrita de DOM so com html.pf129.
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -52794,6 +52799,219 @@ html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1
 })();
 </script>
 <!-- ████ FIM PCF_V176 (PF176) ████ -->
+<!-- ████ INICIO PCM V454 · 💬 CONFIRMA_V1: A PERGUNTA NO PRÓPRIO BOTÃO E O DESFAZER, SEM JANELA DO NAVEGADOR — ADMINISTRAÇÃO (ProperCare-backlog#680) ████ -->
+<style>
+#cfv1Balao { position: fixed; z-index: 99500; box-sizing: border-box; width: 360px; max-width: calc(100vw - 16px); padding: 14px 16px 12px;
+  background: var(--surface-2, #fff); color: var(--text, #18181b); border: 1px solid var(--border-strong, rgba(0,0,0,.10)); border-radius: 12px;
+  box-shadow: 0 10px 32px rgba(0,0,0,.18); font: 13px/1.45 var(--font-sans, system-ui, sans-serif); text-align: left; }
+#cfv1Balao .cfv1-seta { position: absolute; width: 12px; height: 12px; background: inherit; border: inherit; transform: rotate(45deg); }
+#cfv1Balao[data-lado="baixo"] .cfv1-seta { top: -7px; border-right: 0; border-bottom: 0; }
+#cfv1Balao[data-lado="cima"] .cfv1-seta { bottom: -7px; border-left: 0; border-top: 0; }
+#cfv1Balao[data-lado="meio"] .cfv1-seta { display: none; }
+#cfv1Balao .cfv1-tit { font-weight: 600; font-size: 14px; margin: 0 0 4px; overflow-wrap: anywhere; }
+#cfv1Balao .cfv1-txt { color: var(--text2, #4b5563); margin: 0 0 6px; overflow-wrap: anywhere; }
+#cfv1Balao .cfv1-lista { margin: 4px 0 8px; padding: 0 0 0 18px; max-height: 180px; overflow: auto; color: var(--text2, #4b5563); overflow-wrap: anywhere; }
+#cfv1Balao .cfv1-campo { display: block; box-sizing: border-box; width: 100%; margin: 6px 0 8px; padding: 8px 10px; font: inherit; color: inherit;
+  background: var(--surface, #fafafa); border: 1px solid var(--border-strong, rgba(0,0,0,.10)); border-radius: 8px; }
+#cfv1Balao .cfv1-bts { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#cfv1Balao .cfv1-bts button, #cfv1Feito button { min-height: 36px; padding: 6px 14px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+#cfv1Balao .cfv1-nao { background: var(--surface-2, #fff); color: var(--text, #18181b); border: 1px solid var(--border-strong, rgba(0,0,0,.10)); }
+#cfv1Balao .cfv1-sim { background: var(--accent, #f07725); color: #fff; border: 1px solid transparent; }
+#cfv1Balao[data-perigo="1"] .cfv1-sim { background: var(--red, #b91c1c); }
+#cfv1Balao[data-tipo="aviso"] { border-left: 4px solid var(--orange, #d97706); }
+#cfv1Balao[data-tipo="aviso"][data-erro="1"] { border-left-color: var(--red, #b91c1c); }
+#cfv1Feito { position: fixed; z-index: 99550; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  max-width: calc(100vw - 16px); box-sizing: border-box; padding: 8px 8px 8px 16px; background: #18181b; color: #fafafa; border-radius: 10px;
+  box-shadow: 0 10px 32px rgba(0,0,0,.30); font: 13.5px/1.4 var(--font-sans, system-ui, sans-serif); }
+#cfv1Feito .cfv1-feito-txt { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+#cfv1Feito .cfv1-desfazer { background: transparent; color: #fdba74; border: 1px solid #fdba74; white-space: nowrap; }
+#cfv1Feito .cfv1-fechar { background: transparent; color: #a1a1aa; border: 0; padding: 6px 10px; }
+@media (max-width: 480px) { #cfv1Feito { left: 8px; right: 8px; transform: none; bottom: 12px; } }
+@media print { #cfv1Balao, #cfv1Feito { display: none !important; } }
+</style>
+<script>
+/* PCM V454 · ProperCare-backlog#680 (parte Administração; frente #674, D5: uma PR por área).
+   CONFIRMA_V1 — o componente que tira a janela do navegador (confirm/alert/prompt) da tela. Genérico: qualquer área usa igual.
+   · CONFIRMA_V1.pergunta({titulo, texto, lista, sim, nao, perigo, ancora}) → Promise<boolean>: balão ancorado no botão que foi
+     clicado, com uma pergunta curta e o botão que diz o que faz ("Excluir de vez", não "OK"). Esc, "Não" ou clique fora = não.
+   · CONFIRMA_V1.reversivel({...}) → Promise<boolean>: para ação que dá para desfazer — não pergunta (resolve true na hora);
+     depois de fazer, CONFIRMA_V1.feito({texto, desfazer, ms}) mostra "texto · Desfazer" por 5 s e chama desfazer() se tocado.
+   · CONFIRMA_V1.campo({titulo, texto, valor, dica, sim, ancora}) → Promise<string|null>: o campo abre no balão junto do botão.
+   · CONFIRMA_V1.aviso({titulo, texto, lista, erro, ancora}): o aviso que era o alert do navegador, na tela, sem travar; fecha no "Entendi"/Esc.
+   · Âncora: o último botão tocado (clique, toque ou Enter), se ainda está À VISTA e POR CIMA (lição #104); senão, o meio da tela.
+   · Um balão por vez: abrir outro responde "não" ao anterior. Texto sempre por textContent (nada de HTML vindo de dado).
+   Chave de volta: localStorage pcm_v454 = off → as janelas de antes (window.confirm/alert/prompt) e nenhum Desfazer. */
+(function () {
+  if (window.CONFIRMA_V1) return;
+  var off = false;
+  try { off = localStorage.getItem('pcm_v454') === 'off'; } catch (e) {}
+  var ult = { el: null, em: 0 }, atual = null, feitoAtual = null;
+
+  function alvo(t) {
+    try { return (t && t.closest && t.closest('button, a, [onclick], [role="button"], .nav-item, input, select, label')) || t || null; } catch (e) { return null; }
+  }
+  function marca(ev) { try { var el = alvo(ev.target); if (el && !(atual && atual.box.contains(el))) { ult.el = el; ult.em = Date.now(); } } catch (e) {} }
+  document.addEventListener('pointerdown', marca, true);
+  document.addEventListener('click', marca, true);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' || ev.key === ' ') marca({ target: document.activeElement });
+  }, true);
+
+  function aVista(el) {   // à vista e por cima: o centro dele é ele mesmo no elementFromPoint
+    try {
+      if (!el || !el.isConnected) return null;
+      var r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return null;
+      var cx = Math.min(Math.max(r.left + r.width / 2, 0), innerWidth - 1), cy = Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1);
+      var h = document.elementFromPoint(cx, cy);
+      if (h && atual && atual.box.contains(h)) return r;   // o próprio balão em cima dele não conta
+      return (h && (h === el || el.contains(h) || h.contains(el))) ? r : null;
+    } catch (e) { return null; }
+  }
+  function ancoraDe(o) {
+    if (o && o.ancora && o.ancora.nodeType === 1) return o.ancora;
+    return (ult.el && Date.now() - ult.em < 120000) ? ult.el : null;
+  }
+  function posicionar(a) {
+    var box = a.box, m = 8, vw = innerWidth, vh = innerHeight;
+    var bw = Math.min(360, vw - 2 * m);
+    box.style.width = bw + 'px';
+    var bh = box.offsetHeight, r = aVista(a.el), left, top, lado;
+    if (!r) { left = (vw - bw) / 2; top = Math.max(m, (vh - bh) / 2); lado = 'meio'; }
+    else {
+      left = Math.min(Math.max(m, r.right - bw), vw - bw - m);
+      if (r.bottom + 10 + bh <= vh - m) { top = r.bottom + 10; lado = 'baixo'; }
+      else if (r.top - 10 - bh >= m) { top = r.top - 10 - bh; lado = 'cima'; }
+      else { top = Math.max(m, vh - bh - m); lado = 'meio'; }
+    }
+    box.style.left = Math.round(left) + 'px'; box.style.top = Math.round(top) + 'px'; box.setAttribute('data-lado', lado);
+    if (r) a.seta.style.left = Math.round(Math.min(Math.max(r.left + r.width / 2 - left - 6, 12), bw - 24)) + 'px';
+  }
+  var raf = 0;
+  function reposicionar() { if (!atual || raf) return; raf = requestAnimationFrame(function () { raf = 0; if (atual) posicionar(atual); }); }
+  addEventListener('scroll', reposicionar, true);
+  addEventListener('resize', reposicionar);
+
+  function fechar(valor) {
+    var a = atual; if (!a) return;
+    atual = null;
+    try { a.box.remove(); } catch (e) {}
+    try { if (a.el && a.el.isConnected && a.box.contains(document.activeElement) === false && a.tipo !== 'aviso') a.el.focus({ preventScroll: true }); } catch (e) {}
+    try { a.resolver(valor); } catch (e) {}
+  }
+  document.addEventListener('pointerdown', function (ev) {
+    if (atual && atual.tipo !== 'aviso' && !atual.box.contains(ev.target)) fechar(atual.tipo === 'campo' ? null : false);
+  }, true);
+  document.addEventListener('keydown', function (ev) {
+    if (!atual || ev.key !== 'Escape') return;
+    ev.preventDefault(); ev.stopPropagation();
+    fechar(atual.tipo === 'campo' ? null : (atual.tipo === 'aviso' ? true : false));
+  }, true);
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = String(txt); return e; }
+  function abrir(tipo, o) {
+    o = o || {};
+    if (atual) fechar(atual.tipo === 'campo' ? null : (atual.tipo === 'aviso' ? true : false));
+    return new Promise(function (resolver) {
+      var box = el('div', 'mob-keep'); box.id = 'cfv1Balao';   // mob-keep: o modo celular esconde o resto do <body>
+      box.setAttribute('data-tipo', tipo);
+      box.setAttribute('role', tipo === 'aviso' ? 'alert' : 'dialog');
+      if (o.perigo) box.setAttribute('data-perigo', '1');
+      if (o.erro) box.setAttribute('data-erro', '1');
+      var seta = el('span', 'cfv1-seta'); box.appendChild(seta);
+      var tit = el('div', 'cfv1-tit', o.titulo || (tipo === 'aviso' ? 'Aviso' : 'Confirmar?')); tit.id = 'cfv1Tit'; box.appendChild(tit);
+      box.setAttribute('aria-labelledby', 'cfv1Tit');
+      if (o.texto) box.appendChild(el('div', 'cfv1-txt', o.texto));
+      if (o.lista && o.lista.length) { var ul = el('ul', 'cfv1-lista'); o.lista.forEach(function (x) { ul.appendChild(el('li', '', x)); }); box.appendChild(ul); }
+      var campo = null;
+      if (tipo === 'campo') {
+        campo = el('input', 'cfv1-campo'); campo.type = 'text'; campo.setAttribute('data-cfv1', 'campo');
+        campo.value = o.valor == null ? '' : String(o.valor); if (o.dica) campo.placeholder = o.dica;
+        campo.setAttribute('autocomplete', 'off'); campo.setAttribute('data-lpignore', 'true'); campo.setAttribute('data-1p-ignore', 'true');
+        campo.setAttribute('aria-labelledby', 'cfv1Tit');
+        box.appendChild(campo);
+      }
+      var bts = el('div', 'cfv1-bts'), nao = null, sim;
+      if (tipo === 'aviso') {
+        sim = el('button', 'cfv1-nao', o.sim || 'Entendi'); sim.type = 'button'; sim.setAttribute('data-cfv1', 'ok');
+        sim.onclick = function () { fechar(true); };
+        bts.appendChild(sim);
+      } else {
+        nao = el('button', 'cfv1-nao', o.nao || (tipo === 'campo' ? 'Cancelar' : 'Não')); nao.type = 'button'; nao.setAttribute('data-cfv1', 'nao');
+        nao.onclick = function () { fechar(tipo === 'campo' ? null : false); };
+        sim = el('button', 'cfv1-sim', o.sim || (tipo === 'campo' ? 'Salvar' : 'Confirmar')); sim.type = 'button'; sim.setAttribute('data-cfv1', 'sim');
+        sim.onclick = function () { fechar(tipo === 'campo' ? campo.value : true); };
+        bts.appendChild(nao); bts.appendChild(sim);
+      }
+      box.appendChild(bts);
+      if (campo) campo.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fechar(campo.value); } });
+      atual = { box: box, seta: seta, el: ancoraDe(o), tipo: tipo, resolver: resolver };
+      document.body.appendChild(box);
+      posicionar(atual);
+      try { (campo || nao || sim).focus({ preventScroll: true }); if (campo) campo.select(); } catch (e) {}
+    });
+  }
+  function textoNativo(o) {
+    o = o || {};
+    return [o.titulo || '', o.texto || '', (o.lista && o.lista.length) ? '• ' + o.lista.join('\n• ') : ''].filter(Boolean).join('\n\n');
+  }
+
+  function pergunta(o) { return off ? Promise.resolve(!!window.confirm(textoNativo(o))) : abrir('pergunta', o); }
+  function reversivel(o) { return off ? Promise.resolve(!!window.confirm(textoNativo(o))) : Promise.resolve(true); }
+  function campo(o) {
+    if (off) { var v = window.prompt(textoNativo(o), (o && o.valor) || ''); return Promise.resolve(v == null ? null : v); }
+    return abrir('campo', o);
+  }
+  function aviso(o) {
+    if (off) { try { window.alert(textoNativo(o)); } catch (e) {} return Promise.resolve(true); }
+    return abrir('aviso', o);
+  }
+  function fecharFeito() { if (feitoAtual) { clearTimeout(feitoAtual.t); try { feitoAtual.bar.remove(); } catch (e) {} var r = feitoAtual.r; feitoAtual = null; r(false); } }
+  function feito(o) {
+    o = o || {};
+    if (off || typeof o.desfazer !== 'function') { try { toast(o.texto || 'Feito.', 'success'); } catch (e) {} return Promise.resolve(false); }
+    fecharFeito();
+    return new Promise(function (r) {
+      var bar = el('div', 'mob-keep'); bar.id = 'cfv1Feito'; bar.setAttribute('role', 'status');
+      bar.appendChild(el('span', 'cfv1-feito-txt', '✓ ' + (o.texto || 'Feito.')));
+      var d = el('button', 'cfv1-desfazer', 'Desfazer'); d.type = 'button'; d.setAttribute('data-cfv1', 'desfazer');
+      var x = el('button', 'cfv1-fechar', '✕'); x.type = 'button'; x.setAttribute('data-cfv1', 'fechar'); x.setAttribute('aria-label', 'Fechar');
+      bar.appendChild(d); bar.appendChild(x);
+      var f = feitoAtual = { bar: bar, r: r, t: 0 };
+      function armar(ms) { clearTimeout(f.t); f.t = setTimeout(function () { if (feitoAtual === f) fecharFeito(); }, ms); }
+      bar.addEventListener('pointerenter', function () { clearTimeout(f.t); });
+      bar.addEventListener('pointerleave', function () { armar(2000); });
+      x.onclick = function () { if (feitoAtual === f) fecharFeito(); };
+      d.onclick = async function () {
+        if (feitoAtual !== f) return;
+        clearTimeout(f.t); feitoAtual = null; d.disabled = true;
+        try { bar.remove(); } catch (e) {}
+        try { await o.desfazer(); r(true); }
+        catch (e) { try { toast('Não consegui desfazer: ' + ((e && e.message) || 'erro desconhecido'), 'error'); } catch (e2) {} r(false); }
+      };
+      document.body.appendChild(bar);
+      armar(o.ms || 5000);
+    });
+  }
+
+  window.CONFIRMA_V1 = { BUILD: 'PCM V454', off: off, pergunta: pergunta, reversivel: reversivel, campo: campo, aviso: aviso, feito: feito,
+    fechar: function () { if (atual) fechar(atual.tipo === 'campo' ? null : (atual.tipo === 'aviso' ? true : false)); fecharFeito(); },
+    ancora: function () { return ancoraDe({}); } };
+})();
+</script>
+<!-- ████ FIM PCM V454 ████ -->
+<!-- ████ PCF_V178 (PF178) · 💬 SEM JANELA DO NAVEGADOR: A PERGUNTA NO BALÃO JUNTO DO BOTÃO · ProperCare-backlog#680 ████ -->
+<style id="pf178Css">
+/* PCF_V178 (PF178) · ProperCare-backlog#680 (parte PCF) — o motor CONFIRMA_V1 logo acima é a cópia byte a byte de
+   ferramentas/blocos/CONFIRMA_V1.html (F4: não se mexe nele). O PCF tem folhas e janelas com z-index até 100200 (o motor usa 99500):
+   o balão e a faixa do Desfazer sobem para ficar por cima delas — a pergunta feita de dentro da folha da carga ou da tarefa aparece.
+   E as cores: o motor lê as variáveis do PCM (--text, --surface-2…), que no tema escuro do PCF são claras — título e "Não" sumiam no
+   balão branco. As variáveis são fixadas no próprio balão (vale nos dois visuais do PCF). */
+#cfv1Balao{z-index:100400;--text:#18181b;--text2:#4b5563;--surface:#fafafa;--surface-2:#fff;--border-strong:rgba(0,0,0,.14);
+  --accent:#f07725;--red:#b91c1c;--orange:#d97706;--font-sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+#cfv1Feito{z-index:100410}
+</style>
+<!-- ████ FIM PCF_V178 (PF178) ████ -->
 
 </body>
 </html>
