@@ -44487,7 +44487,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
       }
       h += '</div>';
     }
-    if (window.PFNOVO340) h += PFNOVO340.html(os, p, est === 'trocada' || !!(ch && ch.acao === 'trocada'), est === 'nao_trocada');   /* PCF_VNOVO340 (#340): linha inserida — 📷 velha × nova */
+    if (window.PFNOVO340) h += PFNOVO340.html(os, p, est === 'trocada' || !!(ch && ch.acao === 'trocada'), est === 'nao_trocada', ch ? ch.acao : null);   /* PCF_VNOVO340 (#340): linha inserida — 📷 velha × nova */
     return h + '</div>';
   }
   function servicoHtml(os, s) {
@@ -53054,7 +53054,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 (function () {
   'use strict';
   if (window.PFNOVO340) return;
-  var X = window.PFNOVO340 = { versao: 'PCF_VNOVO340', log: [], srv: {}, voo: {}, falhaEm: {}, subindo: false, semSqlAte: 0, ack: null };
+  var X = window.PFNOVO340 = { versao: 'PCF_VNOVO340', log: [], chk: {}, err: {}, indo: {}, srv: {}, voo: {}, falhaEm: {}, subindo: false, semSqlAte: 0, ack: null };
   var FILA = 'pf340_fila_v1', CACHE = 'pf340_srv_v1', MINI = 'pf340_mini_v1', LADOS = [['velha', 'velha'], ['nova', 'nova']];
   var ATALHOS = ['A peça velha já foi descartada', 'Sem acesso ao local', 'Peça interna, já montada'];
   var DEFINITIVOS = { fora_da_lista: 1, cancelada: 1, uid_reusado: 1, motivo: 1, chave: 1, uid: 1, os: 1, lado: 1, foto: 1, formato: 1 };
@@ -53151,17 +53151,35 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
       i.onload = function () { try { var c = document.createElement('canvas'), z = 72 / Math.max(i.width, i.height, 1); c.width = Math.max(1, i.width * z); c.height = Math.max(1, i.height * z); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .6)); } catch (e) { ok(''); } };
       i.src = dataUrl; });
   }
+  // a foto está na fila de anexos com o conteúdo gravado? (ou já saiu dela por ter sido enviada)
+  async function guardada(uid, envio) {
+    var visto = false, fim = Date.now() + 8000, falhou = false;
+    Promise.resolve(envio).catch(function () { falhou = true; });
+    while (Date.now() < fim) {
+      if (String(localStorage.getItem('pgp_anexos_perdidos_v1') || '').indexOf(uid) >= 0) return false;
+      var e = pgpGetDriveQueue().filter(function (x) { return x && x.body && x.body.cm_uid === uid; })[0];
+      if (e) { visto = true; if (!e.blobKey || await pgpIdbGet(e.blobKey)) return true; }
+      else if (visto) return true;
+      if (falhou && !visto) return false;
+      await new Promise(function (r) { setTimeout(r, 60); });
+    }
+    return false;
+  }
   async function guardar(a, file) {
+    var k = a.os + '|' + a.chave + '|' + a.lado;
     try {
       var r = await compressPhotoForDrive(file), b64 = String(r.dataUrl || '').split(',')[1] || '';
       if (!b64) throw new Error('foto vazia');
       var uid = 'cm' + Date.now().toString(36) + sorteio(12), m = ler(MINI);
       m[uid] = await mini(r.dataUrl); Object.keys(m).slice(0, -60).forEach(function (k) { delete m[k]; }); por(MINI, m);
-      if (!enfileirar({ os: a.os, chave: a.chave, lado: a.lado, foto_uid: uid })) return;
-      await pgpSendOrQueueDrive('photo', 'salvarFotosDrivePGP', { clientName: String(_pfOsId || '') === a.os ? (_pfOsCliente || '') : '', os_id: a.os, maquina_id: a.maq || '',
+      // a foto primeiro: só depois de ela estar gravada no aparelho (ou já enviada) o par aponta para ela
+      X.indo[k] = 1; delete X.err[k]; pintar();
+      var envio = pgpSendOrQueueDrive('photo', 'salvarFotosDrivePGP', { clientName: String(_pfOsId || '') === a.os ? (_pfOsCliente || '') : '', os_id: a.os, maquina_id: a.maq || '',
         dataBase64: b64, mime: 'image/jpeg', fileName: 'peca_' + a.lado + '_' + uid + '.jpg', attachmentType: 'foto_tarefa', caption: 'Peça ' + a.lado + ' — ' + (a.desc || ''),
         entityType: 'os_peca', entityId: a.os + '|' + a.chave + '|' + a.lado, createdBy: dono(), cm_uid: uid, client_uid: 'cmf:' + uid }, null);
-    } catch (e) { nota(e, 'foto'); aviso('⚠ Não consegui guardar essa foto. Tire de novo.'); }
+      if (!(await guardada(uid, envio))) throw new Error('a foto não ficou guardada no aparelho');
+      delete X.indo[k]; if (!enfileirar({ os: a.os, chave: a.chave, lado: a.lado, foto_uid: uid })) throw new Error('sem espaço para ligar a foto à peça');
+    } catch (e) { nota(e, 'foto'); delete X.indo[k]; X.err[k] = 'A foto da peça ' + a.lado + ' não ficou guardada neste celular. Libere espaço e tire de novo.'; pintar(); aviso('⚠ ' + X.err[k]); }
   }
 
   // ── a linha da peça ──
@@ -53170,6 +53188,8 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     h += '<div class="pf340-g">' + LADOS.map(function (l) {
       var v = vale(os, p.chave, l[0]), im = v.foto && ler(MINI)[v.foto], ok = resolvido(v); if (!ok) f.push(l[1]);
       if (v.motivo) no.push('<div class="pf340-n">Peça ' + l[1] + ' sem foto: ' + esc(v.motivo) + '</div>');
+      if (X.err[os + '|' + p.chave + '|' + l[0]]) no.push('<div class="pf340-n er">⚠ ' + esc(X.err[os + '|' + p.chave + '|' + l[0]]) + '</div>');
+      if (X.indo[os + '|' + p.chave + '|' + l[0]]) no.push('<div class="pf340-n">⏳ Guardando a foto da ' + l[1] + '…</div>');
       if (v.recusa) no.push('<div class="pf340-n er">⚠ A foto da ' + l[1] + ' não entrou: ' + esc(v.recusa) + '</div>');
       if (v.fila && !v.recusa && !v.limpo) no.push('<div class="pf340-n">⏳ Foto da ' + l[1] + ' guardada no celular — sobe quando houver sinal</div>');
       return '<div class="pf340-c"><button type="button" class="a' + (v.foto ? ' tem' : ob && !ok ? ' falta' : '') + '" data-pf340="cam" data-lado="' + l[0] + '" data-k="' + k + '">' + (im ? '<img alt="" src="' + esc(im) + '">' : v.foto ? '✓' : '📷') + ' ' + l[1] + '</button>' +
@@ -53177,8 +53197,10 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (ob && f.length) h += '<div class="pf340-n av">Falta a foto da ' + f.join(' e da ') + '. <button type="button" class="pf340-lk" data-pf340="motivo" data-k="' + k + '">Não foi possível</button></div>';
     return h;
   }
-  X.html = function (os, p, trocada, naoTrocada) {   // chamado pelo PF145 em cada peça
+  X.html = function (os, p, trocada, naoTrocada, noChecklist) {   // chamado pelo PF145 em cada peça (noChecklist = a ação marcada na linha da preventiva, ou null fora dela)
     try {
+      if (noChecklist != null) X.chk[os + '|' + p.chave] = noChecklist === 'trocada';
+      trocada = trocada || !!X.chk[os + '|' + p.chave];
       if (!ligado() || naoTrocada) return '';
       if (!X.srv[os] && !X.voo[os]) setTimeout(function () { carregar(os); }, 0);
       return '<div class="pf340">' + tira(os, p, trocada) + '</div>';
@@ -53188,7 +53210,8 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   function devendo(os) {
     if (!ligado() || !obrigatoria(os)) return [];
     var x = PF145.dados[os], d = x && x.d; if (!d) return [];
-    return (d.pecas || []).filter(function (p) { return estado(os, p) === 'trocada'; })
+    return (d.pecas || []).filter(function (p) { return estado(os, p) === 'trocada' || !!X.chk[os + '|' + p.chave]; })   // "Trocada" marcada só no checklist também deve
+     
       .concat((d.acrescimos || []).filter(function (a) { return a.natureza === 'peca' && a.situacao === 'feito'; }))
       .filter(function (p) { return faltam(os, p.chave).length; });
   }
