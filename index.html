@@ -53210,7 +53210,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
         ATALHOS.map(function (a) { return '<button type="button" data-pf340="atalho" data-ch="' + esc(p.chave) + '">' + esc(a) + '</button>'; }).join('') + '</div>' +
         '<input type="text" maxlength="200" placeholder="Motivo" autocomplete="off" data-lpignore="true" data-1p-ignore name="pf340_motivo_nofill" data-pf340-mo="' + esc(p.chave) + '"></div></div>'; }).join('') + '</div>' +
       '<div class="pf340-bt"><button type="button" data-pf340="fechar">Voltar</button>' + (F.op.agoraNao ? '<button type="button" data-pf340="agoranao">Agora não</button>' : '') +
-      (F.op.seguir ? '<button type="button" class="go" data-pf340="seguir">Continuar</button>' : '') + '</div></div>';
+      (F.op.seguir ? '<button type="button" class="go" data-pf340="seguir">' + esc(F.op.rotulo) + '</button>' : '') + '</div></div>';
     document.body.appendChild(o); pintarFolha();
   }
   function fecharFolha() { var o = $('pf340Folha'); if (o) o.remove(); F = null; }
@@ -53253,7 +53253,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     var eu = this, args = arguments;
     try {
       var os = String(_pfOsId || ''), t = (_pfTarefas || []).filter(function (x) { return String(x.Tarefa_ID) === String(tid); })[0], ps = t && /^auto:(exec_|teste_)/i.test(String(t.Tipo || '')) ? devendo(os) : [];
-      if (ps.length && !passou(os)) { var ir = function () { oAbrir.apply(eu, args); }; abrirFolha(os, ps, { seguir: ir, agoraNao: ir }); return Promise.resolve(); }
+      if (ps.length && !passou(os)) { var ir = function () { oAbrir.apply(eu, args); }; abrirFolha(os, ps, { seguir: ir, agoraNao: ir, rotulo: 'Abrir o formulário' }); return Promise.resolve(); }
     } catch (e) { nota(e, 'abrir formulário'); }
     return oAbrir.apply(eu, args);
   };
@@ -53264,7 +53264,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
       if (abertas.length !== 1 || String(abertas[0].Tarefa_ID) !== b.id.slice('pfBtnConfirmar-'.length)) return;
       var ps = devendo(os); if (!ps.length || passou(os)) return;
       ev.preventDefault(); ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-      abrirFolha(os, ps, { seguir: function () { try { PF145.ack = { os: os, onde: 'tarefa', em: Date.now() }; } catch (e) {} b.click(); } });
+      abrirFolha(os, ps, { seguir: function () { try { PF145.ack = { os: os, onde: 'tarefa', em: Date.now() }; } catch (e) {} b.click(); }, rotulo: 'Concluir a tarefa' });
     } catch (e) { nota(e, 'última tarefa'); }
   }, true);
 
