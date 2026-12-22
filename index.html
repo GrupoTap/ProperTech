@@ -426,6 +426,10 @@
   CONFIRMA_V1 do PCM (ferramentas/blocos/CONFIRMA_V1.html) + bloco PF178 (o balao por cima das folhas do PCF). Linhas antigas
   mudadas no nucleo, no PCF V108 e no PCF_V122 (declaradas "PCF_V178 (#680)"). Chave de volta: localStorage pcm_v454 = 'off'
   (as janelas de antes; a mesma chave do PCM).
+  PCF_VNOVO806 · TAG E SERIE JUNTAS NO NOME DA MAQUINA · ProperCare-backlog#806 · zero SQL, zero GAS. Os rotulos que mostravam so a serie
+  (e a TAG so quando nao havia serie) passam a "TAG · S/N serie", so com o que existir, igual as listas do PCM: progresso por maquina e
+  "Proxima", conferencia antes de enviar, "por que nao foi atendida?", avisos da preventiva e fila de envios. Uma regra so:
+  pgpIdentMaq(tag, serie). Linhas antigas mudadas no lugar, declaradas "(#806)". Sem chave de volta (so texto).
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -12076,12 +12080,20 @@ function pgpFilaAcaoLabel(a){
   return m[String(a||'')] || String(a||'Registro');
 }
 
+// PCF_VNOVO806 (#806) — a identificação da máquina, uma regra só, a mesma do PCM: TAG primeiro (o nome que o técnico e o cliente usam),
+// depois a série; só o que existir ('' quando não há nenhuma das duas).
+function pgpIdentMaq(tag, serie){
+  var limpo = function(v){ var x = String(v == null ? '' : v).trim(); return x === '—' ? '' : x; };
+  var t = limpo(tag), s = limpo(serie);
+  return [t, s ? 'S/N ' + s : ''].filter(Boolean).join(' · ');
+}
+
 // V64 — painel da fila: mostra CADA item (tipo, máquina, OS, quando, tentativas,
 // erro) — resolve o "não consigo ver o que é". Fila ativa + fila de revisão.
 function pgpFilaItemResumo(item){
   var b = (item && item.body) || {};
   var mb = b.machine || {};
-  var maq = b.serial || mb.serial || b.tag || mb.tag || b.machine_id || mb.id || '—';
+  var maq = pgpIdentMaq(b.tag || mb.tag, b.serial || mb.serial) || b.machine_id || mb.id || '—';   // PCF_VNOVO806 (#806)
   var os = b.os_id || (mb && mb.os_id) || '';
   var when = item && item.ts ? new Date(item.ts).toLocaleString('pt-BR') : '';
   // V81 — IDADE. O painel mostrava só a data absoluta; "13/07 14:22" não conta a
@@ -32156,8 +32168,7 @@ try{
 
   function nomeMaq(i) {
     var mod = campo(i, 'modelo') || campo(i, 'marca');
-    var ns = campo(i, 'ns'), tag = campo(i, 'tag');
-    var id = ns ? ('série ' + ns) : (tag ? ('TAG ' + tag) : '');
+    var id = pgpIdentMaq(campo(i, 'tag'), campo(i, 'ns'));   // PCF_VNOVO806 (#806)
     return { titulo: 'Máq. ' + (i + 1) + (mod ? ' — ' + mod : ''), sub: id };
   }
   // A CHAVE do registro tem de ser a MESMA do payload (pgpBuildPayload): máquina carregada do
@@ -43061,8 +43072,8 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
     return ks.filter(function (k, j) { return k && ks.indexOf(k) === j; });
   }
   function rotuloDe(i) {
-    var mod = campo(i, 'modelo') || campo(i, 'marca'), ns = campo(i, 'ns'), tag = campo(i, 'tag');
-    return 'Máq. ' + (i + 1) + (mod ? ' — ' + mod : '') + (ns ? ' · série ' + ns : (tag ? ' · TAG ' + tag : ''));
+    var mod = campo(i, 'modelo') || campo(i, 'marca'), id = pgpIdentMaq(campo(i, 'tag'), campo(i, 'ns'));   // PCF_VNOVO806 (#806)
+    return 'Máq. ' + (i + 1) + (mod ? ' — ' + mod : '') + (id ? ' · ' + id : '');
   }
 
   // ── marcas no aparelho (persist-first) ────────────────────────────────────────────────────────────────────
@@ -47827,8 +47838,7 @@ html.pf129 .pf155-erro{color:#b91c1c}
   function lista(nomes) { return nomes.length <= 3 ? nomes.join(', ') : nomes.slice(0, 3).join(', ') + ' e mais ' + (nomes.length - 3); }
   function naAtivo(pk) { var na = $(pk + '_na'); return !!(na && na.classList.contains('active')); }
   function nomeMaq(i) {
-    var mod = campo(i, 'modelo') || campo(i, 'marca'), ns = campo(i, 'ns'), tag = campo(i, 'tag');
-    return (mod ? mod : '') + (ns && ns !== '—' ? (mod ? ' · ' : '') + 'série ' + ns : (tag ? (mod ? ' · ' : '') + 'TAG ' + tag : ''));
+    return [campo(i, 'modelo') || campo(i, 'marca'), pgpIdentMaq(campo(i, 'tag'), campo(i, 'ns'))].filter(Boolean).join(' · ');   // PCF_VNOVO806 (#806)
   }
 
   // ── 2 · o item que o envio recusa mesmo com a ação marcada (a MESMA régua do pgpEnviarPreventiva) ────────────────
@@ -50256,8 +50266,8 @@ html.pf163 #progressPill.pf163-completa{background:#16a34a!important;color:#fff!
     for (var k = 1; k < n; k++) {
       var j = (cur + k) % n; if (j === cur) continue;
       var s = selo(j); if (s.g === 'sistema' || s.k === 'vazia') continue;
-      var mod = campo(j, 'modelo') || campo(j, 'marca'), ns = campo(j, 'ns');
-      bp.innerHTML = esc('Próxima: Máq. ' + (j + 1) + (mod ? ' — ' + mod : '')) + '<br><span style="font-size:13px;font-weight:600">' + esc((ns ? 'série ' + ns + ' · ' : '') + prog(j).pct + '% preenchida') + '</span> →';
+      var mod = campo(j, 'modelo') || campo(j, 'marca'), id = pgpIdentMaq(campo(j, 'tag'), campo(j, 'ns'));   // PCF_VNOVO806 (#806)
+      bp.innerHTML = esc('Próxima: Máq. ' + (j + 1) + (mod ? ' — ' + mod : '')) + '<br><span style="font-size:13px;font-weight:600">' + esc((id ? id + ' · ' : '') + prog(j).pct + '% preenchida') + '</span> →';
       bp.dataset.idx = String(j); return;
     }
     bp.style.display = 'none'; bp.dataset.idx = '';
