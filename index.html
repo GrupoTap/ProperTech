@@ -53036,6 +53036,12 @@ html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1
 .pf340-at{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pf340-at button,.pf340-bt button{min-height:44px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font:600 13px/1.2 inherit;font-family:inherit;padding:8px 10px;cursor:pointer}
 .pf340-pc input{width:100%;box-sizing:border-box;min-height:44px;margin-top:8px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f1f5f9;font-size:16px;padding:8px}
 .pf340-bt{display:flex;gap:8px;margin-top:10px;flex:none}.pf340-bt button{flex:1}.pf340-bt .go{background:#16a34a;border-color:#16a34a;color:#fff}.pf340-bt .go:disabled{opacity:.4}
+/* Visual novo (claro) */
+html.pf129 .pf340-c button,html.pf129 .pf340-at button,html.pf129 .pf340-bt button{background:#fff;color:#0f172a;border-color:#94a3b8}
+html.pf129 .pf340-c .a.tem,html.pf129 .pf340-pc.ok{border-color:#15803d}html.pf129 .pf340-c .a.falta{border-color:#b45309}
+html.pf129 .pf340-n{color:#475569}html.pf129 .pf340-n.av{color:#92400e}html.pf129 .pf340-n.er{color:#b91c1c}
+html.pf129 .pf340-sh{background:#fff;color:#0f172a}html.pf129 .pf340-pc{border-color:#cbd5e1}html.pf129 .pf340-pc input{background:#fff;color:#0f172a;border-color:#94a3b8}
+html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 </style>
 <script>
 /* PCF_VNOVO340 (PFNOVO340) · ProperCare-backlog#340 (decisão P1 A) · par do SQL OS_PECA_FOTO (roda ANTES).
@@ -53106,11 +53112,11 @@ html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1
   }
   async function subir() {
     if (X.subindo || !ligado() || navigator.onLine === false) return;
-    X.subindo = true; var reler = {};
+    X.subindo = true; var reler = {}, parou = false, vistos = {};
     try {
       var eu = dono(), ks = Object.keys(ler(FILA)).sort(function (a, b) { var f = ler(FILA); return f[a].desde - f[b].desde; });
       for (var n = 0; n < ks.length; n++) {
-        var i = ler(FILA)[ks[n]]; if (!i || i.sub !== eu || i.recusa) continue;
+        vistos[ks[n]] = 1; var i = ler(FILA)[ks[n]]; if (!i || i.sub !== eu || i.recusa) continue;
         try {
           var r = await PF145.rpc('pc_os_peca_foto_salvar', { p: { os: i.os, chave: i.chave, lado: i.lado, foto_uid: i.foto_uid || null, motivo: i.motivo || null, limpar: i.limpar ? 'true' : null, client_uid: i.client_uid } });
           if (!r || r.ok !== true || r.client_uid !== i.client_uid) throw new Error('o servidor não confirmou');
@@ -53120,10 +53126,11 @@ html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1
         } catch (e) {
           nota(e, 'subir');
           if (e && e.status === 400 && DEFINITIVOS[e.hint]) { var g = ler(FILA); if (g[i.client_uid]) { g[i.client_uid].recusa = e.message; por(FILA, g); } }   // fica na linha, com o porquê
-          else { if (e && e.status === 404) X.semSqlAte = Date.now() + 30 * 60000; break; }
+          else { parou = true; if (e && e.status === 404) X.semSqlAte = Date.now() + 30 * 60000; break; }
         }
       }
-    } finally { X.subindo = false; pintar(); Object.keys(reler).forEach(carregar); }
+    } finally { X.subindo = false; pintar(); Object.keys(reler).forEach(carregar);
+      if (!parou && Object.keys(ler(FILA)).some(function (k) { return !vistos[k]; })) setTimeout(subir, 50); }   // entrou outra enquanto subia (o motivo vale para os dois lados)
   }
   X.subir = subir;
 
@@ -53257,7 +53264,7 @@ html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1
       if (abertas.length !== 1 || String(abertas[0].Tarefa_ID) !== b.id.slice('pfBtnConfirmar-'.length)) return;
       var ps = devendo(os); if (!ps.length || passou(os)) return;
       ev.preventDefault(); ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-      abrirFolha(os, ps, { seguir: function () { b.click(); } });
+      abrirFolha(os, ps, { seguir: function () { try { PF145.ack = { os: os, onde: 'tarefa', em: Date.now() }; } catch (e) {} b.click(); } });
     } catch (e) { nota(e, 'última tarefa'); }
   }, true);
 
