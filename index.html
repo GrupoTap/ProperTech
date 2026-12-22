@@ -426,6 +426,11 @@
   CONFIRMA_V1 do PCM (ferramentas/blocos/CONFIRMA_V1.html) + bloco PF178 (o balao por cima das folhas do PCF). Linhas antigas
   mudadas no nucleo, no PCF V108 e no PCF_V122 (declaradas "PCF_V178 (#680)"). Chave de volta: localStorage pcm_v454 = 'off'
   (as janelas de antes; a mesma chave do PCM).
+  PCF_VNOVO340 · FOTO DA PECA VELHA E DA NOVA NA LINHA DA PECA · ProperCare-backlog#340 (P1 A) · SQL OS_PECA_FOTO (roda ANTES) ·
+  zero GAS. Em Pecas da OS (e no cartao da coleta) cada peca ganha "velha" e "nova", pela camera ou pela galeria; a foto sobe pela fila
+  de anexos de sempre e o par fica ligado a peca no banco. Na oficina com execucao ou teste no roteiro, a peca trocada sem o par avisa
+  na linha, ao abrir a execucao ou o teste e ao concluir a ultima tarefa: foto ou o motivo. Bloco PFNOVO340 no fim do body; tres
+  linhas inseridas no PCF_V145 (declaradas). Chave de volta: localStorage pcfNOVO340 = 'off'.
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -44482,6 +44487,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
       }
       h += '</div>';
     }
+    if (window.PFNOVO340) h += PFNOVO340.html(os, p, est === 'trocada' || !!(ch && ch.acao === 'trocada'), est === 'nao_trocada');   /* PCF_VNOVO340 (#340): linha inserida — 📷 velha × nova */
     return h + '</div>';
   }
   function servicoHtml(os, s) {
@@ -44517,6 +44523,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
     if (a.obs) m.push('Obs.: ' + esc(a.obs));
     h += '<div class="pf131-m">' + m.join(' · ') + '</div>';
     h += '<div class="pf131-st ' + (a.situacao === 'a_aprovar' ? 'nt' : 'tr') + '">' + situacaoTxt(a.situacao) + ' ☁️</div>';
+    if (window.PFNOVO340 && a.natureza === 'peca' && a.situacao === 'feito' && !saindo) h += PFNOVO340.html(os, a, true, false);   /* PCF_VNOVO340 (#340): linha inserida */
     if (saindo) return h + '<div class="pf131-st fi">⏳ Mudança guardada no celular — sobe ao servidor quando houver sinal</div></div>';
     if (!(a.por ? a.por === dono() : a.meu) || fechada) return h + '</div>';
     if (PF145.conf === key) {
@@ -44626,7 +44633,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
     ss.forEach(function (s) { var e = estEfetivo(s, pendenteDe(os, s.chave)); if (e === 'feito') feitos++; else if (e === 'nao_feito') nao++; });
     var tot = ps.length + ss.length, nAc = ac.length + pend.length;
     h += '<span class="pf131-res">' + (tot ? tot + ' aprovado' + (tot > 1 ? 's' : '') + ' · ' + feitos + ' feito' + (feitos !== 1 ? 's' : '') + (nao ? ' · ' + nao + ' não' : '') : '') +
-         (nAc ? (tot ? '<br>' : '') + '＋ ' + nAc + ' do campo' : '') + '</span></div>';
+         (nAc ? (tot ? '<br>' : '') + '＋ ' + nAc + ' do campo' : '') + (window.PFNOVO340 ? PFNOVO340.resumo(os) : '') + '</span></div>';   /* PCF_VNOVO340 (#340): + quantos pares faltam */
     var origem = (x.fonte === 'cache' || er) ? 'Lista de ' + esc(hhmm(x.ts)) + (x.fonte === 'cache' ? ' guardada no celular' : '') + (er ? ' — não consegui atualizar agora (' + esc(er.msg) + ')' : '') : '';
     if (origem) h += '<div class="pf131-nota av">' + origem + '.</div>';
     if (!tot && !nAc) {
@@ -53013,5 +53020,253 @@ html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1
 </style>
 <!-- ████ FIM PCF_V178 (PF178) ████ -->
 
+<!-- ████ INICIO PCF_VNOVO340 (PFNOVO340) · 📷 FOTO DA PEÇA VELHA E DA NOVA NA LINHA DA PEÇA · ProperCare-backlog#340 ████ -->
+<style id="pfNOVO340Css">
+.pf145 .pf340{margin-top:8px}.pf340-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pf340-c{display:flex;gap:4px;min-width:0}.pf340-c button{min-height:46px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer;padding:6px 8px}
+.pf340-c .a{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px}.pf340-c .g{flex:none;width:46px;padding:0}
+.pf340-c .a img{width:36px;height:36px;object-fit:cover;border-radius:6px}.pf340-c .a.tem{border-color:#22c55e}.pf340-c .a.falta{border-color:#f59e0b}
+.pf340 button:active,.pf340-sh button:active{opacity:.7;transform:scale(.98)}
+.pf340-n{font-size:12.5px;line-height:1.4;margin-top:6px;color:#94a3b8}.pf340-n.av{color:#fbbf24}.pf340-n.er{color:#fca5a5}
+.pf340-lk{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;padding:10px 4px;cursor:pointer}
+#pf340Folha{position:fixed;inset:0;z-index:100100;background:rgba(2,6,23,.72);display:flex;align-items:flex-end;justify-content:center}
+.pf340-sh{width:100%;max-width:640px;max-height:92vh;box-sizing:border-box;display:flex;flex-direction:column;padding:16px;border-radius:16px 16px 0 0;background:#0f172a;color:#e2e8f0}
+.pf340-sh h3{font-size:16px;margin:0}.pf340-ls{overflow:auto;margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.pf340-pc{border:1px solid #334155;border-radius:10px;padding:10px;min-width:0}.pf340-pc.ok{border-color:#22c55e}.pf340-pc b{overflow-wrap:anywhere}
+.pf340-at{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pf340-at button,.pf340-bt button{min-height:44px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font:600 13px/1.2 inherit;font-family:inherit;padding:8px 10px;cursor:pointer}
+.pf340-pc input{width:100%;box-sizing:border-box;min-height:44px;margin-top:8px;border-radius:8px;border:1px solid #475569;background:#020617;color:#f1f5f9;font-size:16px;padding:8px}
+.pf340-bt{display:flex;gap:8px;margin-top:10px;flex:none}.pf340-bt button{flex:1}.pf340-bt .go{background:#16a34a;border-color:#16a34a;color:#fff}.pf340-bt .go:disabled{opacity:.4}
+</style>
+<script>
+/* PCF_VNOVO340 (PFNOVO340) · ProperCare-backlog#340 (decisão P1 A) · par do SQL OS_PECA_FOTO (roda ANTES).
+   · Na linha de cada peça (Peças da OS e o cartão da coleta, PF145): "📷 velha" e "📷 nova", com a galeria ao lado.
+   · A foto sobe pelo caminho de sempre (pgpSendOrQueueDrive → fila de anexos → bucket → Drive) com um uid próprio; o par
+     (OS × peça × lado → uid da foto, ou o motivo) sobe por pc_os_peca_foto_salvar, com fila própria no celular (guarda antes de enviar).
+   · Obrigatória só na oficina com execução ou teste no roteiro (Reforma e afins) e só na peça TROCADA. Falta aparece na linha;
+     ao abrir o formulário de execução ou de teste, e ao concluir a última tarefa, uma folha pede a foto ou o motivo.
+   · Linhas inseridas no PF145: pecaHtml, acrescimoHtml e o resumo do cartão. Chave de volta: localStorage pcfNOVO340 = 'off'. */
+(function () {
+  'use strict';
+  if (window.PFNOVO340) return;
+  var X = window.PFNOVO340 = { versao: 'PCF_VNOVO340', log: [], srv: {}, voo: {}, falhaEm: {}, subindo: false, semSqlAte: 0, ack: null };
+  var FILA = 'pf340_fila_v1', CACHE = 'pf340_srv_v1', MINI = 'pf340_mini_v1', LADOS = [['velha', 'velha'], ['nova', 'nova']];
+  var ATALHOS = ['A peça velha já foi descartada', 'Sem acesso ao local', 'Peça interna, já montada'];
+  var DEFINITIVOS = { fora_da_lista: 1, cancelada: 1, uid_reusado: 1, motivo: 1, chave: 1, uid: 1, os: 1, lado: 1, foto: 1, formato: 1 };
+  function $(id) { return document.getElementById(id); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function nota(e, onde) { try { X.log.push(onde + ': ' + String((e && e.message) || e)); if (X.log.length > 40) X.log.shift(); } catch (x) {} }
+  function ler(k) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } }
+  function por(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function aviso(m) { try { showNotification(m); } catch (e) {} }
+  function dono() { try { var s = window.PROPER_SESSION || JSON.parse(localStorage.getItem('proper_session') || 'null'); return String((s && (s.id_tecnico || (s.tecnico && s.tecnico.id))) || ''); } catch (e) { return ''; } }
+  function sorteio(n) { var s = ''; while (s.length < n) s += Math.random().toString(36).slice(2); return s.slice(0, n); }
+  function ligado() { try { return localStorage.getItem('pcfNOVO340') !== 'off' && !!(window.PF145 && PF145.ativo()) && Date.now() >= X.semSqlAte; } catch (e) { return false; } }
+  X.ligado = ligado;
+  function pintar() { try { PF145.pintar(); } catch (e) {} pintarFolha(); }
+
+  // ── o que vale em cada lado: o que está na fila do celular vence o que o servidor disse ──
+  function vale(os, chave, lado) {
+    var f = ler(FILA), m = null;
+    Object.keys(f).forEach(function (k) { var i = f[k]; if (i.os === os && i.chave === chave && i.lado === lado && (!m || i.desde > m.desde)) m = i; });
+    if (m) return { foto: m.foto_uid || '', motivo: m.motivo || '', limpo: !!m.limpar, fila: true, recusa: m.recusa || '' };
+    var s = X.srv[os] || (ler(CACHE)[os] || {}).f || [], r = s.filter(function (x) { return x.chave === chave && x.lado === lado; })[0];
+    return r ? { foto: r.foto_uid || '', motivo: r.motivo || '' } : { foto: '', motivo: '' };
+  }
+  function resolvido(v) { return !v.recusa && !!(v.foto || v.motivo); }
+  function faltam(os, chave) { return LADOS.filter(function (l) { return !resolvido(vale(os, chave, l[0])); }).map(function (l) { return l[0]; }); }
+  function obrigatoria(os) {   // oficina com execução ou teste no roteiro
+    try { if (String(_pfOsId || '') !== String(os)) return false; return (_pfTarefas || []).some(function (t) { return /^auto:(exec_|teste_)/i.test(String(t.Tipo || '')); }); } catch (e) { return false; }
+  }
+
+  async function carregar(os) {
+    if (!os || X.voo[os] || !ligado() || (X.falhaEm[os] && Date.now() - X.falhaEm[os] < 60000)) return;
+    X.voo[os] = 1;
+    try {
+      var d = await PF145.rpc('pc_os_peca_fotos', { p_os: os });
+      if (!d || d.ok !== true || !Array.isArray(d.fotos)) throw new Error('resposta estranha');
+      X.srv[os] = d.fotos; delete X.falhaEm[os];
+      var c = ler(CACHE); c[os] = { f: d.fotos, ts: Date.now() };
+      Object.keys(c).sort(function (a, b) { return c[b].ts - c[a].ts; }).slice(20).forEach(function (k) { delete c[k]; });
+      por(CACHE, c);
+    } catch (e) {
+      X.falhaEm[os] = Date.now(); nota(e, 'carregar');
+      if (e && (e.pf145 === 'sem_sql' || e.status === 404)) X.semSqlAte = Date.now() + 30 * 60000;   // o banco ainda não tem: a linha volta ao de antes
+    } finally { delete X.voo[os]; pintar(); }
+  }
+  X.carregar = carregar;
+
+  function enfileirar(i) {
+    i.client_uid = 'pf340-' + Date.now().toString(36) + '-' + sorteio(8); i.desde = Date.now(); i.sub = dono();
+    if (!i.sub) { aviso('⚠ Sem o login do técnico neste celular — entre de novo pelo ProperHub.'); return false; }
+    var f = ler(FILA);
+    Object.keys(f).forEach(function (k) { if (f[k].os === i.os && f[k].chave === i.chave && f[k].lado === i.lado) delete f[k]; });   // só o último de cada lado importa
+    f[i.client_uid] = i;
+    if (!por(FILA, f)) { aviso('⚠ O celular está sem espaço — a foto NÃO foi ligada à peça. Libere espaço e tire de novo.'); return false; }
+    pintar(); subir(); return true;
+  }
+  async function subir() {
+    if (X.subindo || !ligado() || navigator.onLine === false) return;
+    X.subindo = true; var reler = {};
+    try {
+      var eu = dono(), ks = Object.keys(ler(FILA)).sort(function (a, b) { var f = ler(FILA); return f[a].desde - f[b].desde; });
+      for (var n = 0; n < ks.length; n++) {
+        var i = ler(FILA)[ks[n]]; if (!i || i.sub !== eu || i.recusa) continue;
+        try {
+          var r = await PF145.rpc('pc_os_peca_foto_salvar', { p: { os: i.os, chave: i.chave, lado: i.lado, foto_uid: i.foto_uid || null, motivo: i.motivo || null, limpar: i.limpar ? 'true' : null, client_uid: i.client_uid } });
+          if (!r || r.ok !== true || r.client_uid !== i.client_uid) throw new Error('o servidor não confirmou');
+          var f = ler(FILA); delete f[i.client_uid]; por(FILA, f);
+          X.srv[i.os] = (X.srv[i.os] || []).filter(function (x) { return !(x.chave === i.chave && x.lado === i.lado); }).concat(i.limpar ? [] : [r]);
+          reler[i.os] = 1;
+        } catch (e) {
+          nota(e, 'subir');
+          if (e && e.status === 400 && DEFINITIVOS[e.hint]) { var g = ler(FILA); if (g[i.client_uid]) { g[i.client_uid].recusa = e.message; por(FILA, g); } }   // fica na linha, com o porquê
+          else { if (e && e.status === 404) X.semSqlAte = Date.now() + 30 * 60000; break; }
+        }
+      }
+    } finally { X.subindo = false; pintar(); Object.keys(reler).forEach(carregar); }
+  }
+  X.subir = subir;
+
+  // ── a foto ──
+  var alvo = null;
+  function entrada(galeria) {
+    var id = galeria ? 'pf340Gal' : 'pf340Cam', e = $(id);
+    if (!e) {
+      e = document.createElement('input'); e.type = 'file'; e.accept = 'image/*'; e.id = id; e.style.display = 'none';
+      if (!galeria) e.setAttribute('capture', 'environment');   // o PF134 abre a câmera DENTRO da página
+      e.addEventListener('change', function () { var f = e.files && e.files[0], a = alvo; alvo = null; if (f && a) guardar(a, f); });
+      document.body.appendChild(e);
+    }
+    return e;
+  }
+  function mini(dataUrl) {
+    return new Promise(function (ok) { var i = new Image(); i.onerror = function () { ok(''); };
+      i.onload = function () { try { var c = document.createElement('canvas'), z = 72 / Math.max(i.width, i.height, 1); c.width = Math.max(1, i.width * z); c.height = Math.max(1, i.height * z); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .6)); } catch (e) { ok(''); } };
+      i.src = dataUrl; });
+  }
+  async function guardar(a, file) {
+    try {
+      var r = await compressPhotoForDrive(file), b64 = String(r.dataUrl || '').split(',')[1] || '';
+      if (!b64) throw new Error('foto vazia');
+      var uid = 'cm' + Date.now().toString(36) + sorteio(12), m = ler(MINI);
+      m[uid] = await mini(r.dataUrl); Object.keys(m).slice(0, -60).forEach(function (k) { delete m[k]; }); por(MINI, m);
+      if (!enfileirar({ os: a.os, chave: a.chave, lado: a.lado, foto_uid: uid })) return;
+      await pgpSendOrQueueDrive('photo', 'salvarFotosDrivePGP', { clientName: String(_pfOsId || '') === a.os ? (_pfOsCliente || '') : '', os_id: a.os, maquina_id: a.maq || '',
+        dataBase64: b64, mime: 'image/jpeg', fileName: 'peca_' + a.lado + '_' + uid + '.jpg', attachmentType: 'foto_tarefa', caption: 'Peça ' + a.lado + ' — ' + (a.desc || ''),
+        entityType: 'os_peca', entityId: a.os + '|' + a.chave + '|' + a.lado, createdBy: dono(), cm_uid: uid, client_uid: 'cmf:' + uid }, null);
+    } catch (e) { nota(e, 'foto'); aviso('⚠ Não consegui guardar essa foto. Tire de novo.'); }
+  }
+
+  // ── a linha da peça ──
+  function tira(os, p, trocada) {
+    var k = esc(os + '|' + p.chave), ob = trocada && obrigatoria(os), f = [], h = '', no = [];
+    h += '<div class="pf340-g">' + LADOS.map(function (l) {
+      var v = vale(os, p.chave, l[0]), im = v.foto && ler(MINI)[v.foto], ok = resolvido(v); if (!ok) f.push(l[1]);
+      if (v.motivo) no.push('<div class="pf340-n">Peça ' + l[1] + ' sem foto: ' + esc(v.motivo) + '</div>');
+      if (v.recusa) no.push('<div class="pf340-n er">⚠ A foto da ' + l[1] + ' não entrou: ' + esc(v.recusa) + '</div>');
+      if (v.fila && !v.recusa && !v.limpo) no.push('<div class="pf340-n">⏳ Foto da ' + l[1] + ' guardada no celular — sobe quando houver sinal</div>');
+      return '<div class="pf340-c"><button type="button" class="a' + (v.foto ? ' tem' : ob && !ok ? ' falta' : '') + '" data-pf340="cam" data-lado="' + l[0] + '" data-k="' + k + '">' + (im ? '<img alt="" src="' + esc(im) + '">' : v.foto ? '✓' : '📷') + ' ' + l[1] + '</button>' +
+        '<button type="button" class="g" aria-label="Foto da peça ' + l[1] + ' pela galeria" data-pf340="gal" data-lado="' + l[0] + '" data-k="' + k + '">🖼</button></div>'; }).join('') + '</div>' + no.join('');
+    if (ob && f.length) h += '<div class="pf340-n av">Falta a foto da ' + f.join(' e da ') + '. <button type="button" class="pf340-lk" data-pf340="motivo" data-k="' + k + '">Não foi possível</button></div>';
+    return h;
+  }
+  X.html = function (os, p, trocada, naoTrocada) {   // chamado pelo PF145 em cada peça
+    try {
+      if (!ligado() || naoTrocada) return '';
+      if (!X.srv[os] && !X.voo[os]) setTimeout(function () { carregar(os); }, 0);
+      return '<div class="pf340">' + tira(os, p, trocada) + '</div>';
+    } catch (e) { nota(e, 'linha'); return ''; }
+  };
+  // as peças trocadas da OS que ainda devem foto (o que a tela mostra: resposta do servidor ou da fila do PF145)
+  function devendo(os) {
+    if (!ligado() || !obrigatoria(os)) return [];
+    var x = PF145.dados[os], d = x && x.d; if (!d) return [];
+    return (d.pecas || []).filter(function (p) { return estado(os, p) === 'trocada'; })
+      .concat((d.acrescimos || []).filter(function (a) { return a.natureza === 'peca' && a.situacao === 'feito'; }))
+      .filter(function (p) { return faltam(os, p.chave).length; });
+  }
+  function estado(os, p) {
+    var f = ler('pf145_fila_v1'), m = null;
+    Object.keys(f).forEach(function (k) { var i = f[k]; if (i && i.tipo === 'peca' && i.os === os && i.chave === p.chave && (!m || i.desde > m.desde)) m = i; });
+    return PF145.t.estEfetivo(p, m);
+  }
+  X.devendo = devendo;
+  X.resumo = function (os) { try { var n = devendo(os).length; return n ? ' · 📷 ' + (n > 1 ? 'faltam ' + n + ' pares' : 'falta 1 par') : ''; } catch (e) { return ''; } };
+
+  // ── a folha: foto ou motivo ──
+  var F = null;
+  function abrirFolha(os, ps, op) {
+    fecharFolha(); F = { os: os, ps: ps, op: op || {} };
+    var o = document.createElement('div'); o.id = 'pf340Folha';
+    o.innerHTML = '<div class="pf340-sh" role="dialog" aria-modal="true" aria-label="Fotos das peças trocadas"><h3>Foto da peça velha e da nova</h3><div class="pf340-n" id="pf340Falta"></div><div class="pf340-ls">' + ps.map(function (p) {
+      return '<div class="pf340-pc" data-ch="' + esc(p.chave) + '"><b>' + esc(p.descricao) + '</b><div class="pf340 pf145" data-t="1" style="margin-top:8px"></div><div data-m="1"><div class="pf340-n">Não foi possível? Diga o motivo:</div><div class="pf340-at">' +
+        ATALHOS.map(function (a) { return '<button type="button" data-pf340="atalho" data-ch="' + esc(p.chave) + '">' + esc(a) + '</button>'; }).join('') + '</div>' +
+        '<input type="text" maxlength="200" placeholder="Motivo" autocomplete="off" data-lpignore="true" data-1p-ignore name="pf340_motivo_nofill" data-pf340-mo="' + esc(p.chave) + '"></div></div>'; }).join('') + '</div>' +
+      '<div class="pf340-bt"><button type="button" data-pf340="fechar">Voltar</button>' + (F.op.agoraNao ? '<button type="button" data-pf340="agoranao">Agora não</button>' : '') +
+      (F.op.seguir ? '<button type="button" class="go" data-pf340="seguir">Continuar</button>' : '') + '</div></div>';
+    document.body.appendChild(o); pintarFolha();
+  }
+  function fecharFolha() { var o = $('pf340Folha'); if (o) o.remove(); F = null; }
+  function pintarFolha() {
+    var o = $('pf340Folha'); if (!F || !o) return; var n = 0;
+    F.ps.forEach(function (p) {
+      var el = o.querySelector('[data-ch="' + p.chave + '"].pf340-pc'), falta = faltam(F.os, p.chave), t = el.querySelector('[data-t]'), h = tira(F.os, p, false);
+      if (falta.length) n++; el.classList.toggle('ok', !falta.length); if (t._h !== h) { t.innerHTML = h; t._h = h; }
+      el.querySelector('[data-m]').style.display = falta.length || document.activeElement === el.querySelector('input') ? '' : 'none';
+    });
+    $('pf340Falta').textContent = n ? (n > 1 ? 'Faltam ' + n + ' peças: ' : 'Falta 1 peça: ') + 'tire a foto ou diga por que não deu.' : 'Tudo certo.';
+    var s = o.querySelector('.go'); if (s) s.disabled = !!n;
+    F.falta = n;
+  }
+  function porMotivo(chave, m) { m = String(m || '').trim().slice(0, 200); if (m.length < 3) return; faltam(F.os, chave).forEach(function (l) { enfileirar({ os: F.os, chave: chave, lado: l, motivo: m }); }); }
+
+  function pecaDe(k) {
+    var i = k.indexOf('|'), os = k.slice(0, i), ch = k.slice(i + 1), x = PF145.dados[os], d = (x && x.d) || {};
+    var p = (d.pecas || []).concat(d.acrescimos || []).filter(function (q) { return q.chave === ch; })[0] || { chave: ch };
+    return { os: os, chave: ch, p: p };
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-pf340]') : null; if (!b || b.disabled) return;
+    ev.preventDefault(); ev.stopPropagation();
+    try {
+      var a = b.getAttribute('data-pf340'), q;
+      if (a === 'cam' || a === 'gal') { q = pecaDe(b.getAttribute('data-k')); alvo = { os: q.os, chave: q.chave, lado: b.getAttribute('data-lado'), desc: q.p.descricao, maq: q.p.maquina_id }; var e = entrada(a === 'gal'); e.value = ''; e.click(); }
+      else if (a === 'motivo') { q = pecaDe(b.getAttribute('data-k')); abrirFolha(q.os, [q.p]); }
+      else if (a === 'atalho') porMotivo(b.getAttribute('data-ch'), b.textContent);
+      else if (a === 'fechar') fecharFolha();
+      else if (a === 'agoranao' || a === 'seguir') { var s = F.op.seguir || F.op.agoraNao; X.ack = { os: F.os, em: Date.now() }; fecharFolha(); s(); }
+    } catch (e2) { nota(e2, 'toque'); }
+  }, true);
+  document.addEventListener('change', function (ev) { var c = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-pf340-mo'); if (c && F) { ev.target.blur(); porMotivo(c, ev.target.value); } });
+
+  // ── quando avisa: ao abrir a execução ou o teste, e ao concluir a última tarefa ──
+  function passou(os) { var k = X.ack && X.ack.os === os && Date.now() - X.ack.em < 60000; X.ack = null; return k; }
+  var oAbrir = window.pfAbrirForm;
+  if (typeof oAbrir === 'function') window.pfAbrirForm = function (tid) {
+    var eu = this, args = arguments;
+    try {
+      var os = String(_pfOsId || ''), t = (_pfTarefas || []).filter(function (x) { return String(x.Tarefa_ID) === String(tid); })[0], ps = t && /^auto:(exec_|teste_)/i.test(String(t.Tipo || '')) ? devendo(os) : [];
+      if (ps.length && !passou(os)) { var ir = function () { oAbrir.apply(eu, args); }; abrirFolha(os, ps, { seguir: ir, agoraNao: ir }); return Promise.resolve(); }
+    } catch (e) { nota(e, 'abrir formulário'); }
+    return oAbrir.apply(eu, args);
+  };
+  window.addEventListener('click', function (ev) {
+    try {
+      var b = ev.target && ev.target.closest && ev.target.closest('[id^="pfBtnConfirmar-"]'); if (!b || b.disabled) return;
+      var os = String(_pfOsId || ''), abertas = (_pfTarefas || []).filter(function (t) { return !/^(completo|dispensad|conclu|cancelad|nao_aplicavel|pulada)/i.test(String(t.Status || '').trim()); });
+      if (abertas.length !== 1 || String(abertas[0].Tarefa_ID) !== b.id.slice('pfBtnConfirmar-'.length)) return;
+      var ps = devendo(os); if (!ps.length || passou(os)) return;
+      ev.preventDefault(); ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      abrirFolha(os, ps, { seguir: function () { b.click(); } });
+    } catch (e) { nota(e, 'última tarefa'); }
+  }, true);
+
+  window.addEventListener('online', subir);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') subir(); });
+  setInterval(function () { try { if (document.visibilityState === 'visible' && Object.keys(ler(FILA)).length) subir(); } catch (e) {} }, 30000);
+  setTimeout(subir, 4000);
+})();
+</script>
+<!-- ████ FIM PCF_VNOVO340 (PFNOVO340) ████ -->
 </body>
 </html>
