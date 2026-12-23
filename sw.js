@@ -100,6 +100,7 @@ const CACHE = CACHE_BASE + 'v177';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V173 ↔  propertech-v175  (09/12 — 📏 pergunta do tipo Número no checklist da tarefa: medida com unidade e faixa; fora da faixa pede observação e foto — ProperCare-backlog#397)
 //        PCF_V174 ↔  propertech-v176  (10/12 — 🔎 a referência do item adicional vira busca: máquina, catálogo e Omie; sem internet, a lista do celular — ProperCare-backlog#62)
 //        PCF_V180 ↔  propertech-v177  (22/12 — 📷 foto da peça velha e da nova na linha da peça; leva junto o PCF V175 a V179, que saíram sem número novo aqui — ProperCare-backlog#340)
+//        PCF_VNOVO619 ↔  propertech-vNOVO619  (23/12 — 🔢 o número da OS à vista no cartão de Minhas OS e de Todas — ProperCare-backlog#619)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)

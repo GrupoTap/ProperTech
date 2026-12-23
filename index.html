@@ -434,7 +434,9 @@
   zero GAS. Em Pecas da OS (e no cartao da coleta) cada peca ganha "velha" e "nova", pela camera ou pela galeria; a foto sobe pela fila
   de anexos de sempre e o par fica ligado a peca no banco. Na oficina com execucao ou teste no roteiro, a peca trocada sem o par avisa
   na linha, ao abrir a execucao ou o teste e ao concluir a ultima tarefa: foto ou o motivo. Bloco PF180 no fim do body; tres
-  linhas inseridas no PCF_V145 (declaradas). Chave de volta: localStorage pcf180 = 'off'.
+  linhas inseridas no PCF_V145 (declaradas). Chave de volta: localStorage pcf180 = 'off'.  PCF_VNOVO619 · O NUMERO DA OS A VISTA NO CARTAO · ProperCare-backlog#619 · zero SQL, zero GAS. Minhas OS (cartao grande, Atrasadas,
+  Hoje, Proximos dias, Sem data, Aguardando, Travadas) e Todas as OS ganham o chip "OS 1234" (numero_os; sem ele, o id_os). Bloco
+  PFNOVO619 no fim do body, embrulha o PF129.render por fora. Chave de volta: localStorage pcfNOVO619 = 'off'.
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -53308,5 +53310,91 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V180 (PF180) ████ -->
+<!-- ████ INICIO PCF_VNOVO619 (PFNOVO619) · 🔢 O NÚMERO DA OS À VISTA NO CARTÃO DE MINHAS OS E DE TODAS · ProperCare-backlog#619 ████ -->
+<style id="pfNOVO619Css">
+/* PCF_VNOVO619 (PFNOVO619) — só vale com html.pfNOVO619 (chave pcfNOVO619 ligada; 'off' = o de antes). ProperCare-backlog#619.
+   O chip "OS 1234": a fonte do cartão, cinza, sem negrito; nunca quebra nem encolhe (o nome do cliente é que corta). */
+html.pfNOVO619 .pf129-p.pfNOVO619-os,html.pfNOVO619 .pf129-f.pfNOVO619-os{font-weight:500;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;
+  white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}
+html.pfNOVO619 .pf129-oc .top .pfNOVO619-os{font-size:12px;font-weight:500;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;
+  padding:2px 6px;white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}
+</style>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════════════
+   PCF_VNOVO619 (PFNOVO619) — ProperCare-backlog#619 · zero SQL · zero GAS · só tela.
+   Minhas OS e Todas as OS: o número da OS sempre à vista, num chip curto "OS 1234" (numero_os; sem ele, o id_os):
+     · cartão grande (CONTINUE / A SUA VEZ): o 1º item da faixa de fatos, antes de oficina/campo;
+     · cartões das listas (Atrasadas, Hoje, Próximos dias, Sem data, Aguardando, Travadas, Depois desta): a 1ª pílula;
+     · Todas as OS: no topo, ao lado do cliente (antes do selo de situação); a linha de baixo deixa de cair para "OS …".
+   Embrulha o PF129.render por FORA (depois do PF164) e ajusta os cartões que ele acabou de desenhar, uma vez só (marca
+   data-pfNOVO619); lê a OS da mesma lista do motor. Nada do motor muda.
+   Chave de volta: localStorage pcfNOVO619 = 'off' ⇒ o de antes (nem CSS nem chip).
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.PFNOVO619) return;
+  var X = window.PFNOVO619 = { versao: 'PCF_VNOVO619', erros: [] };
+  function nota(e, onde) { try { X.erros.push({ onde: onde, msg: String(e && e.message || e) }); if (X.erros.length > 30) X.erros.shift(); } catch (x) {} }
+  function ativo() { try { return localStorage.getItem('pcfNOVO619') !== 'off'; } catch (e) { return true; } }
+  X.ativo = ativo;
+  if (ativo()) document.documentElement.classList.add('pfNOVO619');
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function lista() { try { return (typeof _pfOsList !== 'undefined' && Array.isArray(_pfOsList)) ? _pfOsList : []; } catch (e) { return []; } }
+  function porId(id) { var L = lista(); for (var i = 0; i < L.length; i++) if (String(L[i] && L[i].id_os) === String(id)) return L[i]; return null; }
+  // uma regra só para os três cartões: o número da OS; sem ele, o id (numero_os pode vir NUMBER do Sheets)
+  function numOS(o) {
+    if (!o) return '';
+    var n = String(o.numero_os == null ? '' : o.numero_os).trim();
+    return n || String(o.id_os == null ? '' : o.id_os).trim();
+  }
+  X.numOS = numOS;
+  function chip(tag, cls, n) { return '<' + tag + ' class="' + cls + ' pfNOVO619-os" title="Número da OS">OS ' + esc(n) + '</' + tag + '>'; }
+
+  function ajustarAgora(card) {
+    card.setAttribute('data-pfNOVO619', '1');   // antes de mexer: uma exceção no meio não faz o próximo render repetir o chip
+    var n = numOS(porId(card.getAttribute('data-pf129-agora'))); if (!n) return;
+    var f = card.querySelector('.pf129-fatos'); if (!f) return;
+    f.insertAdjacentHTML('afterbegin', chip('span', 'pf129-f', n));
+  }
+  function ajustarLinha(row) {
+    row.setAttribute('data-pfNOVO619', '1');
+    var n = numOS(porId(row.getAttribute('data-pf129-os'))); if (!n) return;
+    var tx = row.querySelector('.pf129-tx'); if (!tx) return;
+    var p = tx.querySelector('.pf129-pills');
+    if (!p) { p = document.createElement('div'); p.className = 'pf129-pills'; tx.appendChild(p); }
+    p.insertAdjacentHTML('afterbegin', chip('span', 'pf129-p', n));
+  }
+  function ajustarTodas(card) {
+    card.setAttribute('data-pfNOVO619', '1');
+    var o = porId(card.getAttribute('data-pf129-os')), n = numOS(o); if (!n) return;
+    var top = card.querySelector('.top'); if (!top) return;
+    var c = top.querySelector('.c');
+    if (c) c.insertAdjacentHTML('afterend', chip('span', '', n)); else top.insertAdjacentHTML('beforeend', chip('span', '', n));
+    // a linha de baixo caía para "OS <número>" quando não havia máquina nem tipo: o número já está no topo
+    var s = card.querySelector('.s');
+    if (s && s.textContent.trim() === 'OS ' + String(o.numero_os || o.id_os)) s.remove();
+  }
+  function ajustar() {
+    if (!ativo()) return;
+    var box = document.getElementById('pf129Os'); if (!box) return;
+    [].forEach.call(box.querySelectorAll('.pf129-agora[data-pf129-agora]:not([data-pfNOVO619])'), function (c) { try { ajustarAgora(c); } catch (e) { nota(e, 'agora'); } });
+    [].forEach.call(box.querySelectorAll('.pf129-row[data-pf129-os]:not([data-pfNOVO619])'), function (r) { try { ajustarLinha(r); } catch (e) { nota(e, 'linha'); } });
+    [].forEach.call(box.querySelectorAll('.pf129-oc[data-pf129-os]:not([data-pfNOVO619])'), function (c) { try { ajustarTodas(c); } catch (e) { nota(e, 'todas'); } });
+  }
+  X.ajustar = ajustar;
+  // embrulho por FORA do PF129.render (o PF164 já embrulhou antes deste): o chip entra na mesma tarefa do desenho
+  try {
+    if (window.PF129 && typeof PF129.render === 'function' && !PF129.render.__pfNOVO619) {
+      var r0 = PF129.render;
+      var novo = function () { var r = r0.apply(this, arguments); try { ajustar(); } catch (e) { nota(e, 'render'); } return r; };
+      Object.keys(r0).forEach(function (k) { novo[k] = r0[k]; });
+      novo.__pfNOVO619 = true;
+      PF129.render = novo;
+    }
+  } catch (e) { nota(e, 'embrulho'); }
+  try { ajustar(); } catch (e) { nota(e, 'inicio'); }
+})();
+</script>
+<!-- ████ FIM PCF_VNOVO619 (PFNOVO619) ████ -->
 </body>
 </html>
