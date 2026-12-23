@@ -430,11 +430,11 @@
   (e a TAG so quando nao havia serie) passam a "TAG · S/N serie", so com o que existir, igual as listas do PCM: progresso por maquina e
   "Proxima", conferencia antes de enviar, "por que nao foi atendida?", avisos da preventiva e fila de envios. Uma regra so:
   pgpIdentMaq(tag, serie). Linhas antigas mudadas no lugar, declaradas "(#806)". Sem chave de volta (so texto).
-  PCF_VNOVO340 · FOTO DA PECA VELHA E DA NOVA NA LINHA DA PECA · ProperCare-backlog#340 (P1 A) · SQL OS_PECA_FOTO (roda ANTES) ·
+  PCF_V180 · FOTO DA PECA VELHA E DA NOVA NA LINHA DA PECA · ProperCare-backlog#340 (P1 A) · SQL OS_PECA_FOTO (roda ANTES) ·
   zero GAS. Em Pecas da OS (e no cartao da coleta) cada peca ganha "velha" e "nova", pela camera ou pela galeria; a foto sobe pela fila
   de anexos de sempre e o par fica ligado a peca no banco. Na oficina com execucao ou teste no roteiro, a peca trocada sem o par avisa
-  na linha, ao abrir a execucao ou o teste e ao concluir a ultima tarefa: foto ou o motivo. Bloco PFNOVO340 no fim do body; tres
-  linhas inseridas no PCF_V145 (declaradas). Chave de volta: localStorage pcfNOVO340 = 'off'.
+  na linha, ao abrir a execucao ou o teste e ao concluir a ultima tarefa: foto ou o motivo. Bloco PF180 no fim do body; tres
+  linhas inseridas no PCF_V145 (declaradas). Chave de volta: localStorage pcf180 = 'off'.
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -2024,8 +2024,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V179</title>
-<meta name="app-build" content="PCF_V179" data-date="2026-12-22">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V180</title>
+<meta name="app-build" content="PCF_V180" data-date="2026-12-22">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -44498,7 +44498,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
       }
       h += '</div>';
     }
-    if (window.PFNOVO340) h += PFNOVO340.html(os, p, est === 'trocada' || !!(ch && ch.acao === 'trocada'), est === 'nao_trocada', ch ? ch.acao : null);   /* PCF_VNOVO340 (#340): linha inserida — 📷 velha × nova */
+    if (window.PF180) h += PF180.html(os, p, est === 'trocada' || !!(ch && ch.acao === 'trocada'), est === 'nao_trocada', ch ? ch.acao : null);   /* PCF_V180 (#340): linha inserida — 📷 velha × nova */
     return h + '</div>';
   }
   function servicoHtml(os, s) {
@@ -44534,7 +44534,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
     if (a.obs) m.push('Obs.: ' + esc(a.obs));
     h += '<div class="pf131-m">' + m.join(' · ') + '</div>';
     h += '<div class="pf131-st ' + (a.situacao === 'a_aprovar' ? 'nt' : 'tr') + '">' + situacaoTxt(a.situacao) + ' ☁️</div>';
-    if (window.PFNOVO340 && a.natureza === 'peca' && a.situacao === 'feito' && !saindo) h += PFNOVO340.html(os, a, true, false);   /* PCF_VNOVO340 (#340): linha inserida */
+    if (window.PF180 && a.natureza === 'peca' && a.situacao === 'feito' && !saindo) h += PF180.html(os, a, true, false);   /* PCF_V180 (#340): linha inserida */
     if (saindo) return h + '<div class="pf131-st fi">⏳ Mudança guardada no celular — sobe ao servidor quando houver sinal</div></div>';
     if (!(a.por ? a.por === dono() : a.meu) || fechada) return h + '</div>';
     if (PF145.conf === key) {
@@ -44644,7 +44644,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
     ss.forEach(function (s) { var e = estEfetivo(s, pendenteDe(os, s.chave)); if (e === 'feito') feitos++; else if (e === 'nao_feito') nao++; });
     var tot = ps.length + ss.length, nAc = ac.length + pend.length;
     h += '<span class="pf131-res">' + (tot ? tot + ' aprovado' + (tot > 1 ? 's' : '') + ' · ' + feitos + ' feito' + (feitos !== 1 ? 's' : '') + (nao ? ' · ' + nao + ' não' : '') : '') +
-         (nAc ? (tot ? '<br>' : '') + '＋ ' + nAc + ' do campo' : '') + (window.PFNOVO340 ? PFNOVO340.resumo(os) : '') + '</span></div>';   /* PCF_VNOVO340 (#340): + quantos pares faltam */
+         (nAc ? (tot ? '<br>' : '') + '＋ ' + nAc + ' do campo' : '') + (window.PF180 ? PF180.resumo(os) : '') + '</span></div>';   /* PCF_V180 (#340): + quantos pares faltam */
     var origem = (x.fonte === 'cache' || er) ? 'Lista de ' + esc(hhmm(x.ts)) + (x.fonte === 'cache' ? ' guardada no celular' : '') + (er ? ' — não consegui atualizar agora (' + esc(er.msg) + ')' : '') : '';
     if (origem) h += '<div class="pf131-nota av">' + origem + '.</div>';
     if (!tot && !nAc) {
@@ -53030,8 +53030,8 @@ html.pf129.pf130.pf158 .machine-panel > .pgp-missing-alert:active{background:#f1
 </style>
 <!-- ████ FIM PCF_V178 (PF178) ████ -->
 
-<!-- ████ INICIO PCF_VNOVO340 (PFNOVO340) · 📷 FOTO DA PEÇA VELHA E DA NOVA NA LINHA DA PEÇA · ProperCare-backlog#340 ████ -->
-<style id="pfNOVO340Css">
+<!-- ████ INICIO PCF_V180 (PF180) · 📷 FOTO DA PEÇA VELHA E DA NOVA NA LINHA DA PEÇA · ProperCare-backlog#340 ████ -->
+<style id="pf180Css">
 .pf145 .pf340{margin-top:8px}.pf340-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pf340-c{display:flex;gap:4px;min-width:0}.pf340-c button{min-height:46px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer;padding:6px 8px}
 .pf340-c .a{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px}.pf340-c .g{flex:none;width:46px;padding:0}
@@ -53054,17 +53054,17 @@ html.pf129 .pf340-sh{background:#fff;color:#0f172a}html.pf129 .pf340-pc{border-c
 html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 </style>
 <script>
-/* PCF_VNOVO340 (PFNOVO340) · ProperCare-backlog#340 (decisão P1 A) · par do SQL OS_PECA_FOTO (roda ANTES).
+/* PCF_V180 (PF180) · ProperCare-backlog#340 (decisão P1 A) · par do SQL OS_PECA_FOTO (roda ANTES).
    · Na linha de cada peça (Peças da OS e o cartão da coleta, PF145): "📷 velha" e "📷 nova", com a galeria ao lado.
    · A foto sobe pelo caminho de sempre (pgpSendOrQueueDrive → fila de anexos → bucket → Drive) com um uid próprio; o par
      (OS × peça × lado → uid da foto, ou o motivo) sobe por pc_os_peca_foto_salvar, com fila própria no celular (guarda antes de enviar).
    · Obrigatória só na oficina com execução ou teste no roteiro (Reforma e afins) e só na peça TROCADA. Falta aparece na linha;
      ao abrir o formulário de execução ou de teste, e ao concluir a última tarefa, uma folha pede a foto ou o motivo.
-   · Linhas inseridas no PF145: pecaHtml, acrescimoHtml e o resumo do cartão. Chave de volta: localStorage pcfNOVO340 = 'off'. */
+   · Linhas inseridas no PF145: pecaHtml, acrescimoHtml e o resumo do cartão. Chave de volta: localStorage pcf180 = 'off'. */
 (function () {
   'use strict';
-  if (window.PFNOVO340) return;
-  var X = window.PFNOVO340 = { versao: 'PCF_VNOVO340', log: [], chk: {}, err: {}, indo: {}, srv: {}, voo: {}, falhaEm: {}, subindo: false, semSqlAte: 0, ack: null };
+  if (window.PF180) return;
+  var X = window.PF180 = { versao: 'PCF_V180', log: [], chk: {}, err: {}, indo: {}, srv: {}, voo: {}, falhaEm: {}, subindo: false, semSqlAte: 0, ack: null };
   var FILA = 'pf340_fila_v1', CACHE = 'pf340_srv_v1', MINI = 'pf340_mini_v1', LADOS = [['velha', 'velha'], ['nova', 'nova']];
   var ATALHOS = ['A peça velha já foi descartada', 'Sem acesso ao local', 'Peça interna, já montada'];
   var DEFINITIVOS = { fora_da_lista: 1, cancelada: 1, uid_reusado: 1, motivo: 1, chave: 1, uid: 1, os: 1, lado: 1, foto: 1, formato: 1 };
@@ -53076,7 +53076,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   function aviso(m) { try { showNotification(m); } catch (e) {} }
   function dono() { try { var s = window.PROPER_SESSION || JSON.parse(localStorage.getItem('proper_session') || 'null'); return String((s && (s.id_tecnico || (s.tecnico && s.tecnico.id))) || ''); } catch (e) { return ''; } }
   function sorteio(n) { var s = ''; while (s.length < n) s += Math.random().toString(36).slice(2); return s.slice(0, n); }
-  function ligado() { try { return localStorage.getItem('pcfNOVO340') !== 'off' && !!(window.PF145 && PF145.ativo()) && Date.now() >= X.semSqlAte; } catch (e) { return false; } }
+  function ligado() { try { return localStorage.getItem('pcf180') !== 'off' && !!(window.PF145 && PF145.ativo()) && Date.now() >= X.semSqlAte; } catch (e) { return false; } }
   X.ligado = ligado;
   function pintar() { try { PF145.pintar(); } catch (e) {} pintarFolha(); }
 
@@ -53307,6 +53307,6 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   setTimeout(subir, 4000);
 })();
 </script>
-<!-- ████ FIM PCF_VNOVO340 (PFNOVO340) ████ -->
+<!-- ████ FIM PCF_V180 (PF180) ████ -->
 </body>
 </html>
