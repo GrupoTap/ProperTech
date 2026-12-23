@@ -53312,11 +53312,11 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 <!-- ████ FIM PCF_V180 (PF180) ████ -->
 <!-- ████ INICIO PCF_VNOVO619 (PFNOVO619) · 🔢 O NÚMERO DA OS À VISTA NO CARTÃO DE MINHAS OS E DE TODAS · ProperCare-backlog#619 ████ -->
 <style id="pfNOVO619Css">
-/* PCF_VNOVO619 (PFNOVO619) — só vale com html.pfNOVO619 (chave pcfNOVO619 ligada; 'off' = o de antes). ProperCare-backlog#619.
+/* PCF_VNOVO619 (PFNOVO619) — esta <style> PRÓPRIA é a que a chave desliga (pcfNOVO619 = 'off' = o de antes; #676). ProperCare-backlog#619.
    O chip "OS 1234": a fonte do cartão, cinza, sem negrito; nunca quebra nem encolhe (o nome do cliente é que corta). */
-html.pfNOVO619 .pf129-p.pfNOVO619-os,html.pfNOVO619 .pf129-f.pfNOVO619-os{font-weight:500;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;
+.pf129-p.pfNOVO619-os,.pf129-f.pfNOVO619-os{font-weight:500;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;
   white-space:nowrap;flex-shrink:0}
-html.pfNOVO619 .pf129-oc .top .pfNOVO619-os{font-size:11.5px;font-weight:500;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;
+.pf129-oc .top .pfNOVO619-os{font-size:11.5px;font-weight:500;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;
   padding:2px 6px;white-space:nowrap;flex-shrink:0}
 </style>
 <script>
@@ -53328,7 +53328,7 @@ html.pfNOVO619 .pf129-oc .top .pfNOVO619-os{font-size:11.5px;font-weight:500;col
      · Todas as OS: no topo, ao lado do cliente (antes do selo de situação); a linha de baixo deixa de cair para "OS …".
    Embrulha o PF129.render por FORA (depois do PF164) e ajusta os cartões que ele acabou de desenhar, uma vez só (marca
    data-pfNOVO619); lê a OS da mesma lista do motor. Nada do motor muda.
-   Chave de volta: localStorage pcfNOVO619 = 'off' ⇒ o de antes (nem CSS nem chip).
+   Chave de volta: localStorage pcfNOVO619 = 'off' ⇒ o de antes (a <style> do bloco desligada e nenhum chip).
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -53337,7 +53337,7 @@ html.pfNOVO619 .pf129-oc .top .pfNOVO619-os{font-size:11.5px;font-weight:500;col
   function nota(e, onde) { try { X.erros.push({ onde: onde, msg: String(e && e.message || e) }); if (X.erros.length > 30) X.erros.shift(); } catch (x) {} }
   function ativo() { try { return localStorage.getItem('pcfNOVO619') !== 'off'; } catch (e) { return true; } }
   X.ativo = ativo;
-  if (ativo()) document.documentElement.classList.add('pfNOVO619');
+  try { var css = document.getElementById('pfNOVO619Css'); if (css && !ativo()) css.disabled = true; } catch (e) {}
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function lista() { try { return (typeof _pfOsList !== 'undefined' && Array.isArray(_pfOsList)) ? _pfOsList : []; } catch (e) { return []; } }
   function porId(id) { var L = lista(); for (var i = 0; i < L.length; i++) if (String(L[i] && L[i].id_os) === String(id)) return L[i]; return null; }
@@ -53348,7 +53348,7 @@ html.pfNOVO619 .pf129-oc .top .pfNOVO619-os{font-size:11.5px;font-weight:500;col
     return n || String(o.id_os == null ? '' : o.id_os).trim();
   }
   X.numOS = numOS;
-  function chip(tag, cls, n) { return '<' + tag + ' class="' + cls + ' pfNOVO619-os" title="Número da OS">OS ' + esc(n) + '</' + tag + '>'; }
+  function chip(tag, cls, n) { return '<' + tag + ' class="' + cls + ' pfNOVO619-os">OS ' + esc(n) + '</' + tag + '>'; }
 
   function ajustarAgora(card) {
     card.setAttribute('data-pfNOVO619', '1');   // antes de mexer: uma exceção no meio não faz o próximo render repetir o chip
