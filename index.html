@@ -2466,6 +2466,9 @@ function pgpEnsureJsPDF() {
   window._pgpJsPdfLoading = new Promise(function (resolve) {
     var sc = document.createElement('script');
     sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+    /* SRI (ProperCare-backlog#362): sem o hash certo o navegador recusa a copia do CDN */
+    sc.integrity = 'sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==';
+    sc.crossOrigin = 'anonymous';
     sc.onload = function () { resolve(!!(window.jspdf && window.jspdf.jsPDF)); };
     sc.onerror = function () { resolve(false); };
     document.head.appendChild(sc);
