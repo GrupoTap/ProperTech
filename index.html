@@ -53483,12 +53483,20 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
       var p = ps[pid]; if (!p || typeof p !== 'object' || fx[pid] || p.na === true) return;
       var nome = String(p.name == null ? '' : p.name).trim(); if (!nome || nome === pid) return;   // sem nome não há o que conferir
       out.push({ pid: String(pid), nome: nome.slice(0, 200), ref: String(p.ref == null ? '' : p.ref).trim().slice(0, 120),
-                 intervalo: horas(p.interval), ultima: horas(p.lastChange) });
+                 intervalo: horas(p.interval) || null, ultima: horas(p.lastChange) || null });   // 0 = "não sei" no cadastro: não se mostra como dado
     });
     out.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR') || (a.pid < b.pid ? -1 : 1); });
     return out;
   };
-  function jaItem(i) { var m = {}; lerItens(i).forEach(function (it) { if (it.ref_fonte === 'peca_maquina' && it.ref_id) m[String(it.ref_id)] = 1; }); return m; }
+  // o item guarda de qual cartão nasceu (pm_pid): o PF174 solta ref_id/ref_fonte quando o técnico mexe na Referência, e o cartão não pode voltar
+  function jaItem(i) {
+    var m = {};
+    lerItens(i).forEach(function (it) {
+      if (it.pm_pid) m[String(it.pm_pid)] = 1;
+      if (it.ref_fonte === 'peca_maquina' && it.ref_id) m[String(it.ref_id)] = 1;
+    });
+    return m;
+  }
   P.pendentes = function (i) {   // os cartões à vista: nem viraram item, nem saíram desta visita
     if (!P.ativo()) return [];
     var ja = jaItem(i), fora = lerFora(i);
@@ -53545,7 +53553,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (lista.length >= MAX) { try { showNotification('⚠ Máximo de ' + MAX + ' itens adicionais por máquina.'); } catch (e) {} return false; }
     var d = detalhe(p);
     var it = { uid: novoUid(), nome: p.nome, estado: estado, medicao: '', obs: '', ts: Date.now(), teveNome: true,
-               ref: p.ref, ref_id: p.pid, ref_fonte: 'peca_maquina', ref_esc: p.ref, ref_rot: p.nome + (d ? ' · ' + d : ''),
+               ref: p.ref, ref_id: p.pid, ref_fonte: 'peca_maquina', ref_esc: p.ref, ref_rot: p.nome + (d ? ' · ' + d : ''), pm_pid: p.pid,
                pm468: p.intervalo != null ? String(p.intervalo) : '' };
     aoEstado(i, it);
     lista.push(it); h.value = JSON.stringify(lista);
@@ -53561,11 +53569,10 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     } else if (it.int_auto && String(it.intervalo || '') === String(it.int_auto)) { it.intervalo = ''; delete it.int_auto; }
   }
   // chamado pelo V117 depois de trocar o estado de um item (linha marcada): só mexe em item que nasceu de um cartão
-  P.depoisEstado = function (i, uid, card) {
-    if (!P.ativo()) return;
+  P.depoisEstado = function (i, uid, card) {   // vale também com a chave desligada: o intervalo que veio sozinho tem de sair
     var h = hid(i, 'itens_extras'); if (!h) return;
     var lista = lerItens(i), it = lista.filter(function (x) { return x.uid === uid; })[0];
-    if (!it || !it.pm468 || it.ref_fonte !== 'peca_maquina') return;
+    if (!it || !it.pm_pid) return;
     var antes = String(it.intervalo || '');
     aoEstado(i, it);
     if (String(it.intervalo || '') === antes) return;
@@ -53584,10 +53591,14 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     var i = parseInt(String(box.id).replace('pfpmBox', ''), 10), a = b.getAttribute('data-pfpm');
     var card = b.closest('.pfpm-card'), pid = card ? card.getAttribute('data-pfpm-pid') : '';
     ev.stopPropagation();
+    // o cartão tocado some e o vizinho sobe para o mesmo lugar: o 2º toque de um toque duplo não pode cair nele
+    if (Date.now() - (box.__pfpmT || 0) < 400) return;
     try {
-      if (a === 'est') P.marcar(i, pid, b.getAttribute('data-v'));
+      var fez = true;
+      if (a === 'est') fez = P.marcar(i, pid, b.getAttribute('data-v'));
       else if (a === 'fora') P.tirar(i, pid);
       else if (a === 'volta') P.voltar(i);
+      if (fez) box.__pfpmT = Date.now();
     } catch (e) { nota(e, 'clique'); }
   }, false);
   // o horímetro da visita muda a conta do vencimento
