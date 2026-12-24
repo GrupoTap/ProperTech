@@ -15668,6 +15668,7 @@ async function pgpRestaurarColetaGravada(midx, eq){
     }
     try{ (window._PGP_COLETA_REPOSTA = window._PGP_COLETA_REPOSTA || {})[String(idx)] = 1; }catch(_){}
 
+    try{ if(d.em_correcao && window.PFNOVO599 && PFNOVO599.ativo()) PFNOVO599.emCorrecao(idx); }catch(_){}   // PCF_VNOVO599 (#599): OS reaberta, a leitura menor pode ser a correção
     const v = d.visita || {};
     const parts = d.parts || {};
 
@@ -53476,7 +53477,7 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
 (function () {
   'use strict';
   if (window.PFNOVO599) return;
-  var X = window.PFNOVO599 = { versao: 'PCF_VNOVO599', erros: [], hist: {} };
+  var X = window.PFNOVO599 = { versao: 'PCF_VNOVO599', erros: [], hist: {}, corr: {} };
   function nota(e, onde) { try { X.erros.push({ onde: onde, msg: String(e && e.message || e) }); if (X.erros.length > 30) X.erros.shift(); } catch (x) {} }
   function ativo() { try { return localStorage.getItem('pcfNOVO599') !== 'off'; } catch (e) { return true; } }
   X.ativo = ativo;
@@ -53515,10 +53516,11 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
     var eq = maquina(i); if (!eq) return null;
     var c = eq._horimCalib || {}, temCalib = c.ultimo_real != null && Number(c.ultimo_real) > 0;
     var v = temCalib ? Number(c.ultimo_real) : inteiro(eq.hourTotal);
+    v = Math.trunc(v);   // o número da tela é inteiro: 6500 não pode ser "menor" que 6500,5
     if (!(v > 0)) return null;
     var u = { v: v, dia: dia(c.ultimo_real_at) || dia(eq.lastVisit), origem: '' }, h = X.hist[idDe(i)];
     if (temCalib && Array.isArray(h)) {
-      var l = h.filter(function (r) { return inteiro(r.real) === Math.trunc(v); })[0];
+      var l = h.filter(function (r) { return inteiro(r.real) === v; })[0];
       if (l) {
         u.dia = dia(l.data) || u.dia;
         ORIGENS.some(function (o) { if (o[0].test(String(l.origem || l.tipo_registro || ''))) { u.origem = o[1]; return true; } });
@@ -53547,6 +53549,9 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
     var u = ultima(i), t = X.tolerancia(i, e);
     return { v: e, de: Math.max(u ? u.v : 0, e - t), ate: e + t, tol: t };
   }
+  // OS reaberta no PCM para corrigir a coleta (pgpRestaurarColetaGravada avisa): a última leitura é a que está sendo corrigida
+  function chaveCorr(i) { return idDe(i) + '|' + String(window._PGP_OS_ID || ''); }
+  X.emCorrecao = function (i) { X.corr[chaveCorr(i)] = true; agendar(); };
   function diaLeitura(i) { return val(i, 'data_leitura') || pcfHojeISO(); }
   // 'vazio' | 'menor' | 'painel' | 'correcao' | 'fora' | 'dentro' | 'semref'
   function situacao(i) {
@@ -53555,7 +53560,7 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
     if (!(n > 0)) return s;
     if (u && n < u.v) {
       if (val(i, 'horim_painel')) s.est = 'painel';
-      else s.est = (u.dia && diaLeitura(i) <= u.dia) ? 'correcao' : 'menor';
+      else s.est = X.corr[chaveCorr(i)] || (u.dia && diaLeitura(i) <= u.dia) ? 'correcao' : 'menor';
     } else if (!e) s.est = 'semref';
     else { s.dif = n - e.v; s.est = Math.abs(s.dif) <= e.tol ? 'dentro' : 'fora'; }
     return s;
@@ -53573,10 +53578,22 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
 
   // ── as linhas nas Observações: reescritas a cada vez, nunca acumulam (mesmo prefixo do PF128: não contam como edição) ──
   var MINHAS = /^\[Horímetro · (painel trocado|horas em carga)/;
-  function anotar(i) {
+  var LP = /^\[Horímetro · painel trocado ou zerado em (\d{2})\/(\d{2})\/(\d{4})/, LC = /^\[Horímetro · horas em carga: ([\d.]+) h/;
+  // coleta que voltou do servidor traz as linhas e não os campos: enquanto o técnico não mexe, a linha repõe o campo
+  function mexeu(i, o) { var c = $('pfNOVO599Card' + i); if (c) (c.__mx || (c.__mx = {}))[o] = true; }
+  function intocado(i, o) { var c = $('pfNOVO599Card' + i); return !!c && !(c.__mx && c.__mx[o]); }
+  function linhaObs(i, re) { var a = val(i, 'obs_gerais').split('\n'); for (var k = 0; k < a.length; k++) if (re.test(a[k])) return a[k]; return ''; }
+  function repor(i) {
+    var m, e;
+    if (intocado(i, 'carga') && !val(i, 'horim_carga') && (m = LC.exec(linhaObs(i, LC))) && (e = campo(i, 'horim_carga'))) e.value = String(inteiro(m[1]));
+    if (intocado(i, 'painel') && !val(i, 'horim_painel') && (m = LP.exec(linhaObs(i, LP))) && (e = campo(i, 'horim_painel'))) e.value = m[3] + '-' + m[2] + '-' + m[1];
+  }
+  function anotar(i, linhaAntes) {
     var el = campo(i, 'obs_gerais'); if (!el) return;
+    repor(i);
     var s = situacao(i), carga = inteiro(val(i, 'horim_carga')), ls = [];
     if (s.est === 'painel') ls.push('[Horímetro · painel trocado ou zerado em ' + dma(val(i, 'horim_painel')) + ', informado pelo técnico: o display mostra ' + br(s.n) + ' h e a última leitura era ' + br(s.u.v) + ' h' + (s.u.dia ? ' em ' + dma(s.u.dia) : '') + ']');
+    else if (intocado(i, 'painel') && (linhaObs(i, LP) || linhaAntes)) ls.push(linhaObs(i, LP) || linhaAntes);   // o escritório já aceitou o painel: a palavra do técnico fica
     if (carga > 0) ls.push('[Horímetro · horas em carga: ' + br(carga) + ' h]');
     var antes = String(el.value || '');
     if (!ls.length && !antes.split('\n').some(function (l) { return MINHAS.test(l); })) return;
@@ -53624,6 +53641,9 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
   function por(el, prop, v) { if (el && el[prop] !== v) el[prop] = v; }
   function pintar(i, c) {
     var q = function (s) { return c.querySelector(s); };
+    var dono = idDe(i);
+    if (c.__dono !== dono) { if (c.__dono) { c.__mx = {}; ['.h-dia', '.h-data', '.h-carga'].forEach(function (k) { q(k).hidden = true; }); q('[data-h="carga"]').hidden = false; } c.__dono = dono; }   // outra máquina no mesmo painel
+    repor(i);
     var s = situacao(i), u = s.u, e = s.e, nf = fotos(i), nd = !nf && semDisplay(i), exige = obrigatorio(i) && preventiva();
     // referência
     var dl = diaLeitura(i), hoje = dl === pcfHojeISO(), eq = maquina(i);
@@ -53645,7 +53665,7 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
     var cor = '', sem = '', pl = ['', ''], ult = u ? '(' + br(u.v) + ' h' + (u.dia ? ' em ' + dm(u.dia) : '') + ')' : '';
     if (s.est === 'menor') { cor = 'r'; pl = ['r', 'Menor que a última']; sem = '<b>Menor que a última leitura</b> ' + ult + '. O que houve?'; }
     else if (s.est === 'painel') { cor = 'a'; pl = nf ? ['a', 'Painel trocado'] : ['r', 'Falta a foto']; sem = '<b>Painel trocado ou zerado em ' + dm(val(i, 'horim_painel')) + '.</b> O escritório vai confirmar.' + (nf ? '' : ' A foto do display é obrigatória.'); }
-    else if (s.est === 'correcao') { cor = 'a'; pl = ['a', 'Confira']; sem = '<b>Menor que a leitura ' + (u.dia === dl ? 'já gravada neste dia' : 'gravada depois') + '</b> ' + ult + '. Confira o número e a data. Se é uma correção, siga.'; }
+    else if (s.est === 'correcao') { cor = 'a'; pl = ['a', 'Confira']; sem = X.corr[chaveCorr(i)] ? '<b>Menor que a última leitura</b> ' + ult + '. A OS foi reaberta: se é uma correção, siga.' : '<b>Menor que a leitura ' + (u.dia === dl ? 'já gravada neste dia' : 'gravada depois') + '</b> ' + ult + '. Confira o número e a data. Se é uma correção, siga.'; }
     else if (s.est === 'fora') { cor = 'a'; pl = ['a', 'Confira']; sem = '<b>' + br(Math.abs(s.dif)) + ' h ' + (s.dif > 0 ? 'acima' : 'abaixo') + ' do esperado.</b> Olhe o display de novo. Se é isso mesmo, siga.'; }
     else if (s.est === 'dentro') { cor = 'g'; pl = ['g', '✓ Conferido']; sem = '✓ Dentro do esperado.'; }
     else if (s.est === 'semref') pl = ['g', '✓ Preenchido'];
@@ -53681,6 +53701,7 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
   document.addEventListener('input', function (ev) {
     var k = ev.target && ev.target.dataset && ev.target.dataset.key, m = /^m(\d+)_(horimetro|horim_carga)$/.exec(k || ''); if (!m) return;
     var i = +m[1], pn = campo(i, 'horim_painel');
+    if (ev.isTrusted) mexeu(i, m[2] === 'horimetro' ? 'painel' : 'carga');
     if (m[2] === 'horimetro' && pn && pn.value) { clearTimeout(pn.__t); pn.__t = setTimeout(function () { var s = situacao(i); if (s.n > 0 && s.est !== 'painel') { gravar(i, 'horim_painel', ''); } }, 700); }
     digitou();
   }, true);
@@ -53697,9 +53718,9 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
     try {
       if (a === 'nd') { var it = vagaFoto(i), n = it && it.querySelector('.photo-nd-btn'); if (n) n.click(); }
       else if (a === 'outra') abrirFotoPicker($('m' + i + '_btn_foto_horimetro'), 'linked', i, 'horimetro');
-      else if (a === 'errado') { gravar(i, 'horimetro', ''); pfConferirLeitura(i); focar(i); }
+      else if (a === 'errado') { mexeu(i, 'painel'); gravar(i, 'horimetro', ''); pfConferirLeitura(i); focar(i); }
       else if (a === 'painel') gravar(i, 'horim_painel', diaLeitura(i));
-      else if (a === 'desfaz') { gravar(i, 'horim_painel', ''); c.querySelector('.h-dia').hidden = true; }
+      else if (a === 'desfaz') { mexeu(i, 'painel'); gravar(i, 'horim_painel', ''); anotar(i); c.querySelector('.h-dia').hidden = true; }
       else if (a === 'dia') { cx = c.querySelector('.h-dia'); cx.hidden = !cx.hidden; d.value = val(i, 'horim_painel'); d.max = diaLeitura(i); var u = ultima(i); d.min = u && u.dia ? u.dia : ''; }
       else if (a === 'data') { cx = c.querySelector('.h-data'); cx.hidden = !cx.hidden; }
       else if (a === 'carga') { c.querySelector('.h-carga').hidden = false; b.hidden = true; campo(i, 'horim_carga').focus(); }
@@ -53759,8 +53780,8 @@ html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;f
   // ⚠ SOBRESCREVE PF128_tripwireHorimetro: ele reescreve as linhas "[Horímetro · …" das Observações; as deste bloco voltam depois
   var _tw = window.PF128_tripwireHorimetro;
   if (typeof _tw === 'function') window.PF128_tripwireHorimetro = async function (i) {
-    var r = await _tw.apply(this, arguments);
-    try { if (r && r.ok) anotar(i); } catch (e) { nota(e, 'linhas'); }
+    var antes = linhaObs(i, LP), r = await _tw.apply(this, arguments);
+    try { if (r && r.ok) anotar(i, antes); } catch (e) { nota(e, 'linhas'); }
     return r;
   };
   // ⚠ SOBRESCREVE gerarPDF e gerarPDFConsolidado: o PDF tirado antes do envio também leva as linhas
