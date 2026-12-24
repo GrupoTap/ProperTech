@@ -53454,8 +53454,6 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
   if (window.PFNOVO438) return;
   var X = window.PFNOVO438 = { versao: 'PCF_VNOVO438', erros: [], op: {}, voo: {}, conf: '', subindo: false };
   var FILA = 'pf_rua_fila_v1', OPS = 'pf_rua_opcoes_v1', OFF = 'pcfNOVO438', MAX = 1900000;
-  var DEFINITIVOS = { formato: 1, uid: 1, uid_reusado: 1, os: 1, cancelada: 1, os_fechada: 1, data: 1, loja: 1, autorizada: 1, autorizada_por: 1, itens: 1, maquina: 1, foto: 1,
-                      substitui: 1, nao_e_seu: 1, ja_retirado: 1, limite: 1, chave: 1, motivo: 1 };
   function $(id) { return document.getElementById(id); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function nota(e, onde) { try { X.erros.push(onde + ': ' + String((e && e.message) || e)); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
@@ -53471,6 +53469,7 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
   function dados(os) { try { return (PF145.dados[os] || {}).d || ((ler('pf145_itens_v1')[os] || {}).d) || null; } catch (e) { return null; } }
   function ligado() { try { return localStorage.getItem(OFF) !== 'off' && !!(window.PF145 && PF145.ativo()); } catch (e) { return false; } }
   X.ligado = ligado;
+  function reler(os, m) { try { PF145.ger[os] = (PF145.ger[os] || 0) + 1; PF145.carregar(os, m); } catch (e) { nota(e, 'reler'); } }   // uma leitura em voo, de antes, não vale mais
   function pintar() { try { PF145.pintar(); } catch (e) {} }
 
   // a pintura guardada enquanto se digitava (o PF145 a solta quando o cursor sai) é velha depois de um toque: sai antes dele
@@ -53509,7 +53508,7 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
     var r = await PF145.rpc('pc_os_compra_lancar', { p: Object.assign({}, it.p, { client_uid: it.uid, os: it.os, dono: it.sub }) });
     if (!r || r.ok !== true || r.client_uid !== it.uid) throw new Error('o servidor não confirmou');
     mudar(it.uid, function (x) { x.lancada = r.compra; x.erro = ''; });
-    PF145.carregar(it.os, 'compra na rua');
+    reler(it.os, 'compra na rua');
     var f = r.foto || {};
     if (f.estado !== 'reservado' || it.p.manter_foto) return tirar(it.uid);                // já confirmada, cancelada, ou a foto é a da compra anterior
     var img = await pgpIdbGet(chaveFoto(it.uid));
@@ -53520,7 +53519,7 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
       if (c && c.motivo === 'recusado') { mudar(it.uid, function (x) { x.semFoto = true; x.erro = ''; }); return; }
       throw new Error('a foto ainda não foi confirmada');
     }
-    tirar(it.uid); PF145.carregar(it.os, 'foto da compra');
+    tirar(it.uid); reler(it.os, 'foto da compra');
   }
   async function enviar(it) {
     if (it.tipo === 'lancar') return lancar(it);
@@ -53530,7 +53529,7 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
     var d = dados(it.os);      // o que o servidor confirmou vale na tela já; a releitura vem depois
     if (d) (d.acrescimos || []).forEach(function (a) { if (a.id === it.item && a.rua && it.tipo === 'aplicar') { a.rua.aplicado = true; a.rua.aplicado_em = r.aplicado_em; a.rua.aplicado_por_nome = r.aplicado_por_nome; } });
     if (d && it.tipo === 'retirar') d.acrescimos = (d.acrescimos || []).filter(function (a) { return a.id !== it.item; });
-    tirar(it.uid); PF145.carregar(it.os, 'compra na rua');
+    tirar(it.uid); reler(it.os, 'compra na rua');
   }
   async function subir() {
     if (X.subindo || navigator.onLine === false || !window.PF145 || !PF145.ativo()) return;
@@ -53541,8 +53540,8 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
         vistos[k] = 1; var it = fila()[k];
         try { mudar(k, function (x) { x.tentou = true; }); await enviar(it); }
         catch (e) {
-          nota(e, it.tipo);
-          if (e && e.status === 400 && DEFINITIVOS[e.hint]) mudar(k, function (x) { x.recusa = e.message; });
+          nota(e, it.tipo);      // 400 = o banco leu e recusou: repetir não adianta, a pessoa corrige
+          if (e && e.status === 400 && !(fila()[k] || {}).lancada) mudar(k, function (x) { x.recusa = e.message; });
           else { mudar(k, function (x) { x.erro = (e && e.message) || 'falhou'; }); if (e && (e.pf145 === 'rede' || e.pf145 === 'cracha' || e.pf145 === 'sem_sql')) { parou = true; break; } }
         }
         pintar();
@@ -53576,7 +53575,7 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
     return { q: Math.round(q * 1000) / 1000, u: u };
   }
   function valor(s) { var v = num(s); return v > 0 && v < 100000 ? Math.round(v * 100) / 100 : NaN; }
-  function total(f) { return f.itens.reduce(function (t, i) { return t + (Math.round((valor(i.v) || 0) * 100)); }, 0) / 100; }
+  function total(f) { return f.itens.reduce(function (t, i) { return t + (Math.round((valor(i.v) || 0) * 100)); }, Math.round((f.fora || 0) * 100)) / 100; }
   function maquinas(n) { var d = dados(n.os); return (d && Array.isArray(d.maquinas)) ? d.maquinas : []; }
   function maquinaDe(n) { var ms = maquinas(n), f = n.rua, tem = function (id) { return ms.some(function (m) { return m.id === id; }); };
     return tem(f.maq) ? f.maq : tem(n.mid) ? n.mid : ms.length === 1 ? ms[0].id : ''; }
@@ -53625,7 +53624,7 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
           campo('v', hk, i.v, '0,00', 'maxlength="14" inputmode="decimal" data-i="' + k + '" aria-label="Valor pago no item ' + (k + 1) + '"') +
           (f.itens.length > 1 ? '<button type="button" class="pfrua-x" data-pfrua="menos" data-v="' + k + '" data-hk="' + esc(hk) + '" aria-label="Tirar o item ' + (k + 1) + '">✕</button>' : '<span></span>') + '</div></div>'; }).join('') +
       (f.itens.length < 20 ? '<div class="pf131-bts"><button type="button" class="pf131-b lv" data-pfrua="mais" data-hk="' + esc(hk) + '">＋ item</button></div>' : '') +
-      '<div class="pfrua-tot"><span>Total da nota</span><span id="' + idDe('pfruaTot', hk) + '">' + reais(total(f)) + '</span></div>';
+      '<div class="pfrua-tot"><span>Total da nota</span><span id="' + idDe('pfruaTot', hk) + '">' + reais(total(f)) + '</span></div>' + (f.fora ? '<div class="pf145-dica">Inclui ' + reais(f.fora) + ' desta nota que não foi para esta OS.</div>' : '');
     if (ms.length > 1) h += '<label>Em qual máquina?</label><div class="pf131-ch">' + ms.map(function (m) { return chip(maquinaDe(n) === m.id, 'maq', m.id, hk, esc(m.rotulo || m.id)); }).join('') + '</div>';
     h += '<label>O cliente autorizou?</label><div class="pf131-ch">' + chip(f.aut === 'sim', 'aut', 'sim', hk, '👍 Sim') + chip(f.aut === 'nao', 'aut', 'nao', hk, '⏳ Ainda não') + '</div>';
     if (f.aut === 'sim') {
@@ -53645,7 +53644,9 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
   // ── a linha do item já lançado, e a do que espera no celular ──
   function cabeca(desc, qtd) { return '<div class="pf131-l1"><span class="pf131-d"><span class="pf145-tag pc">🔩 Peça</span><span class="pf145-tag ru">🧾 rua</span>' + esc(desc) + '</span><span class="pf131-q">' + esc(qtd) + '</span></div>'; }
   function bt(cl, a, k, rot, x) { return '<button type="button" class="pf131-b ' + cl + '" data-pfrua="' + a + '" data-k="' + esc(k) + '"' + (x || '') + '>' + rot + '</button>'; }
-  function vivos(os, compra) { var d = dados(os); return ((d && d.acrescimos) || []).filter(function (a) { return a.rua && a.rua.compra === compra; }); }
+  function vivos(os, compra) { var d = dados(os); return ((d && d.acrescimos) || []).filter(function (a) { if (!a.rua || a.rua.compra !== compra) return false; var s = doItem(os, a.id, 'retirar'); return !s || !!s.recusa; }); }
+  function foraDe(os, r) {   // o que está na nota e não vai nesta OS (o banco soma; aqui entra também o que ainda está na fila)
+    var d = dados(os); return ((d && d.acrescimos) || []).reduce(function (t, a) { var s = a.rua && a.rua.compra === r.compra && doItem(os, a.id, 'retirar'); return t + (s && !s.recusa && !s.errado ? Number(a.rua.pago) : 0); }, Number(r.fora || 0)); }
   X.item = function (os, a, idx, fechada) {
     var r = a.rua, k = os + '|' + a.id, meu = a.por ? a.por === dono() : a.meu, apl = doItem(os, a.id, 'aplicar'), ret = doItem(os, a.id, 'retirar'), mud = mudando(os, r.compra);
     var h = '<div class="pf131-it' + ((ret && !ret.recusa) || mud ? ' pf145-riscado' : '') + '" data-pfrua-item="' + esc(a.id) + '">' + cabeca(a.descricao, Number(a.qtd).toLocaleString('pt-BR') + ' ' + (a.unidade || 'un')) +
@@ -53660,9 +53661,9 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
     else if (meu && fotoSumiu(os, r) && !fechada) h += '<div class="pf131-nota av">⚠ A foto desta nota não chegou. Se ela não está em outro celular seu, toque em ✎ Mudar e tire outra.</div>';
     if (!ligado()) return h + '</div>';
     if (X.conf === k && meu && !fechada && !a.aditivo) {
-      var ult = vivos(os, r.compra).length <= 1;
-      return h + '<div class="pf131-f"><label>' + (ult ? 'Por que retirar?' : 'Retirar este item da OS?') + '</label><div class="pfrua-bt">' +
-        (ult ? bt('nao', 'ret-ok', k, '🗑 Lancei errado (cancela a nota)', ' data-v="1"') + bt('lv', 'ret-ok', k, 'Comprei mesmo, mas não vai nesta OS', ' data-v=""') : bt('nao', 'ret-ok', k, '🗑 Sim, retirar', ' data-v="1"')) +
+      var ult = vivos(os, r.compra).length <= 1 && !foraDe(os, r);
+      return h + '<div class="pf131-f"><label>' + 'Por que retirar?</label><div class="pfrua-bt">' +
+        bt('nao', 'ret-ok', k, '🗑 Lancei errado' + (ult ? ' (cancela a nota)' : ''), ' data-v="1"') + bt('lv', 'ret-ok', k, 'Comprei mesmo, mas não vai nesta OS', ' data-v=""') +
         bt('lv', 'ret-nao', k, 'Cancelar') + '</div></div></div>';
     }
     var b = (!r.aplicado && !(apl && !apl.recusa) ? bt('ok', 'aplicar', k, '🔧 Apliquei') : '') +
@@ -53716,7 +53717,7 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
   async function gravar(n, hk, aplicado) {
     var f = n.rua, F = falta(n); if (F.length || f.gravando) { pintarConta(n); return; }
     f.gravando = true;
-    var uid = novoUid(), it = { uid: uid, tipo: 'lancar', os: n.os, total: total(f), p: { maquina_id: maquinaDe(n) || null, loja: String(f.loja).trim(), data: f.data || pcfHojeISO(),
+    var uid = novoUid(), it = { uid: uid, tipo: 'lancar', os: n.os, total: total(f), fora: f.fora || 0, p: { maquina_id: maquinaDe(n) || null, loja: String(f.loja).trim(), data: f.data || pcfHojeISO(),
       itens: f.itens.map(function (i) { var q = qtdUn(i.q); return { descricao: String(i.d).trim(), qtd: String(q.q), unidade: q.u, pago: valor(i.v).toFixed(2) }; }),
       autorizada: f.aut === 'sim', autorizada_por: f.aut === 'sim' ? String(f.quem).trim() : null, obs: String(f.obs || '').trim() || null, aplicado: aplicado, substitui: f.compra || null,
       manter_foto: !f.foto && !!f.manter, bytes: f.foto ? bytes(f.foto) : null } };
@@ -53731,13 +53732,13 @@ html.pf129 .pf131-st.pfrua-ok{color:#1d4ed8}
   }
   function abrirMudar(os, a, idx) {
     var v = vivos(os, a.rua.compra), r = a.rua, hk = os + '|' + (idx === '' ? 'os' : idx), n = PF145.novo[hk] = { os: os, idx: idx === '' ? null : parseInt(idx, 10), mid: a.maquina_id || '', nat: 'peca', res: [], subs: null };
-    formNovo(n, { compra: r.compra, manter: r.foto_estado !== 'devolvido' && !fotoSumiu(os, r), loja: r.loja, lojaOk: true, maq: a.maquina_id || '', aut: r.autorizada ? 'sim' : 'nao', quem: r.autorizada_por || '', obs: r.obs || '', data: r.data,
+    formNovo(n, { compra: r.compra, fora: foraDe(os, r), manter: r.foto_estado !== 'devolvido' && !fotoSumiu(os, r), loja: r.loja, lojaOk: true, maq: a.maquina_id || '', aut: r.autorizada ? 'sim' : 'nao', quem: r.autorizada_por || '', obs: r.obs || '', data: r.data,
       itens: v.map(function (x) { return { d: x.descricao, q: PF145.t.qtdCampo(x.qtd) + ' ' + (x.unidade || 'un'), v: Number(x.rua.pago).toFixed(2).replace('.', ',') }; }) });
     pintar();
   }
   async function corrigir(i, idx) {
     var p = i.p, hk = i.os + '|' + (idx === '' ? 'os' : idx), n = PF145.novo[hk] = { os: i.os, idx: idx === '' ? null : parseInt(idx, 10), mid: p.maquina_id || '', nat: 'peca', res: [], subs: null };
-    formNovo(n, { deUid: i.uid, compra: p.substitui || null, manter: !!p.manter_foto, foto: (await pgpIdbGet(chaveFoto(i.uid))) || '', loja: p.loja, lojaOk: true, maq: p.maquina_id || '', aut: p.autorizada ? 'sim' : 'nao', quem: p.autorizada_por || '',
+    formNovo(n, { deUid: i.uid, compra: p.substitui || null, fora: i.fora || 0, manter: !!p.manter_foto, foto: (await pgpIdbGet(chaveFoto(i.uid))) || '', loja: p.loja, lojaOk: true, maq: p.maquina_id || '', aut: p.autorizada ? 'sim' : 'nao', quem: p.autorizada_por || '',
       obs: p.obs || '', data: p.data, itens: p.itens.map(function (t) { return { d: t.descricao, q: String(t.qtd).replace('.', ',') + ' ' + t.unidade, v: t.pago.replace('.', ',') }; }) });
     pintar();
   }
