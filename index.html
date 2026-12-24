@@ -38206,10 +38206,25 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
     try {
       if (localStorage.getItem(CHAVE) === '0') {
         if (typeof showNotification !== 'function') return;   // sem o toast ainda: fica para a próxima abertura
-        showNotification('✨ O visual antigo saiu do PCF. Suas OS e coletas continuam aqui.');
+        showNotification('✨ O visual antigo saiu do PCF: agora é só o de cartões. Suas OS e coletas continuam aqui, nada foi apagado.');
       }
-      [CHAVE, 'pf157_voltas', 'pf157_aviso', 'pcf157'].forEach(function (k) { localStorage.removeItem(k); });
+      [CHAVE, 'pf157_aviso', 'pcf157'].forEach(function (k) { localStorage.removeItem(k); });
     } catch (e) { nota(e, 'aposentar'); }
+    subirMotivos();
+  }
+  // motivo de volta que ficou preso no aparelho (sem sinal na hora) sobe antes de sair; não subiu ⇒ tenta na próxima abertura
+  async function subirMotivos() {
+    try {
+      var f = JSON.parse(localStorage.getItem('pf157_voltas') || '[]');
+      if (!Array.isArray(f) || !f.length) { localStorage.removeItem('pf157_voltas'); return; }
+      if (!window.PF123 || typeof PF123.rpc !== 'function') return;
+      while (f.length) {
+        try { var r = await PF123.rpc('pc_visual_volta_registrar', { p: f[0] }, 12000); if (!r || !r.ok) return; }
+        catch (e) { if (!(e && e.pf123 === 'recusado' && /^(motivo|uid)$/.test(String(e.hint || '')))) return; }   // recusa do próprio dado nunca vai passar: sai
+        f.shift(); localStorage.setItem('pf157_voltas', JSON.stringify(f));
+      }
+      localStorage.removeItem('pf157_voltas');
+    } catch (e) { nota(e, 'motivos'); }
   }
   setTimeout(aposentarAntigo, 8000);   // depois dos avisos da abertura (coleta retomada, máquinas da OS), que cobririam este
 
