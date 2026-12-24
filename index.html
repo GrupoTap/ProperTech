@@ -2025,6 +2025,10 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   observacao e foto da medicao obrigatorias para concluir. A resposta vai no respostas_json de sempre (sem GAS novo). Sim/Nao, Uma
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
+  PCF_VNOVO309 · O VISUAL ANTIGO SAI · sem SQL, sem GAS. ProperCare-backlog#309 (decisao D7, passo 2: ninguem registrou volta)
+  O visual novo (cartoes, tema claro) e o unico: saem a chave pf129_visual_novo, o item "Voltar ao visual de sempre" do Menu, o
+  bloco PF157 inteiro (folha do motivo, fila e aviso), a grade antiga de maquinas do PF163 e o "Recolher pecas/itens completos".
+  Aparelho que estava no antigo passa para o novo na abertura, com um aviso uma vez. Nenhum dado, campo ou envio muda.
 -->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V182</title>
 <meta name="app-build" content="PCF_V182" data-date="2026-12-24">
@@ -4188,16 +4192,16 @@ tr.pt-group.pt-nao-conforme{background:#fff5f4}
 })();
 </script>
 <script>
-/* PCF_V129 (PF129) · VISUAL NOVO POR APARELHO — liga ANTES do primeiro desenho (sem piscar o tema escuro).
-   Chave: localStorage 'pf129_visual_novo' = '1' (☰ Menu → "Visual novo"). Desligada = o PCF de sempre. */
+/* PCF_V129 (PF129) · visual em cartões, tema claro — liga ANTES do primeiro desenho (sem piscar o tema escuro).
+   PCF_VNOVO309 (#309): é o único visual; a chave por aparelho saiu. */
 (function () {
-  try { if (localStorage.getItem('pf129_visual_novo') !== '0') document.documentElement.classList.add('pf129'); } catch (e) {}   // PCF_V157: ausente = novo (#309)
+  document.documentElement.classList.add('pf129');
 })();
 </script>
 <script>
-/* PCF_V130 (PF130) · HUB DE CARTOES — mesma chave do V129 ("Visual novo"); liga antes do 1o desenho (sem piscar o cabecalho antigo). */
+/* PCF_V130 (PF130) · HUB DE CARTOES — liga antes do 1o desenho (sem piscar o cabecalho antigo). */
 (function () {
-  try { if (localStorage.getItem('pf129_visual_novo') !== '0') document.documentElement.classList.add('pf130'); } catch (e) {}   // PCF_V157: ausente = novo (#309)
+  document.documentElement.classList.add('pf130');
 })();
 </script>
 </head>
@@ -6814,7 +6818,6 @@ function buildPartsSection(p, midx) {
     <div class="scenario-btns">${buildScenarioSelector(p, midx)}</div>
   </div>
   <div class="parts-table-wrap" id="${p}parts_table_wrap">
-    <button type="button" class="btn btn-reset" style="margin:0 0 8px;padding:8px 10px;font-size:12px" onclick="collapseCompletedParts(${midx})">▴ Recolher peças completas</button>
     <div id="${p}parts_table_content"></div>
   </div>
   ${buildHiddenPartIds(p, midx)}`;
@@ -7031,7 +7034,7 @@ function togglePartDetail(pk, intDefault, e) {
   if (!det) return;
 
   // v46: em uso normal a seta controla só detalhe (observação + cálculo).
-  // Se a peça foi recolhida pelo botão "Recolher peças completas", a seta
+  // Se a peça foi recolhida (PF149/PF159), a seta
   // reabre também a quick-row daquela peça para permitir edição sem apagar dados.
   const wasCollapsedComplete = tr && tr.classList.contains('pt-collapsed-complete');
   const isNa = naBtn && naBtn.classList.contains('active');
@@ -7193,26 +7196,6 @@ function updatePartCompletionStatus(pk){
     const _tr=document.getElementById(pk+'_tr');
     if(_tr){ _tr.classList.toggle('pt-filled', cls==='pt-badge-ok'); }
   }catch(_){ }
-}
-
-function collapseCompletedParts(midx){
-  const p = 'm' + midx + '_';
-  document.querySelectorAll('[id$="_status_badge"]').forEach(function(b){
-    if(b.id.indexOf(p)!==0) return;
-    const pk = b.id.replace('_status_badge','');
-    updatePartCompletionStatus(pk);
-    const st = b.textContent;
-    const tr = document.getElementById(pk+'_tr');
-    const det = document.getElementById(pk+'_detail_row');
-    const quick = document.getElementById(pk+'_quick_row');
-    const btn = document.getElementById(pk+'_detail_btn');
-    if(String(st).indexOf('Completa')===0||st==='N/A'){
-      if(det) det.style.display='none';
-      if(quick) quick.style.display='none';
-      if(btn) btn.classList.remove('open');
-      if(tr){ tr.classList.remove('pt-detail-open'); tr.classList.add('pt-collapsed-complete'); }
-    }
-  });
 }
 
 // ── BUILD PANEL HTML ──────────────────────────────────
@@ -12824,7 +12807,6 @@ function buildPartsTablePistao(p, midx){
 function buildPartsSectionPistao(p, midx){
   return ''
   + '<div class="parts-table-wrap visible" id="'+p+'parts_table_wrap">'
-  +   '<button type="button" class="btn btn-reset" style="margin:0 0 8px;padding:8px 10px;font-size:12px" onclick="collapseCompletedParts('+midx+')">▴ Recolher itens completos</button>'
   +   '<div id="'+p+'parts_table_content">'+buildPartsTablePistao(p, midx)+'</div>'
   +   '<input type="hidden" id="'+p+'scenario" data-key="'+p+'scenario" value="PISTAO">'
   + '</div>'
@@ -38193,7 +38175,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════════════
    PCF_V129 (PF129) — 07–08/10/2026 · 2a entrega da rodada "Hub de Cartoes" (pasta 2026-10-07_pcf_hub_cartoes)
-   VISUAL NOVO, LIGADO POR APARELHO (☰ Menu → "Visual novo"). Desligado, o PCF e exatamente o V128.
+   O visual do PCF. Nasceu ligado por aparelho; desde a VNOVO309 (#309) e o unico (sem chave e sem volta).
    1. MINHAS OS (o overlay do pipeline): abre direto em "o que e meu", campo e oficina juntos, por tempo —
       AGORA (a vez: continuar o que assumiu, ou a designada de prazo mais proximo) → ATRASADAS → HOJE →
       proximos dias / sem data (recolhidos) → travadas e aguardando etapa. Sem nada meu: a SUGESTAO da fila
@@ -38204,7 +38186,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
    2. HUB DE CARTOES na coleta: cada secao vira cartao com a situacao em palavras ("Completa", "Faltam 3",
       "Nao comecou"), lida do barramento do V128 (evento pcf:secao) — nunca do texto "3/5".
    3. FOTOS COMO VAGAS: a secao de fotos vira uma grade; cada foto pedida e uma vaga (pendente, feita, N/D).
-   4. TEMA CLARO no PCF inteiro enquanto a chave estiver ligada (o escuro continua sendo o padrao).
+   4. TEMA CLARO no PCF inteiro (o CSS escuro de base continua por baixo, coberto).
    ⚠ Sem as janelas nativas do navegador (prompt/confirm/alert). Nada renomeado. Toda escrita de DOM so com html.pf129.
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function () {
@@ -38217,15 +38199,19 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
   // string JS dentro de onclick="…": escapa barra e aspa simples (JS) e tambem " < > & (o atributo HTML) — auditoria P9
   function js(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\x22').replace(/</g, '\\x3c').replace(/>/g, '\\x3e').replace(/&/g, '\\x26'); }
   function $(id) { return document.getElementById(id); }
-  // PCF_V157 (#309): a chave é TRI-ESTADO — ausente ou '1' = visual novo (o padrão); '0' = o técnico voltou ao de sempre (com motivo, PF157)
-  PF129.ligado = function () { try { return localStorage.getItem(CHAVE) !== '0'; } catch (e) { return true; } };
-  PF129.ligar = function (sim) {
-    try { localStorage.setItem(CHAVE, sim ? '1' : '0'); } catch (e) {}
-    document.documentElement.classList.toggle('pf129', !!sim);
-    if (!sim) devolverEstado();
-    aplicarTudo();
-    try { showNotification(sim ? '✨ Visual novo ligado neste aparelho' : 'Visual de sempre de volta'); } catch (e) {}
-  };
+  // PCF_VNOVO309 (#309): só existe este visual. O nome fica porque os outros blocos perguntam por ele.
+  PF129.ligado = function () { return true; };
+  // aparelho que estava no visual antigo (chave '0'): avisa uma vez que ele saiu; as chaves velhas vão embora
+  function aposentarAntigo() {
+    try {
+      if (localStorage.getItem(CHAVE) === '0') {
+        if (typeof showNotification !== 'function') return;   // sem o toast ainda: fica para a próxima abertura
+        showNotification('✨ O visual antigo saiu do PCF. Suas OS e coletas continuam aqui.');
+      }
+      [CHAVE, 'pf157_voltas', 'pf157_aviso', 'pcf157'].forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) { nota(e, 'aposentar'); }
+  }
+  setTimeout(aposentarAntigo, 8000);   // depois dos avisos da abertura (coleta retomada, máquinas da OS), que cobririam este
 
   // ── utilidades de leitura (sempre as funcoes do motor) ─────────────────────────
   function lista() { try { return (typeof _pfOsList !== 'undefined' && Array.isArray(_pfOsList)) ? _pfOsList : []; } catch (e) { return []; } }
@@ -38522,16 +38508,14 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
   PF129.render = function () {
     var tela = $('pfScreenOS'), ov = $('pfOverlay');
     if (!tela || !ov) return;
-    var ligado = PF129.ligado();
-    tela.classList.toggle('pf129-ativa', ligado);
-    ov.classList.toggle('pf129-nav-on', ligado && tela.style.display !== 'none');
-    if (!ligado) return;
-    try { if (typeof _pf108Lado !== 'undefined' && _pf108Lado !== 'todas') { PF129._ladoAntes = _pf108Lado; PF129._forcouLado = true; _pf108Lado = 'todas'; } } catch (e) {}   // a tela nova mostra campo e oficina juntos
+    tela.classList.add('pf129-ativa');
+    ov.classList.toggle('pf129-nav-on', tela.style.display !== 'none');
+    try { if (typeof _pf108Lado !== 'undefined' && _pf108Lado !== 'todas') _pf108Lado = 'todas'; } catch (e) {}   // a tela nova mostra campo e oficina juntos
     var box = $('pf129Os');
     if (!box) { box = document.createElement('div'); box.id = 'pf129Os'; box.className = 'pf129-c'; tela.insertBefore(box, tela.firstChild); }
     var html;
     try { html = PF129.vista === 'todas' ? htmlTodas() : htmlMinhas(); }
-    catch (e) { nota(e, 'render'); html = '<div class="pf129-vazio"><div class="e">⚠</div><b>Não consegui montar a lista</b><p>' + esc(e && e.message || e) + '</p><p><button type="button" class="pf129-btn sec" onclick="PF129.ligar(false)">Voltar ao visual de sempre</button></p></div>'; }
+    catch (e) { nota(e, 'render'); html = '<div class="pf129-vazio"><div class="e">⚠</div><b>Não consegui montar a lista</b><p>' + esc(e && e.message || e) + '</p><p><button type="button" class="pf129-btn sec" onclick="PF129.atualizar(this)">↻ Atualizar</button></p></div>'; }
     if (box.__pf129 !== html) { box.innerHTML = html; box.__pf129 = html; }
     var nav = ov.querySelector('.pf129-nav');
     if (!nav) { nav = document.createElement('nav'); nav.className = 'pf129-nav'; nav.setAttribute('aria-label', 'Navegação'); ov.appendChild(nav); }
@@ -38544,7 +38528,6 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
           var nome = ''; try { nome = _pfMeuNome(); } catch (e) {}
           var d = new Date(), dias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], ms = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
           lb.textContent = dias[d.getDay()] + ', ' + ('0' + d.getDate()).slice(-2) + ' ' + ms[d.getMonth()] + (nome ? ' · ' + nome.split(' ')[0] : '');
-          PF129._rotulo = lb.textContent;
         }
       }
     } catch (e) {}
@@ -38661,43 +38644,6 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
   } catch (e) { nota(e, 'embrulho sel'); }
   document.addEventListener('pcf:estado', function () { try { var ov = $('pfOverlay'); if (ov && ov.style.display !== 'none' && PF129.ligado()) { var nav = ov.querySelector('.pf129-nav'); if (nav) { var nh = navHtml(); if (nav.__pf129 !== nh) { nav.innerHTML = nh; nav.__pf129 = nh; } } } } catch (e) {} });
 
-  // ── a chave no menu ☰ ────────────────────────────────────────────────────────────
-  try {
-    var _menu = window.pcf116AbrirMenu;
-    if (typeof _menu === 'function' && !_menu.__pf129) {
-      window.pcf116AbrirMenu = function () {
-        var r = _menu.apply(this, arguments);
-        try {
-          var ovs = document.querySelectorAll('.pcf116-ov'), ov = ovs[ovs.length - 1];
-          var corpo = ov && ov.querySelector('.pcf116-corpo');
-          if (corpo && !corpo.querySelector('[data-o="pf129vis"]')) {
-            var on = PF129.ligado();
-            corpo.insertAdjacentHTML('beforeend', '<button type="button" class="pcf116-item" data-o="pf129vis"><span class="ic">✨</span><span>' +
-              (on ? 'Voltar ao visual de sempre' : 'Voltar ao visual novo') + '<small>' +
-              (on ? 'só por pouco tempo: o visual de sempre vai sair do PCF — conte o que faltou' : 'Minhas OS nova, cartões na coleta e tema claro — o padrão do PCF') + '</small></span></button>');   // PCF_V157 (#309)
-            corpo.querySelector('[data-o="pf129vis"]').onclick = function () {
-              var c = ov.querySelector('.pcf116-pe .pcf116-cancel'); if (c) c.click(); else try { ov.remove(); } catch (e) {}
-              PF129.ligar(!on);
-            };
-          }
-        } catch (e) { nota(e, 'menu'); }
-        return r;
-      };
-      window.pcf116AbrirMenu.__pf129 = true;
-    }
-  } catch (e) { nota(e, 'embrulho menu'); }
-
-  // Desligar com a tela de OS aberta (auditoria P6): devolve o que a tela nova mudou na antiga e a repinta na hora.
-  function devolverEstado() {
-    try { if (PF129._forcouLado && typeof _pf108Lado !== 'undefined' && _pf108Lado === 'todas') _pf108Lado = PF129._ladoAntes || ''; } catch (e) {}
-    PF129._forcouLado = false; PF129._ladoAntes = '';
-    try { if (typeof _pfOsStatusFilter !== 'undefined' && _pfOsStatusFilter === 'concluidas' && PF129.filtro === 'concluidas') _pfOsStatusFilter = 'ativas'; } catch (e) {}
-    PF129.filtro = 'ativas';
-    try { var lb = $('pfOsLabel'); if (lb && PF129._rotulo && lb.textContent === PF129._rotulo) lb.textContent = '—'; } catch (e) {}
-    fecharFolha();
-    try { var ov = $('pfOverlay'), tela = $('pfScreenOS'); if (ov) ov.classList.remove('pf129-nav-on'); if (tela) tela.classList.remove('pf129-ativa');
-          if (ov && ov.style.display !== 'none' && tela && tela.style.display !== 'none' && typeof pfRenderOS === 'function') pfRenderOS(); } catch (e) { nota(e, 'devolver'); }
-  }
   function aplicarTudo() {
     try { PF129.render(); } catch (e) { nota(e, 'render'); }
     if (PF129.ligado()) { repintarSecoes(); vagas(); }
@@ -38714,9 +38660,9 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
 </script>
 <!-- ████ FIM PCF_V129 (PF129) ████ -->
 
-<!-- ████ PCF_V130 (PF130) · HUB DE CARTOES DA COLETA (atras da chave "Visual novo") ████ -->
+<!-- ████ PCF_V130 (PF130) · HUB DE CARTOES DA COLETA ████ -->
 <style>
-/* ═════ PCF_V130 (PF130) — so vale com html.pf129 (a chave "Visual novo" do V129). Sem a chave: o PCF de sempre. ═════
+/* ═════ PCF_V130 (PF130) — so vale com html.pf129. ═════
    Regra da casa: NADA e removido do DOM. O cabecalho antigo, as abas, a etapa de cliente, o rodape do V116/V122 e as
    secoes continuam la (o motor escreve neles); esta camada so ESCONDE, REORDENA a vista e cria atalhos que chamam os
    botoes de verdade. */
@@ -38887,7 +38833,7 @@ html.pf129.pf130.pf130-cli #pgpTipoVisitaWrap{display:block!important}
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════════════
    PCF_V130 (PF130) — 08/10/2026 · rodada 2026-10-08_pcf_hub_real · aprovada pelo Fernando (D1–D6)
-   HUB DE CARTOES DA COLETA, atras da MESMA chave do V129 ("Visual novo", por aparelho).
+   HUB DE CARTOES DA COLETA, sempre ligado (a chave por aparelho saiu na #309).
    - cabecalho limpo (OS, maquina ▾, conexao, fila, ☰) · etapa "Cliente e maquina" so quando o painel esta vazio
    - hub da maquina: resumo, progresso, Inspecao/Preventiva, etapas numeradas (uma aberta por vez, "Fechar etapa")
    - etapa 08 Assinaturas · "Fotos da ultima visita" · cartao "Situacao do envio" (o rodape de sempre)
@@ -39142,8 +39088,7 @@ html.pf129.pf130.pf130-cli #pgpTipoVisitaWrap{display:block!important}
       var hub = document.createElement('div'); hub.className = 'pf130-hub'; hub.id = 'pf130Hub' + i;
       p.insertBefore(hub, p.firstChild);
     }
-    if (!p.__pf130Fechou) {   // ao ligar: todas as etapas comecam fechadas (uma por vez); o estado de antes fica guardado
-      p.__pf130Antes = secoesDe(p).map(function (s) { return !secAberta(s); });
+    if (!p.__pf130Fechou) {   // todas as etapas comecam fechadas (uma por vez)
       secoesDe(p).forEach(fecharSec); p.__pf130Fechou = true;
     }
     secoesDe(p).forEach(decorarSecao);
@@ -39603,35 +39548,6 @@ html.pf129.pf130.pf130-cli #pgpTipoVisitaWrap{display:block!important}
     }
   } catch (e) { nota(e, 'embrulho menu'); }
 
-  // ── ligar / desligar (a chave e a do V129) ───────────────────────────────────────────────────
-  function desligar() {
-    document.documentElement.classList.remove('pf130', 'pf130-cli');
-    fecharFolha();
-    devolver('pgpReturnToOSContainer'); devolver('machineHistoryPanel'); PF130.histAberto = false;
-    try { pilha(); } catch (e) {}
-    try {
-      document.querySelectorAll('#machineContent > .machine-panel').forEach(function (p) {
-        p.__pf130Fechou = false;
-        p.querySelectorAll('.pf130-assin.pf130-open').forEach(fecharAssin);
-        var antes = p.__pf130Antes, ss = secoesDe(p), usar = antes && antes.length === ss.length;
-        ss.forEach(function (s, k) {   // o visual de sempre: como estava antes de ligar (sem registro: tudo aberto, menos "Fotos da ultima visita")
-          s.classList.remove('pf130-open', 'pf130-ok', 'pf130-lock', 'pf130-pecas');
-          var fechada = usar ? antes[k] : /pf-prevfotos-section/.test(s.className);
-          var h = s.querySelector(':scope > .section-header'); if (!h) return;
-          h.classList.toggle('collapsed', !!fechada); if (h.nextElementSibling) h.nextElementSibling.classList.toggle('hidden', !!fechada);
-        });
-        p.__pf130Antes = null;
-      });
-    } catch (e) { nota(e, 'desligar'); }
-  }
-  try {
-    var _lg = PF129 && PF129.ligar;
-    if (typeof _lg === 'function' && !_lg.__pf130) {
-      PF129.ligar = function (sim) { var r = _lg.apply(this, arguments); try { if (sim) { document.documentElement.classList.add('pf130'); PF130.pintar(); } else desligar(); } catch (e) { nota(e, 'ligar'); } return r; };
-      PF129.ligar.__pf130 = true;
-    }
-  } catch (e) { nota(e, 'embrulho ligar'); }
-
   // cabecalho e barra de baixo vao para o lugar certo do documento (topo / fim do body)
   function posicionar() {
     var t = $('pf130Top'); if (t && document.body.firstElementChild !== t) document.body.insertBefore(t, document.body.firstChild);
@@ -39640,7 +39556,7 @@ html.pf129.pf130.pf130-cli #pgpTipoVisitaWrap{display:block!important}
   }
   function iniciar() {
     try { posicionar(); ligarTopo(); } catch (e) { nota(e, 'iniciar'); }
-    if (ligado()) { document.documentElement.classList.add('pf130'); tudo(); }
+    tudo();
     setInterval(function () { if (ligado()) agendar(); }, 2500);   // rede de seguranca (conexao, fila, selos que mudam sem evento)
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else setTimeout(iniciar, 0);
@@ -46148,7 +46064,7 @@ html.pf149-on .pcf117-item.pf149-com-nome .pcf121-chips{display:none!important}
   });
   PF149.cfg = { espera: 3000, janela: 90000 };
   function recolher(pk) {
-    // a MESMA receita do collapseCompletedParts (V46), para UMA peça
+    // a receita do antigo "Recolher peças completas" (V46, saiu na #309), para UMA peça
     var tr = $(pk + '_tr'), det = $(pk + '_detail_row'), quick = $(pk + '_quick_row'), btn = $(pk + '_detail_btn');
     if (det) det.style.display = 'none';
     if (quick) quick.style.display = 'none';
@@ -48114,147 +48030,6 @@ html.pf129 .pf155-erro{color:#b91c1c}
 })();
 </script>
 <!-- ████ FIM PCF_V156 (PF156) ████ -->
-<!-- ████ PCF_V157 (PF157) · ✨ VISUAL NOVO É O PADRÃO — voltar ao de sempre pede o motivo · 20/11/2026 ████ -->
-<style id="pf157Css">
-/* PCF_V157 (PF157) — a folha do motivo usa as classes do V130 (.pf130-ov/.pf130-sh/.pf130-li/.pf130-b) e só acerta o toque (52 px) */
-#pf157Folha .pf130-li{min-height:52px}
-#pf157Folha .pf130-li .ic{font-size:20px;width:28px;text-align:center;flex-shrink:0}
-#pf157Folha textarea{width:100%;min-height:64px;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;font:15px Inter,system-ui,sans-serif;color:#0f172a;resize:vertical;box-sizing:border-box;margin:2px 0 4px}
-#pf157Folha .rw{display:flex;gap:8px;margin-top:8px}
-#pf157Folha .rw .pf130-b{min-height:52px;margin-top:0}
-#pf157Folha .pf130-b[disabled]{opacity:.45;cursor:default}
-#pf157Folha .cont{font-size:11.5px;color:#64748b;text-align:right}
-</style>
-<script>
-/* ═══════════════════════════════════════════════════════════════════════════════════
-   PCF_V157 (PF157) — ProperCare-backlog#309 (Parte 2, PR 1 — decisão D7) · par do SQL PCF_VISUAL_VOLTA (cadeia 158) · zero GAS · número 156 já era da #300.
-   O visual novo (V129/V130) passa a ser o padrão (a chave pf129_visual_novo virou tri-estado no corpo: ausente/'1' = novo, '0' = voltou).
-   1 · VOLTAR PEDE O MOTIVO: PF129.ligar(false) (☰ Menu e o botão da lista) abre uma folha própria: 4 motivos + detalhe opcional.
-       "Voltar ao de sempre" grava a volta NO APARELHO primeiro (fila pf157_voltas, teto 20) e só então desliga o visual novo. A fila sobe
-       por pc_visual_volta_registrar com o crachá do PIN (PF123.rpc) e só sai com o "ok" do servidor (a mesma volta reenviada não duplica:
-       uid). Sem SQL, sem crachá ou sem rede: fica na fila e tenta na próxima abertura e quando a rede volta. Ligar de novo não pergunta.
-   2 · AVISO DE UMA VEZ: aparelho que nunca escolheu (chave ausente) ganhou o visual novo sem pedir ⇒ um aviso, uma vez (pf157_aviso).
-   Chave de volta: localStorage pcf157 = off ⇒ voltar é direto, sem perguntar (o padrão continua o novo; isso é do corpo do V156).
-   Sem prompt/confirm/alert. Nada renomeado. Diagnóstico: PF157.log, PF157.fila().
-   ═══════════════════════════════════════════════════════════════════════════════════ */
-(function () {
-  'use strict';
-  if (window.PF157) return;
-  var PF157 = window.PF157 = { versao: 'PCF_V157', log: [], subidas: 0 };
-  var FILA = 'pf157_voltas', AVISO = 'pf157_aviso', CHAVE = 'pf129_visual_novo';
-  var MOTIVOS = [['nao_acho', '🔎', 'Não acho o que preciso'], ['lento', '🐢', 'Está mais lento'], ['prefiro', '👀', 'Prefiro o de sempre'], ['outro', '✍️', 'Outro motivo']];
-  function ativo() { try { return localStorage.getItem('pcf157') !== 'off'; } catch (e) { return true; } }
-  function log() { try { PF157.log.push([new Date().toISOString().slice(11, 19)].concat([].slice.call(arguments)).join(' ')); if (PF157.log.length > 40) PF157.log.shift(); } catch (e) {} }
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function lerFila() { try { var f = JSON.parse(localStorage.getItem(FILA) || '[]'); return Array.isArray(f) ? f : []; } catch (e) { return []; } }
-  function gravarFila(f) { try { if (f.length) localStorage.setItem(FILA, JSON.stringify(f.slice(-20))); else localStorage.removeItem(FILA); } catch (e) {} }
-  PF157.fila = lerFila;
-  function novoUid() {
-    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
-    return 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  }
-  function build() { try { var m = document.querySelector('meta[name="app-build"]'); return String((m && m.getAttribute('content')) || '').slice(0, 40); } catch (e) { return ''; } }
-
-  // ── a fila sobe ao servidor ───────────────────────────────────────────────────────────
-  var _subindo = false;
-  async function subir() {
-    if (_subindo) return;
-    if (!lerFila().length || !(window.PF123 && typeof PF123.rpc === 'function')) return;
-    _subindo = true;
-    try {
-      var f = lerFila();
-      for (var i = 0; i < f.length; i++) {
-        var it = f[i];
-        try {
-          var r = await PF123.rpc('pc_visual_volta_registrar', { p: it }, 12000);
-          if (r && r.ok) {
-            gravarFila(lerFila().filter(function (x) { return x && x.uid !== it.uid; }));
-            PF157.subidas++; log('subiu', it.uid, r.gravou ? 'gravou' : (r.repetida ? 'repetida' : 'teto'));
-          } else { log('resposta sem ok', it.uid); break; }
-        } catch (e) {
-          log('não subiu', it.uid, (e && (e.pf123 || e.message)) || e);
-          // recusa do PRÓPRIO dado (motivo/uid) nunca vai passar: sai da fila; rede, crachá e "sem SQL": fica para depois
-          if (e && e.pf123 === 'recusado' && /^(motivo|uid)$/.test(String(e.hint || ''))) { gravarFila(lerFila().filter(function (x) { return x && x.uid !== it.uid; })); continue; }
-          break;
-        }
-      }
-    } finally { _subindo = false; }
-  }
-  PF157.subir = subir;
-
-  // ── a folha do motivo ─────────────────────────────────────────────────────────────────
-  function fecharFolha() { try { var f = document.getElementById('pf157Folha'); if (f) f.remove(); } catch (e) {} }
-  function abrirFolha(orig) {
-    fecharFolha();
-    var ov = document.createElement('div');
-    ov.className = 'pf130-ov'; ov.id = 'pf157Folha';
-    ov.innerHTML = '<div class="pf130-sh" role="dialog" aria-modal="true" aria-labelledby="pf157T">' +
-      '<h3 id="pf157T">Voltar ao visual de sempre?</h3>' +
-      '<div class="s">Ele vai sair do PCF em breve. Conte o que faltou no novo: o escritório vê e corrige.</div>' +
-      MOTIVOS.map(function (m) { return '<button type="button" class="pf130-li" data-m="' + m[0] + '"><span class="ic">' + m[1] + '</span><span class="tx"><b>' + esc(m[2]) + '</b></span></button>'; }).join('') +
-      '<textarea id="pf157Det" maxlength="300" rows="2" placeholder="Se quiser, diga o quê (opcional)" autocomplete="off" name="pf157_det_nofill" data-lpignore="true" data-1p-ignore></textarea>' +
-      '<div class="rw"><button type="button" class="pf130-b" data-a="ficar">Ficar no novo</button>' +
-      '<button type="button" class="pf130-b or" data-a="voltar" disabled>Voltar ao de sempre</button></div></div>';
-    document.body.appendChild(ov);
-    var escolhido = '', det = ov.querySelector('#pf157Det'), bVoltar = ov.querySelector('[data-a="voltar"]');
-    function mexida() { return !!escolhido || !!String(det.value || '').trim(); }
-    ov.querySelectorAll('[data-m]').forEach(function (b) {
-      b.onclick = function () {
-        escolhido = b.getAttribute('data-m');
-        ov.querySelectorAll('[data-m]').forEach(function (x) { x.classList.toggle('on', x === b); });
-        bVoltar.disabled = false;
-      };
-    });
-    ov.querySelector('[data-a="ficar"]').onclick = fecharFolha;
-    ov.addEventListener('click', function (ev) { if (ev.target === ov && !mexida()) fecharFolha(); });   // janela mexida não fecha pelo fundo
-    bVoltar.onclick = function () {
-      if (!escolhido || bVoltar.disabled) return;
-      bVoltar.disabled = true;
-      var it = { uid: novoUid(), motivo: escolhido, detalhe: String(det.value || '').trim().slice(0, 300), build: build(), quando: new Date().toISOString() };
-      var f = lerFila(); f.push(it); gravarFila(f);   // grava no aparelho ANTES de desligar e antes do 1º envio
-      log('volta', it.uid, it.motivo);
-      fecharFolha();
-      try { orig.call(window.PF129, false); } catch (e) { log('desligar', e && e.message); }
-      setTimeout(subir, 300);
-    };
-    try { ov.querySelector('[data-m]').focus({ preventScroll: true }); } catch (e) {}
-  }
-  PF157.abrirFolha = function () { if (window.PF129 && PF129.ligar && PF129.ligar.__pf157orig) abrirFolha(PF129.ligar.__pf157orig); };
-
-  // ── embrulho do PF129.ligar (resolvido na hora do clique: o menu e a lista chamam PF129.ligar(...)) ───────────
-  function embrulhar() {
-    var P = window.PF129;
-    if (!P || typeof P.ligar !== 'function') return false;
-    if (P.ligar.__pf157) return true;
-    var orig = P.ligar;
-    var w = function (sim) {
-      if (sim || !ativo()) return orig.apply(this, arguments);
-      abrirFolha(orig);
-    };
-    w.__pf157 = true; w.__pf157orig = orig; P.ligar = w;
-    return true;
-  }
-
-  // ── aviso de uma vez para quem ganhou o visual novo sem pedir ──────────────────────────────────
-  function avisar() {
-    try {
-      if (localStorage.getItem(CHAVE) !== null || localStorage.getItem(AVISO)) return;
-      if (typeof showNotification !== 'function') return;   // sem o toast ainda: não marca (o aviso fica para a próxima abertura)
-      showNotification('✨ O visual novo agora é o padrão do PCF. Para voltar ao de sempre: ☰ Menu.');
-      localStorage.setItem(AVISO, pcfHojeISO()); // PCF_V169 (#484): hoje em Brasília, não em UTC — linha mudada
-    } catch (e) {}
-  }
-
-  function iniciar() {
-    if (!embrulhar()) { var n = 0, t = setInterval(function () { if (embrulhar() || ++n > 40) clearInterval(t); }, 250); }
-    setTimeout(avisar, 2500);
-    setTimeout(subir, 4000);
-    try { window.addEventListener('online', function () { setTimeout(subir, 1500); }); } catch (e) {}
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
-})();
-</script>
-<!-- ████ FIM PCF_V157 (PF157) ████ -->
 <!-- ████ PCF_V158 (PF158) · 🧭 HUB, ETAPAS EM LINHA E "ANTES DE COMEÇAR" NO PADRÃO · 20/11/2026 ████ -->
 <style id="pf158Css">
 /* ═════ PCF_V158 (PF158) — so vale com html.pf129.pf130.pf158 (visual novo + PF158 ligado). Sem a classe: o V157.
@@ -48486,7 +48261,6 @@ html.pf159 .pf159-cen .tx .s{display:block;font:400 12px Inter,system-ui,sans-se
 html.pf159 .pf159-trocar{min-height:52px;padding:0 14px;border-radius:12px;border:1.5px solid #fdba74;background:#fff;color:#c2410c;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;flex-shrink:0}
 html.pf159 .pf159-trocar:active{background:#fff7ed}
 html.pf159 [id$="_parts_table_content"] > .sc-hint{display:none!important}
-html.pf159.pf149-prev [id$="_parts_table_wrap"] > .btn-reset[onclick^="collapseCompletedParts"]{display:none!important}
 /* trilho: um traço por peça (verde pronta, cinza N/A, laranja a aberta) */
 html.pf159 .pf159-tri{display:none}
 html.pf159.pf149-prev .pf159-tri:not(.pf159-vazio){display:flex;gap:3px;margin:2px 0 12px}
@@ -49891,8 +49665,6 @@ html.pf163 .pf130-li small .pf163-st.ok{color:#15803d}
 html.pf163 .pf130-li small .pf163-st.alt{color:#b45309}
 html.pf163 .pf130-li small .pf163-st.falta{color:#c2410c}
 html.pf163 .pf130-li small .pf163-st.fila{color:#1d4ed8}
-html.pf163 .pcf116-maq.pf163-alt{border-color:#f59e0b!important}
-html.pf163 .pcf116-maq.pf163-falta{border-color:#f97316!important}
 /* topo: "✓ Completa" verde */
 html.pf163 #progressPill.pf163-completa{background:#16a34a!important;color:#fff!important}
 }
@@ -50181,20 +49953,6 @@ html.pf163 #progressPill.pf163-completa{background:#16a34a!important;color:#fff!
       } catch (e) { nota(e, 'linha fim'); }
     });
   }
-  function gradeAntiga() {   // o visual de sempre (pf129_visual_novo = 0): "Máq. 1 · 100% ✓ · ✅ enviada"
-    var box = $('pcf116Maquinas'); if (!box || !box.getClientRects().length) return;   // no visual novo a grade fica escondida
-    [].forEach.call(box.querySelectorAll('button.pcf116-maq'), function (b, k) {
-      try {
-        var tn = b.firstChild; if (!tn || tn.nodeType !== 3) return;
-        var s = selo(k), base = String(tn.nodeValue || '').replace(/ · (✅ enviada|⏳ na fila)$/, '').replace(/ · (✅ Registrada \d{2}:\d{2}|✏️ Mudou depois|⏳ Na fila|🚫 Não atendida|⛔ Envio parado|⏳ Falta registrar|⏳ Falta enviar|⛔ Falta resolver)$/, '');
-        var quer = s.g === 'sistema' || s.k === 'parada' ? 'Máq. ' + (k + 1) + ' · ' + s.curto : (s.curto ? base + ' · ' + s.curto : base);
-        if (tn.nodeValue !== quer) tn.nodeValue = quer;
-        b.classList.toggle('pf163-alt', s.k === 'alt');
-        b.classList.toggle('pf163-falta', s.g === 'agora' && s.k !== 'vazia' && n2() > 1);
-      } catch (e) { nota(e, 'grade'); }
-    });
-  }
-  function n2() { return nMaq(); }
   function trocador() {
     var f = $('pf130Folha'); if (!f) return;
     [].forEach.call(f.querySelectorAll('.pf130-li[data-i]'), function (li) {
@@ -50310,8 +50068,8 @@ html.pf163 #progressPill.pf163-completa{background:#16a34a!important;color:#fff!
       if (pp && !pp.__pf163Pil) { prenderTexto(pp, function (b) { var t = pilula(b); this.classList.toggle('pf163-completa', t !== b); return t; }, '__pf163Pil'); }
     } catch (e) { nota(e, 'pilula'); }
     try { prenderTexto($('pf130Fila'), fila, '__pf163Fila'); } catch (e) { nota(e, 'fila'); }
-    vigiar('pf122Selos', linhasFim); vigiar('pcf116Maquinas', gradeAntiga); vigiar('pcf116BtnProxima', proxima); vigiar('pgpReturnToOSContainer', cartaoVoltar);
-    try { linhasFim(); gradeAntiga(); proxima(); cartaoVoltar(); } catch (e) { nota(e, 'ciclo'); }
+    vigiar('pf122Selos', linhasFim); vigiar('pcf116BtnProxima', proxima); vigiar('pgpReturnToOSContainer', cartaoVoltar);
+    try { linhasFim(); proxima(); cartaoVoltar(); } catch (e) { nota(e, 'ciclo'); }
     try { if (window.PF138 && PF138.pintarBotao) PF138.pintarBotao(); } catch (e) {}
   }
   PF163.ciclo = ciclo;
@@ -52789,7 +52547,7 @@ html.pf129 .pfN62-g{color:#475569}
    2 · Botão PREENCHIDO (verde, laranja, azul) escurece com a mesma película: a cor do retorno é a do próprio botão.
    3 · Alvo que CONTÉM outro alvo (a linha do item do checklist, a vaga de foto) ou que não é botão (Assinaturas) não entra na reserva (senão o cartão inteiro
        piscaria ao tocar no botão de dentro): ganha o seu `:active` por classe, abaixo.
-   Visual antigo (chave pf129_visual_novo = '0') sai na #309-D7: a reserva vale nele também, sem esforço por classe. */
+   O visual antigo saiu na #309. */
 :where(button, [role=button], [role=tab], input[type=button], input[type=submit], summary, label[for], a[href], [onclick]:not([onclick="event.stopPropagation()"])):where(:not(:has(button, a[href], [role=button], [onclick]:not([onclick="event.stopPropagation()"])))):active{
   box-shadow:inset 0 0 0 100vmax rgba(15,23,42,.12)
 }
