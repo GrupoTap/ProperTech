@@ -2025,6 +2025,12 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   observacao e foto da medicao obrigatorias para concluir. A resposta vai no respostas_json de sempre (sem GAS novo). Sim/Nao, Uma
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
+  PCF_VNOVO599 · O CARTAO DO HORIMETRO · sem SQL, sem GAS. ProperCare-backlog#599
+  O horimetro sai da etapa 03 (que fica so com o regime) e vira um cartao no topo de cada maquina: ultima leitura (valor, dia e
+  origem), faixa esperada, foto como botao principal e numero grande. Verde/amarelo por uma regua so (15% das horas rodadas desde a
+  ultima leitura, minimo 50 h), a mesma da confirmacao do envio. Menor que a ultima: "Digitei errado", "Painel trocado ou zerado"
+  ou "A ultima leitura esta errada"; sem resposta a maquina nao e enviada. "Horas em carga" opcional, so nas Observacoes e no PDF. Bloco PFNOVO599 no fim do body; linhas
+  mudadas ou inseridas fora dele, todas com a marca NOVO599. Chave de volta: localStorage pcfNOVO599 = 'off'.
 -->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V182</title>
 <meta name="app-build" content="PCF_V182" data-date="2026-12-24">
@@ -7414,6 +7420,8 @@ function buildPanelHTML(idx) {
            com o horímetro estimado projetado, enviado no payload (horimetro_estimado)
            para a auto-calibração server-side. Só o ADM (PCM) vê fator/erro/histórico. -->
       <input type="hidden" id="${p}horimetro_estimado" data-key="${p}horimetro_estimado">
+      <!-- PCF_VNOVO599 (ProperCare-backlog#599): dia do painel trocado e horas em carga; nascem sempre, para o rascunho repor -->
+      <input type="hidden" id="${p}horim_painel" data-key="${p}horim_painel"><input type="hidden" id="${p}horim_carga" data-key="${p}horim_carga">
       <div class="field-item" onclick="toggleField(this,${idx})">
         <div class="field-label"><div class="checkbox">✓</div>
           <div class="label-text"><div class="label-main">Regime de trabalho</div>
@@ -13681,7 +13689,7 @@ function pgpMergeClientDataForLoad(eq, clientData){
 // nível do painel (m0_horimetro), das peças (m0_p3_ult) e das faixas de regime
 // (m0_turno1_inicio) sem precisar de lista por perfil.
 const PGP_SUFIXOS_COLETA = [
-  '_horimetro','_horimetro_estimado','_data_visita','_data_leitura',
+  '_horimetro','_horimetro_estimado','_data_visita','_data_leitura','_horim_painel','_horim_carga',   // NOVO599 (#599): os 2 últimos
   '_obs_gerais','_parts_obs','_auxiliar','_hora_inicio','_hora_fim','_tecnico',
   '_dias_sem','_h_dia','_h_sem_total',
   '_ult','_ref','_obs','_valor_mostrado','_valor_mostrado_hidden','_estado',
@@ -15660,6 +15668,7 @@ async function pgpRestaurarColetaGravada(midx, eq){
     }
     try{ (window._PGP_COLETA_REPOSTA = window._PGP_COLETA_REPOSTA || {})[String(idx)] = 1; }catch(_){}
 
+    try{ if(d.em_correcao && window.PFNOVO599 && PFNOVO599.ativo()) PFNOVO599.emCorrecao(idx); }catch(_){}   // PCF_VNOVO599 (#599): OS reaberta, a leitura menor pode ser a correção
     const v = d.visita || {};
     const parts = d.parts || {};
 
@@ -17996,7 +18005,7 @@ async function pgpEnviarGS(srcBtn){
     const _prevHour = parseInt(loadedMachine?.hourTotal) || 0;
     const _newHour  = parseInt(payload.hourTotal) || 0;
 
-  if (_prevHour > 0 && _newHour > 0 && _newHour < _prevHour) {
+  if (_prevHour > 0 && _newHour > 0 && _newHour < _prevHour && !(window.PFNOVO599 && PFNOVO599.ativo() && PFNOVO599.painelRespondido(i))) {   // PCF_VNOVO599 (#599): já respondido no cartão
     const _confirmRegressao = await CONFIRMA_V1.pergunta({ titulo:'⚠️ Horímetro menor que o da última visita',   // PCF_V178 (#680): balão (era confirm)
       texto: `O horímetro informado (${_newHour.toLocaleString('pt-BR')} h) é MENOR que o da última visita registrada ` +
         `(${_prevHour.toLocaleString('pt-BR')} h). Só vale se o horímetro físico da máquina foi trocado ou zerado.`,
@@ -21276,7 +21285,8 @@ function pfConferirLeitura(idx) {
   var dif = real - est;
   // Tolerância: 10 % da projeção, com piso de 50 h — o mesmo critério que o PCM já
   // usa para pintar a coluna "Erro" do histórico de calibração. Uma régua só.
-  var tol = Math.max(50, Math.abs(est) * 0.10);
+  // PCF_VNOVO599 (#599): 15 % das horas rodadas desde a última leitura, piso de 50 h — a mesma faixa do cartão
+  var tol = (window.PFNOVO599 && PFNOVO599.ativo()) ? PFNOVO599.tolerancia(idx, est) : Math.max(50, Math.abs(est) * 0.10);
   if (Math.abs(dif) <= tol) { _esconde(); return; }
   var _br = function (n) { return Math.round(n).toLocaleString('pt-BR'); };
   box.innerHTML = '⚠️ <b>Confere esse número?</b> Pelo regime, o esperado para esta data é <b>' +
@@ -38950,6 +38960,7 @@ html.pf129.pf130.pf130-cli #pgpTipoVisitaWrap{display:block!important}
     [/Identifica/i, '02', 'Máquina', 'Marca, modelo, série, tipo e TAG'],
     [/Fotos da última visita/i, '', 'Fotos da última visita', 'Fotos da visita anterior · abrir no Drive'],
     [/Horímetro/i, '03', 'Horímetro e regime', 'Leitura real e turnos de trabalho'],
+    [/^3\. Regime/i, '03', 'Regime de trabalho', 'Turnos em que a máquina opera'],   // PCF_VNOVO599 (#599)
     [/Pistão/i, '04', 'Checklist do pistão', 'Itens com ciclo em dias, estado e ação'],
     [/Peças/i, '04', 'Peças', 'Cenário, contadores e ação de cada peça'],
     [/Registro Fotográfico/i, '05', 'Fotos', 'Cada foto pedida é uma vaga'],
@@ -39475,6 +39486,7 @@ html.pf129.pf130.pf130-cli #pgpTipoVisitaWrap{display:block!important}
       var p = painel(k), sec = null;
       secoesDe(p).forEach(function (s) { if (/Horímetro/i.test(etapaDe(s)[2])) sec = s; });
       if (sec) abrirSec(sec, true);
+      else { var cH = $('pfNOVO599Card' + k); if (cH) rolarPara(cH); }   // PCF_VNOVO599 (#599)
       setTimeout(function () { var bf = $('m' + k + '_btn_foto_horimetro'); if (bf && typeof abrirFotoPicker === 'function') abrirFotoPicker(bf, 'linked', k, 'horimetro'); }, 350);
     } catch (e) { nota(e, 'irFotoHorimetro'); }
   }
@@ -40026,7 +40038,7 @@ html.pf129 .pf131-c.on{background:#fffbeb;border-color:#b45309;color:#92400e}
       if (!mostrar) { if (box) box.remove(); return; }
       if (!box) { box = document.createElement('div'); box.id = 'pf131Box' + i; box.className = 'pf131 pf131-box'; }
       // lugar: logo depois do hub do Visual novo (se houver) ou antes da 1ª etapa — nunca disputa com o PF130
-      var hub = p.querySelector(':scope > .pf130-hub');
+      var hub = p.querySelector(':scope > .pfhor') || p.querySelector(':scope > .pf130-hub');   // PCF_VNOVO599 (#599)
       if (hub) { if (hub.nextElementSibling !== box) p.insertBefore(box, hub.nextSibling); }
       else { var s1 = p.querySelector(':scope > .section'); if (s1 && box.nextElementSibling !== s1) p.insertBefore(box, s1); else if (!s1 && box.parentNode !== p) p.appendChild(box); }
       box.setAttribute('data-os', os); box.setAttribute('data-idx', String(i));
@@ -44716,7 +44728,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
       if (!os || !ativo()) { if (box) box.remove(); return; }
       if (!box) { box = document.createElement('div'); box.id = 'pf145Box' + i; box.className = 'pf131 pf145 pf145-box'; }
       // lugar: o do PF131 (logo depois do hub do Visual novo, ou antes da 1ª etapa) — nunca disputa com o PF130
-      var ref = p.querySelector(':scope > .pf130-hub');
+      var ref = p.querySelector(':scope > .pfhor') || p.querySelector(':scope > .pf130-hub');   // PCF_VNOVO599 (#599): depois do cartão
       if (ref) { if (ref.nextElementSibling !== box) p.insertBefore(box, ref.nextSibling); }
       else { var s1 = p.querySelector(':scope > .section'); if (s1 && box.nextElementSibling !== s1) p.insertBefore(box, s1); else if (!s1 && box.parentNode !== p) p.appendChild(box); }
       box.setAttribute('data-os', os); box.setAttribute('data-idx', String(i));
@@ -47883,6 +47895,7 @@ html.pf129 .pf155-erro{color:#b91c1c}
         return out;
       }
       var pf = pgpPerfil(i);
+      var ph5 = window.PFNOVO599 && PFNOVO599.ativo() ? PFNOVO599.pendencia(i) : null; if (ph5) out.push(ph5);   // PCF_VNOVO599 (#599)
       if (pf.horimetroObrigatorio && !pgpHorimetroInt_(campo(i, 'horimetro'))) out.push({ txt: 'o horímetro', alvo: document.querySelector('[data-key="' + p + 'horimetro"]') });
       var semEst = [], semAc = [], semRef = [], aEst = null, aAc = null, aRef = null;
       parts.forEach(function (pt) {
@@ -53399,5 +53412,394 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V181 (PF181) ████ -->
+<!-- ████ INICIO PCF_VNOVO599 (PFNOVO599) · ⏱️ O CARTÃO DO HORÍMETRO · ProperCare-backlog#599 ████ -->
+<style id="pfNOVO599Css">
+html.pfNOVO599 .pf130-hvaga{display:none!important}
+.pfhor{background:#fff;border:1px solid #d9deea;border-radius:14px;margin:12px 0;padding:14px;color:#0f172a;font-family:Inter,system-ui,sans-serif;box-sizing:border-box}
+.pfhor *{box-sizing:border-box}
+.pfhor [hidden]{display:none!important}
+.pfhor .h-top{display:flex;align-items:center;gap:10px}
+.pfhor .h-top b{font-size:16px;flex:1}
+.pfhor .h-pl{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:#f1f5f9;color:#334155}
+.pfhor .h-pl.r{background:#fee2e2;color:#991b1b}.pfhor .h-pl.g{background:#dcfce7;color:#166534}.pfhor .h-pl.a{background:#fef3c7;color:#92400e}
+.pfhor .h-ref{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.pfhor .h-ref>div{background:#f1f5f9;border-radius:10px;padding:9px 10px;min-width:0}
+.pfhor .h-ref small{display:block;font-size:12px;color:#475569;line-height:1.35}
+.pfhor .h-ref b{display:block;font-size:18px;margin:2px 0}
+.pfhor button:not(#pfNOVO599x){font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pfhor button:not(#pfNOVO599x):active{filter:brightness(.88)}
+.pfhor .h-bt:not(#pfNOVO599x),.pfhor .btn-foto-inline:not(#pfNOVO599x){display:block;width:100%;min-height:52px;margin:0!important;border-radius:12px!important;font-size:16px!important;font-weight:700!important;border:1px solid #c2410c!important;background:#c2410c!important;color:#fff!important;padding:8px 12px;text-align:center}
+.pfhor .h-bt.s:not(#pfNOVO599x),.pfhor[data-opc="1"] .btn-foto-inline:not(#pfNOVO599x){background:#fff!important;color:#0f172a!important;border-color:#94a3b8!important;font-size:15px!important}
+.pfhor .h-bt+.h-bt:not(#pfNOVO599x){margin-top:8px!important}
+.pfhor .h-lk:not(#pfNOVO599x){display:inline-flex;align-items:center;min-height:44px;padding:0 4px;background:none;border:0;font-size:14px;font-weight:600;color:#c2410c;text-decoration:underline}
+.pfhor .h-lk.c:not(#pfNOVO599x){display:flex;width:100%;justify-content:center;color:#334155;font-weight:400}
+.pfhor .h-tira{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:12px;padding:4px 10px;font-size:14px;font-weight:600;color:#166534}
+.pfhor .h-tira.nd{border-color:#cbd5e1;background:#f8fafc;color:#334155}
+.pfhor .pf-usar-est-btn:not(#pfNOVO599x){display:block;width:100%;min-height:48px;margin:8px 0 0;border-radius:12px;font-size:15px}
+.pfhor .photo-thumbs-mini:not(:empty){margin-top:8px}
+.pfhor .field-item:not(#pfNOVO599x){display:block;border:0;margin:0;padding:0;background:none;box-shadow:none;cursor:default}
+.pfhor .field-item>.field-label:not(#pfNOVO599x),.pfhor .pf-horim-alerta:not(#pfNOVO599x),.pfhor .pf-proj-hint:not(#pfNOVO599x),.pfhor .h-est:not(#pfNOVO599x){display:none!important}
+.pfhor .field-item>.field-input:not(#pfNOVO599x){display:block!important;padding:0;margin:0;border:0;background:none}
+.pfhor .field-input .row2:not(#pfNOVO599x){display:block;margin:0}
+.pfhor .sub-group label:not(#pfNOVO599x),.pfhor .h-lb{display:block;font-size:13px;font-weight:600;color:#334155;margin:12px 0 5px;text-transform:none;letter-spacing:0}
+.pfhor .h-num{position:relative}
+.pfhor .h-num:after{content:'h';position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:16px;font-weight:600;color:#475569;pointer-events:none}
+html .pfhor .h-num input[type=number]:not(#pfNOVO599x):not(#pfNOVO599y){display:block;width:100%;height:64px;min-height:64px;margin:0;border:2px solid #94a3b8!important;border-radius:12px!important;padding:0 40px 0 14px!important;font-size:32px!important;font-weight:700;letter-spacing:.5px;color:#0f172a;background:#fff!important;-moz-appearance:textfield;appearance:textfield}
+html .pfhor .h-num input::-webkit-inner-spin-button,html .pfhor .h-num input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+html .pfhor .h-num input[type=number]:not(#pfNOVO599x):not(#pfNOVO599y)::placeholder{color:#64748b;font-size:20px;font-weight:500;letter-spacing:0}
+html .pfhor[data-cor=g] .h-num.p input[type=number]:not(#pfNOVO599x):not(#pfNOVO599y){border-color:#16a34a!important}
+html .pfhor[data-cor=a] .h-num.p input[type=number]:not(#pfNOVO599x):not(#pfNOVO599y){border-color:#d97706!important}
+html .pfhor[data-cor=r] .h-num.p input[type=number]:not(#pfNOVO599x):not(#pfNOVO599y){border-color:#dc2626!important}
+html .pfhor .h-num.p input[type=number]:not(#pfNOVO599x):not(#pfNOVO599y):focus{outline:0;border-color:#c2410c!important;box-shadow:0 0 0 3px #fed7aa}
+html .pfhor .h-num.m input[type=number]:not(#pfNOVO599x):not(#pfNOVO599y){height:52px;min-height:52px;font-size:20px!important}
+.pfhor .h-sem{border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;margin-top:8px}
+.pfhor .h-sem.g{background:#f0fdf4;color:#166534}.pfhor .h-sem.a{background:#fffbeb;color:#92400e}.pfhor .h-sem.r{background:#fef2f2;color:#991b1b}
+.pfhor .h-resp{margin-top:8px}
+.pfhor .h-pe{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:#334155;margin-top:4px;flex-wrap:wrap}
+html .pfhor input[type=date]:not(#pfNOVO599x):not(#pfNOVO599y){min-height:48px;font-size:16px}
+</style>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════════
+   PCF_VNOVO599 (PFNOVO599) — ProperCare-backlog#599 · desenho aprovado pelo Bruno em 24/12 · zero SQL · zero GAS · só tela.
+   O horímetro sai da etapa 03 (que fica só com o regime) e vira um cartão no topo de cada máquina, logo abaixo do hub:
+     1 · a última leitura (valor, dia e de onde veio) e a faixa esperada para a data da leitura, sem abrir nada;
+     2 · a foto é o botão principal; tirou a foto, o cursor vai para o número, grande. Dá para digitar sem a foto;
+     3 · verde / amarelo pela MESMA régua da confirmação do envio (PF128 lê a caixa do pfConferirLeitura): 15% das horas rodadas
+         desde a última leitura, no mínimo 50 h (era 10% do horímetro inteiro). Amarelo não trava;
+     4 · menor que a última leitura: "Digitei errado", "Painel trocado ou zerado" ou "A última leitura está errada" (exige a foto e
+         vai às Observações, como o painel; no PCM a leitura cai na mesma pendência). Sem resposta a máquina não é enviada; painel
+         trocado exige a foto. A leitura menor já vira pendência no PCM (o escritório decide); a palavra do técnico vai nas
+         Observações. Leitura do mesmo dia da última, ou de antes dela, é correção: avisa e não trava;
+     5 · "Horas em carga" (opcional): só Observações e PDF, nenhum cálculo usa.
+   Os campos são os MESMOS (id e data-key), só mudam de lugar: rascunho, envio e PDF não percebem. Dois campos ocultos ao lado do
+   horimetro_estimado: horim_painel (o dia do painel trocado, ou 'ULTIMA' = a última é que está errada) e horim_carga; nascem também com a chave desligada, para o rascunho.
+   Chave de volta: localStorage pcfNOVO599 = 'off' ⇒ a etapa 03 e a régua de antes.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.PFNOVO599) return;
+  var X = window.PFNOVO599 = { versao: 'PCF_VNOVO599', erros: [], hist: {}, corr: {} };
+  function nota(e, onde) { try { X.erros.push({ onde: onde, msg: String(e && e.message || e) }); if (X.erros.length > 30) X.erros.shift(); } catch (x) {} }
+  function ativo() { try { return localStorage.getItem('pcfNOVO599') !== 'off'; } catch (e) { return true; } }
+  X.ativo = ativo;
+  if (!ativo()) return;
+  if (!window.PF130 || !window.P121 || !P121.quando) { X.ativo = function () { return false; }; nota('PF130/P121 ausente', 'carga'); return; }
+  document.documentElement.classList.add('pfNOVO599');
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function br(n) { return Math.round(Number(n)).toLocaleString('pt-BR'); }
+  function campo(i, k) { return document.querySelector('[data-key="m' + i + '_' + k + '"]'); }
+  function val(i, k) { var e = campo(i, k); return e ? String(e.value || '').trim() : ''; }
+  function inteiro(v) { try { return pgpHorimetroInt_(v) || 0; } catch (e) { return 0; } }
+  function dm(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + (iso.slice(0, 4) !== pcfHojeISO().slice(0, 4) ? '/' + iso.slice(0, 4) : '') : ''; }
+  function dma(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : ''; }
+  function dia(v) {   // o dia em Brasília; data pura (ou meia-noite UTC, que é data pura gravada como instante) não anda para trás
+    var s = String(v || '').trim(), m = /^(\d{4}-\d{2}-\d{2})(?:$|[T ]00:00:00(?:\.0+)?(?:Z|\+00(?::?00)?)$)/.exec(s);
+    if (m) return m[1];
+    var t = P121.quando(s); return t ? pcfDiaSP(t) : '';
+  }
+  function maquina(i) { try { return pgpGetLoadedMachineForIndex(i) || null; } catch (e) { return null; } }
+  function idDe(i) { try { return String(pfHorimMachineId(i) || ''); } catch (e) { return ''; } }
+  function fotos(i) { try { var a = photoStore[i] && photoStore[i].horimetro; return Array.isArray(a) ? a.length : 0; } catch (e) { return 0; } }
+  function vagaFoto(i) {   // a vaga "Horímetro" da etapa das fotos: é dela o N/D
+    var p = $('panel-' + i), th = p ? p.querySelectorAll('.photo-item-group > .photo-thumbs-mini[data-pkey="horimetro"]') : [];
+    for (var k = 0; k < th.length; k++) { var it = th[k].parentNode.querySelector('.photo-item'); if (it) return it; }
+    return null;
+  }
+  function semDisplay(i) { var it = vagaFoto(i); return !!(it && it.classList.contains('photo-nd')); }
+  function obrigatorio(i) { try { return !!(pgpPerfil(i) || {}).horimetroObrigatorio; } catch (e) { return false; } }
+  function preventiva() { try { return _pgpTipoVisita === 'preventiva'; } catch (e) { return false; } }
+
+  // ── a última leitura: a mesma base da projeção (pfReprojetar) ────────────────────────────────
+  var ORIGENS = [[/foto_cliente/, 'foto do cliente'], [/telefone/, 'por telefone'], [/^pcm/, 'pelo escritório'], [/^form/, 'formulário'], [/preventiva/, 'preventiva'], [/inspe/, 'inspeção']];
+  function ultima(i) {
+    var eq = maquina(i); if (!eq) return null;
+    var c = eq._horimCalib || {}, temCalib = c.ultimo_real != null && Number(c.ultimo_real) > 0;
+    var v = temCalib ? Number(c.ultimo_real) : inteiro(eq.hourTotal);
+    v = Math.trunc(v);   // o número da tela é inteiro: 6500 não pode ser "menor" que 6500,5
+    if (!(v > 0)) return null;
+    var u = { v: v, dia: dia(c.ultimo_real_at) || dia(eq.lastVisit), origem: '' }, h = X.hist[idDe(i)];
+    if (temCalib && Array.isArray(h)) {
+      var l = h.filter(function (r) { return inteiro(r.real) === v; })[0];
+      if (l) {
+        u.dia = dia(l.data) || u.dia;
+        ORIGENS.some(function (o) { if (o[0].test(String(l.origem || l.tipo_registro || ''))) { u.origem = o[1]; return true; } });
+      }
+    }
+    return u;
+  }
+  async function buscarOrigem(i) {   // leitura leve e só informativa: sem rede ou sem crachá o cartão mostra o valor e o dia
+    var id = idDe(i), eq = maquina(i);
+    if (!id || X.hist[id] || !eq || !eq._horimCalib || eq._horimCalib.ultimo_real == null || navigator.onLine === false) return;
+    try { if (pgpRedeBloqueada()) return; } catch (e) {}
+    X.hist[id] = 'indo';
+    try {
+      var tok = await _pcfSupaToken(); if (!tok) throw new Error('sem crachá');
+      var r = await fetch(PCF_SUPA_URL + '/rest/v1/horimetro_hist?machine_id=eq.' + encodeURIComponent(id) + '&select=data,real,origem,tipo_registro&order=created_at.desc.nullslast&limit=12',
+        { headers: { apikey: PCF_SUPA_ANON, Authorization: 'Bearer ' + tok, Accept: 'application/json' }, signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      X.hist[id] = await r.json(); agendar();
+    } catch (e) { nota(e, 'origem'); setTimeout(function () { delete X.hist[id]; }, 60000); }
+  }
+
+  // ── a régua (uma só: o pfConferirLeitura chama esta) ─────────────────────────────────────────
+  X.tolerancia = function (i, est) { var u = ultima(i); return Math.max(50, (u ? Math.max(0, est - u.v) : 0) * 0.15); };
+  function esperado(i) {
+    var e = parseFloat(val(i, 'horimetro_estimado')); if (!isFinite(e)) return null;
+    var u = ultima(i), t = X.tolerancia(i, e);
+    return { v: e, de: Math.max(u ? u.v : 0, e - t), ate: e + t, tol: t };
+  }
+  // OS reaberta no PCM para corrigir a coleta (pgpRestaurarColetaGravada avisa): a última leitura é a que está sendo corrigida
+  function chaveCorr(i) { return idDe(i) + '|' + String(window._PGP_OS_ID || ''); }
+  X.emCorrecao = function (i) { X.corr[chaveCorr(i)] = true; agendar(); };
+  function diaLeitura(i) { return val(i, 'data_leitura') || pcfHojeISO(); }
+  // 'vazio' | 'menor' | 'painel' | 'contesta' | 'correcao' | 'fora' | 'dentro' | 'semref'
+  function situacao(i) {
+    var n = inteiro(val(i, 'horimetro')), u = ultima(i), e = esperado(i);
+    var s = { n: n, u: u, e: e, est: 'vazio' };
+    if (!(n > 0)) return s;
+    if (u && n < u.v) {
+      if (val(i, 'horim_painel')) s.est = val(i, 'horim_painel') === 'ULTIMA' ? 'contesta' : 'painel';
+      else s.est = X.corr[chaveCorr(i)] || (u.dia && diaLeitura(i) <= u.dia) ? 'correcao' : 'menor';
+    } else if (!e) s.est = 'semref';
+    else { s.dif = n - e.v; s.est = Math.abs(s.dif) <= e.tol ? 'dentro' : 'fora'; }
+    return s;
+  }
+  X.situacao = situacao;
+  function respondida(s) { return s.est === 'painel' || s.est === 'contesta'; }
+  X.painelRespondido = function (i) { return respondida(situacao(i)); };
+
+  // ── o que segura o envio (null = nada) ───────────────────────────────────────────────────────
+  X.pendencia = function (i) {
+    var s = situacao(i), alvo = campo(i, 'horimetro');
+    if (s.est === 'menor') return { txt: 'a leitura do horímetro é menor que a última (' + br(s.u.v) + ' h): responda no cartão do horímetro', alvo: alvo };
+    if (respondida(s) && !fotos(i)) return { txt: (s.est === 'painel' ? 'painel trocado' : 'última leitura errada') + ': falta a foto do display do horímetro', alvo: alvo };
+    return null;
+  };
+
+  // ── as linhas nas Observações: reescritas a cada vez, nunca acumulam (mesmo prefixo do PF128: não contam como edição) ──
+  var MINHAS = /^\[Horímetro · (painel trocado|a última leitura está errada|horas em carga)/;
+  var LU = /^\[Horímetro · a última leitura está errada/, LR = /^\[Horímetro · (painel trocado|a última leitura está errada)/;   // LR: a resposta do técnico, qualquer das duas
+  var LP = /^\[Horímetro · painel trocado ou zerado em (\d{2})\/(\d{2})\/(\d{4})/, LC = /^\[Horímetro · horas em carga: ([\d.]+) h/;
+  // coleta que voltou do servidor traz as linhas e não os campos: enquanto o técnico não mexe, a linha repõe o campo
+  function mexeu(i, o) { var c = $('pfNOVO599Card' + i); if (c) (c.__mx || (c.__mx = {}))[o] = true; }
+  function intocado(i, o) { var c = $('pfNOVO599Card' + i); return !!c && !(c.__mx && c.__mx[o]); }
+  function linhaObs(i, re) { var a = val(i, 'obs_gerais').split('\n'); for (var k = 0; k < a.length; k++) if (re.test(a[k])) return a[k]; return ''; }
+  function repor(i) {
+    var m, e;
+    if (intocado(i, 'carga') && !val(i, 'horim_carga') && (m = LC.exec(linhaObs(i, LC))) && (e = campo(i, 'horim_carga'))) e.value = String(inteiro(m[1]));
+    if (intocado(i, 'painel') && !val(i, 'horim_painel') && (m = LP.exec(linhaObs(i, LP))) && (e = campo(i, 'horim_painel'))) e.value = m[3] + '-' + m[2] + '-' + m[1];
+    if (intocado(i, 'painel') && !val(i, 'horim_painel') && linhaObs(i, LU) && (e = campo(i, 'horim_painel'))) e.value = 'ULTIMA';
+  }
+  function anotar(i, linhaAntes) {
+    var el = campo(i, 'obs_gerais'); if (!el) return;
+    repor(i);
+    var s = situacao(i), carga = inteiro(val(i, 'horim_carga')), ls = [];
+    if (s.est === 'painel') ls.push('[Horímetro · painel trocado ou zerado em ' + dma(val(i, 'horim_painel')) + ', informado pelo técnico: o display mostra ' + br(s.n) + ' h e a última leitura era ' + br(s.u.v) + ' h' + (s.u.dia ? ' em ' + dma(s.u.dia) : '') + ']');
+    else if (s.est === 'contesta') ls.push('[Horímetro · a última leitura está errada, segundo o técnico: o display mostra ' + br(s.n) + ' h e a última gravada era ' + br(s.u.v) + ' h' + (s.u.dia ? ' em ' + dma(s.u.dia) : '') + ']');
+    else if (intocado(i, 'painel') && (linhaObs(i, LR) || linhaAntes)) ls.push(linhaObs(i, LR) || linhaAntes);   // o escritório já aceitou o painel: a palavra do técnico fica
+    if (carga > 0) ls.push('[Horímetro · horas em carga: ' + br(carga) + ' h]');
+    var antes = String(el.value || '');
+    if (!ls.length && !antes.split('\n').some(function (l) { return MINHAS.test(l); })) return;
+    var resto = antes.split('\n').filter(function (l) { return !MINHAS.test(l); }).join('\n').replace(/\s+$/, '');
+    var novo = resto + (ls.length ? (resto ? '\n' : '') + ls.join('\n') : '');
+    if (novo === antes) return;
+    el.value = novo;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // ── o cartão ─────────────────────────────────────────────────────────────────────────────────
+  function montar(i, p) {
+    var h = campo(i, 'horimetro'), fi = h && h.closest('.field-item'), bf = $('m' + i + '_btn_foto_horimetro');
+    if (!fi || !bf) return null;
+    var c = document.createElement('div'); c.className = 'pfhor'; c.id = 'pfNOVO599Card' + i; c.setAttribute('data-i', i);
+    c.innerHTML = '<div class="h-top"><span style="font-size:20px">⏱️</span><b>Horímetro</b><span class="h-pl"></span></div><div class="h-ref"></div>' +
+      '<div class="h-ft"><div class="h-tira" hidden><span></span><button type="button" class="h-lk"></button></div></div>' +
+      '<button type="button" class="h-lk c" data-h="nd">O display não aparece</button>' +
+      '<div class="h-cp"></div><div class="h-sem" hidden></div>' +
+      '<div class="h-resp" data-r="menor" hidden><button type="button" class="h-bt s" data-h="errado">Digitei errado</button><button type="button" class="h-bt s" data-h="painel">Painel trocado ou zerado</button><button type="button" class="h-bt s" data-h="ultima">A última leitura está errada</button></div>' +
+      '<div class="h-resp" data-r="painel" hidden><div class="h-pe"><button type="button" class="h-lk" data-h="dia">Mudar o dia</button><button type="button" class="h-lk" data-h="desfaz">Desfazer</button></div>' +
+      '<div class="h-dia" hidden><label class="h-lb" for="pfNOVO599Dia' + i + '">Dia da troca do painel</label><input type="date" id="pfNOVO599Dia' + i + '" style="width:100%;border:1px solid #94a3b8;border-radius:12px;padding:0 12px"></div></div>' +
+      '<div class="h-pe"><span class="h-dt"></span><button type="button" class="h-lk" data-h="data">Mudar data</button></div><div class="h-data" hidden></div>' +
+      '<button type="button" class="h-lk" data-h="carga">＋ Horas em carga</button><div class="h-carga" hidden><label class="h-lb" for="m' + i + '_horim_carga">Horas em carga (opcional)</label><div class="h-num m"></div></div>';
+    var q = function (s) { return c.querySelector(s); };
+    var est = $('m' + i + '_horim_est_box'), dt = campo(i, 'data_leitura'), ue = $('m' + i + '_usar_est_btn'), cg = campo(i, 'horim_carga'), lb = $('m' + i + '_horim_label');
+    var th = fi.querySelector('.photo-thumbs-mini[data-pkey="horimetro"]');
+    // os elementos de sempre, só em outro lugar
+    if (est) est.closest('.sub-group').classList.add('h-est');
+    if (dt) q('.h-data').appendChild(dt.closest('.sub-group'));
+    bf.setAttribute('data-orig-label', '📷 Fotografar o horímetro');
+    if (!bf.classList.contains('done')) bf.innerHTML = '📷 Fotografar o horímetro';
+    q('.h-ft').insertBefore(bf, q('.h-tira')); if (th) q('.h-ft').appendChild(th);
+    if (ue) q('.h-ft').appendChild(ue);
+    var nm = document.createElement('div'); nm.className = 'h-num p'; h.parentNode.insertBefore(nm, h); nm.appendChild(h);
+    if (lb) lb.setAttribute('for', h.id);
+    h.setAttribute('inputmode', 'numeric');
+    fi.removeAttribute('onclick'); q('.h-cp').appendChild(fi);
+    if (cg) { cg.type = 'number'; cg.setAttribute('inputmode', 'numeric'); cg.placeholder = 'Digite as horas'; q('.h-num.m').appendChild(cg); }
+    // a etapa 03 fica só com o regime
+    var rg = $('m' + i + '_turnos'), sec = rg && rg.closest('.section'), tt = sec && sec.querySelector(':scope > .section-header .title');
+    if (tt) { tt.textContent = '3. Regime de trabalho'; var ic = sec.querySelector(':scope > .section-header .icon'); if (ic) ic.textContent = '🗓️'; try { refreshSection(sec); } catch (e) {} }
+    return c;
+  }
+  function por(el, prop, v) { if (el && el[prop] !== v) el[prop] = v; }
+  function pintar(i, c) {
+    var q = function (s) { return c.querySelector(s); };
+    var dono = idDe(i);
+    if (c.__dono !== dono) { if (c.__dono) { c.__mx = {}; ['.h-dia', '.h-data', '.h-carga'].forEach(function (k) { q(k).hidden = true; }); q('[data-h="carga"]').hidden = false; } c.__dono = dono; }   // outra máquina no mesmo painel
+    repor(i);
+    var s = situacao(i), u = s.u, e = s.e, nf = fotos(i), nd = !nf && semDisplay(i), exige = obrigatorio(i) && preventiva();
+    // referência
+    var dl = diaLeitura(i), hoje = dl === pcfHojeISO(), eq = maquina(i);
+    var temRegime = false; try { temRegime = pfHorasSemana(i) > 0; } catch (x) {}
+    var ref = '<div><small>Última leitura</small>' + (u ? '<b>' + br(u.v) + ' h</b><small>' + esc([u.dia ? 'em ' + dm(u.dia) : '', u.origem].filter(Boolean).join(' · ')) + '</small>' : '<b>Nenhuma</b><small>esta será a primeira</small>') + '</div>' +
+      '<div><small>' + (hoje ? 'Hoje' : 'Em ' + dm(dl)) + ', perto de</small>' + (e ? '<b>' + br(e.v) + ' h</b><small>entre ' + br(e.de) + ' e ' + br(e.ate) + '</small>' : '<b>—</b><small>' + (temRegime ? 'falta a última leitura' : 'falta o regime (etapa 03)') + '</small>') + '</div>';
+    if (c.__ref !== ref) { q('.h-ref').innerHTML = ref; c.__ref = ref; }
+    c.setAttribute('data-opc', exige ? '0' : '1');
+    // foto
+    var bf = $('m' + i + '_btn_foto_horimetro'), tira = q('.h-tira');
+    por(bf, 'hidden', !!(nf || nd)); por(tira, 'hidden', !(nf || nd)); por(q('.h-lk.c'), 'hidden', !!(nf || nd) || !vagaFoto(i));
+    tira.classList.toggle('nd', nd);
+    por(tira.querySelector('span'), 'textContent', nf ? '✓ Foto do display' : 'O display não aparece');
+    var bt = tira.querySelector('button'); bt.setAttribute('data-h', nf ? 'outra' : 'nd'); por(bt, 'textContent', nf ? 'Outra' : 'Desfazer'); por(bt, 'hidden', nf >= MAX_FOTOS_POR_ITEM);
+    por($('m' + i + '_usar_est_btn'), 'hidden', !(nd && e));
+    var h = campo(i, 'horimetro'); if (h) por(h, 'placeholder', 'Digite as horas');
+    por($('m' + i + '_horim_label'), 'textContent', 'Horas no display');
+    // situação
+    var cor = '', sem = '', pl = ['', ''], ult = u ? '(' + br(u.v) + ' h' + (u.dia ? ' em ' + dm(u.dia) : '') + ')' : '';
+    if (s.est === 'menor') { cor = 'r'; pl = ['r', 'Menor que a última']; sem = '<b>Menor que a última leitura</b> ' + ult + '. O que houve?'; }
+    else if (s.est === 'painel') { cor = 'a'; pl = nf ? ['a', 'Painel trocado'] : ['r', 'Falta a foto']; sem = '<b>Painel trocado ou zerado em ' + dm(val(i, 'horim_painel')) + '.</b> O escritório vai confirmar.' + (nf ? '' : ' A foto do display é obrigatória.'); }
+    else if (s.est === 'contesta') { cor = 'a'; pl = nf ? ['a', 'Última leitura errada'] : ['r', 'Falta a foto']; sem = '<b>Você disse que a última leitura está errada</b> ' + ult + '. O escritório vai confirmar.' + (nf ? '' : ' A foto do display é obrigatória.'); }
+    else if (s.est === 'correcao') { cor = 'a'; pl = ['a', 'Confira']; sem = X.corr[chaveCorr(i)] ? '<b>Menor que a última leitura</b> ' + ult + '. A OS foi reaberta: se é uma correção, siga.' : '<b>Menor que a leitura ' + (u.dia === dl ? 'já gravada neste dia' : 'gravada depois') + '</b> ' + ult + '. Confira o número e a data. Se é uma correção, siga.'; }
+    else if (s.est === 'fora') { cor = 'a'; pl = ['a', 'Confira']; sem = '<b>' + br(Math.abs(s.dif)) + ' h ' + (s.dif > 0 ? 'acima' : 'abaixo') + ' do esperado.</b> Olhe o display de novo. Se é isso mesmo, siga.'; }
+    else if (s.est === 'dentro') { cor = 'g'; pl = ['g', '✓ Conferido']; sem = '✓ Dentro do esperado.'; }
+    else if (s.est === 'semref') pl = ['g', '✓ Preenchido'];
+    if (exige && !nf && !nd && s.est !== 'menor') pl = ['r', 'Falta a foto'];
+    else if (s.est === 'vazio') pl = exige || nf || nd ? ['a', 'Falta o número'] : ['', obrigatorio(i) ? 'A preencher' : 'Opcional'];
+    c.setAttribute('data-cor', cor); c.setAttribute('data-est', s.est);
+    por(q('.h-pl'), 'className', 'h-pl ' + pl[0]); por(q('.h-pl'), 'textContent', pl[1]);
+    var bx = q('.h-sem'); por(bx, 'hidden', !sem); por(bx, 'className', 'h-sem ' + cor); if (c.__sem !== sem) { bx.innerHTML = sem; c.__sem = sem; }
+    por(q('[data-r="menor"]'), 'hidden', s.est !== 'menor'); por(q('[data-r="painel"]'), 'hidden', !respondida(s)); por(q('[data-h="dia"]'), 'hidden', s.est !== 'painel');
+    por(q('.h-dt'), 'textContent', 'Leitura de ' + (hoje ? 'hoje, ' : '') + dm(dl));
+    if (val(i, 'horim_carga')) { por(q('.h-carga'), 'hidden', false); por(q('[data-h="carga"]'), 'hidden', true); }
+    // o item conta no progresso da máquina pelo número
+    var fi = h && h.closest('.field-item'); if (fi && fi.classList.contains('checked') !== (s.n > 0)) { fi.classList.toggle('checked', s.n > 0); try { updateProgress(); } catch (x) {} }
+    if (eq) buscarOrigem(i);
+  }
+  function ajustar() {
+    document.querySelectorAll('#machineContent > .machine-panel').forEach(function (p) {
+      try {
+        var i = parseInt(String(p.id).replace('panel-', ''), 10); if (!isFinite(i)) return;
+        var c = $('pfNOVO599Card' + i) || montar(i, p); if (!c) return;
+        var hub = p.querySelector(':scope > .pf130-hub');
+        if (hub ? hub.nextElementSibling !== c : p.firstElementChild !== c) p.insertBefore(c, hub ? hub.nextSibling : p.firstChild);
+        pintar(i, c);
+      } catch (e) { nota(e, 'ajustar'); }
+    });
+  }
+  X.ajustar = ajustar;
+  var _raf = 0;
+  function agendar() { if (_raf) return; _raf = setTimeout(function () { _raf = 0; ajustar(); }, 30); }
+  // digitando, a cor espera a pausa: "6", "64" e "646" são menores que a última e não podem acender o vermelho a cada tecla
+  var _dig = 0;
+  function digitou() { clearTimeout(_dig); _dig = setTimeout(function () { _dig = 0; ajustar(); }, 700); }
+  document.addEventListener('input', function (ev) {
+    var k = ev.target && ev.target.dataset && ev.target.dataset.key, m = /^m(\d+)_(horimetro|horim_carga)$/.exec(k || ''); if (!m) return;
+    var i = +m[1], pn = campo(i, 'horim_painel');
+    if (ev.isTrusted) mexeu(i, m[2] === 'horimetro' ? 'painel' : 'carga');
+    if (m[2] === 'horimetro' && pn && pn.value) { clearTimeout(pn.__t); pn.__t = setTimeout(function () { var s = situacao(i); if (s.n > 0 && !respondida(s)) { gravar(i, 'horim_painel', ''); } }, 700); }
+    digitou();
+  }, true);
+  function gravar(i, k, v) { var e = campo(i, k); if (!e || e.value === v) return; e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); try { autoSaveDraft(); } catch (x) {} agendar(); }
+  function focar(i) { var h = campo(i, 'horimetro'); if (h) try { h.focus(); h.select(); } catch (e) {} }
+  function irAoCartao(i) {
+    try { if (typeof currentMachine !== 'undefined' && currentMachine !== i) switchMachine(i); } catch (e) {}
+    ajustar(); var c = $('pfNOVO599Card' + i); if (c) try { c.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+  }
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('.pfhor [data-h]') : null; if (!b) return;
+    var c = b.closest('.pfhor'), i = +c.getAttribute('data-i'), a = b.getAttribute('data-h'), d = $('pfNOVO599Dia' + i), cx;
+    try {
+      if (a === 'nd') { var it = vagaFoto(i), n = it && it.querySelector('.photo-nd-btn'); if (n) n.click(); }
+      else if (a === 'outra') abrirFotoPicker($('m' + i + '_btn_foto_horimetro'), 'linked', i, 'horimetro');
+      else if (a === 'errado') { mexeu(i, 'painel'); gravar(i, 'horimetro', ''); pfConferirLeitura(i); focar(i); }
+      else if (a === 'painel') gravar(i, 'horim_painel', diaLeitura(i));
+      else if (a === 'ultima') gravar(i, 'horim_painel', 'ULTIMA');
+      else if (a === 'desfaz') { mexeu(i, 'painel'); gravar(i, 'horim_painel', ''); anotar(i); c.querySelector('.h-dia').hidden = true; }
+      else if (a === 'dia') { cx = c.querySelector('.h-dia'); cx.hidden = !cx.hidden; d.value = val(i, 'horim_painel'); d.max = diaLeitura(i); var u = ultima(i); d.min = u && u.dia ? u.dia : ''; }
+      else if (a === 'data') { cx = c.querySelector('.h-data'); cx.hidden = !cx.hidden; }
+      else if (a === 'carga') { c.querySelector('.h-carga').hidden = false; b.hidden = true; campo(i, 'horim_carga').focus(); }
+    } catch (e) { nota(e, 'clique ' + a); }
+    agendar();
+  });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target; if (!t || !t.id) return;
+    var m = /^pfNOVO599Dia(\d+)$/.exec(t.id);
+    if (m) { var ate = diaLeitura(+m[1]); if (t.value && t.value <= ate && (!t.min || t.value >= t.min)) gravar(+m[1], 'horim_painel', t.value); else { t.value = val(+m[1], 'horim_painel'); try { showNotification('⚠ O dia da troca fica entre a última leitura e a leitura de agora.'); } catch (e) {} } return; }
+    if (/_data_leitura$/.test(t.id)) agendar();
+  }, true);
+
+  // ── embrulhos ────────────────────────────────────────────────────────────────────────────────
+  function depois(nome, fn) {
+    var o = window[nome]; if (typeof o !== 'function') { nota(nome + ' ausente', 'embrulho'); return; }
+    window[nome] = function () {
+      var a = arguments, r = o.apply(this, a);
+      if (r && typeof r.then === 'function') r.then(function () { try { fn.apply(null, a); } catch (e) { nota(e, nome); } }, function () {});
+      else try { fn.apply(null, a); } catch (e) { nota(e, nome); }
+      return r;
+    };
+  }
+  function repintar() { if (!_dig) agendar(); }
+  // ⚠ SOBRESCREVE pfConferirLeitura (só acrescenta): leitura menor que a última tem resposta própria no cartão; a caixa que o PF128
+  //   lê no envio fica vazia com o painel trocado respondido, para não perguntar a mesma coisa de novo
+  depois('pfConferirLeitura', function (i) {
+    if (X.painelRespondido(i)) { var b = $('m' + i + '_horim_alerta'); if (b) { b.style.display = 'none'; b.innerHTML = ''; } }
+    repintar();
+  });
+  ['pfReprojetar', 'updateProgress', 'restoreState', 'pgpClearMachine', 'resetCurrent', 'addMachine', 'renderPhotoThumbs'].forEach(function (n) { depois(n, repintar); });   // ⚠ SOBRESCREVE (só repinta depois)
+  // ⚠ SOBRESCREVE storePhotosFromFileList: a foto do display entrou ⇒ o cursor vai para o número
+  depois('storePhotosFromFileList', function (i, chave) { if (chave !== 'horimetro' || !fotos(i)) return; ajustar(); if (!val(i, 'horimetro')) focar(i); });
+  // ⚠ SOBRESCREVE pcfColetarFaltantes: o horímetro não mora mais numa etapa e continua na lista "Faltando"
+  try {
+    var _falta = window.pcfColetarFaltantes;
+    window.pcfColetarFaltantes = function () {
+      var r = _falta.apply(this, arguments) || [];
+      try { var i = currentMachine, h = campo(i, 'horimetro'), fi = h && h.closest('.pfhor .field-item'); if (fi && obrigatorio(i) && !fi.classList.contains('checked')) r.unshift({ sec: 'Horímetro', nome: 'Horas no display', el: fi, tipo: 'campo' }); } catch (e) { nota(e, 'faltantes'); }
+      return r;
+    };
+  } catch (e) { nota(e, 'embrulho faltantes'); }
+  // ⚠ SOBRESCREVE pgpTripwireRegime: a 1ª trava dos DOIS envios (preventiva e inspeção); a do horímetro entra antes dela
+  var _reg = window.pgpTripwireRegime;
+  window.pgpTripwireRegime = async function (i, payload, o) {
+    try {
+      var pd = X.pendencia(i);
+      if (pd) {
+        if (!(o && o.silent)) { showNotification('⚠ Máquina ' + (i + 1) + ' não enviada: ' + pd.txt + '.'); irAoCartao(i); }
+        return { ok: false, motivo: pd.txt };
+      }
+      anotar(i);
+      if (payload && 'generalObs' in payload) payload.generalObs = val(i, 'obs_gerais');   // na inspeção o payload já estava montado
+    } catch (e) { nota(e, 'trava'); }
+    return _reg.apply(this, arguments);
+  };
+  // ⚠ SOBRESCREVE PF128_tripwireHorimetro: ele reescreve as linhas "[Horímetro · …" das Observações; as deste bloco voltam depois
+  var _tw = window.PF128_tripwireHorimetro;
+  if (typeof _tw === 'function') window.PF128_tripwireHorimetro = async function (i) {
+    var antes = linhaObs(i, LR), r = await _tw.apply(this, arguments);
+    try { if (r && r.ok) anotar(i, antes); } catch (e) { nota(e, 'linhas'); }
+    return r;
+  };
+  // ⚠ SOBRESCREVE gerarPDF e gerarPDFConsolidado: o PDF tirado antes do envio também leva as linhas
+  ['gerarPDF', 'gerarPDFConsolidado'].forEach(function (n) {
+    var o = window[n]; if (typeof o !== 'function') return;
+    window[n] = function () { try { machines.forEach(function (_, i) { anotar(i); }); } catch (e) { nota(e, n); } return o.apply(this, arguments); };
+  });
+  try { var mc = $('machineContent'); if (mc) new MutationObserver(agendar).observe(mc, { childList: true }); } catch (e) { nota(e, 'observer'); }
+  ajustar();
+})();
+</script>
+<!-- ████ FIM PCF_VNOVO599 (PFNOVO599) ████ -->
 </body>
 </html>
