@@ -437,6 +437,11 @@
   linhas inseridas no PCF_V145 (declaradas). Chave de volta: localStorage pcf180 = 'off'.  PCF_V181 · O NUMERO DA OS A VISTA NO CARTAO · ProperCare-backlog#619 · zero SQL, zero GAS. Minhas OS (cartao grande, Atrasadas,
   Hoje, Proximos dias, Sem data, Aguardando, Travadas) e Todas as OS ganham o chip "OS 1234" (numero_os; sem ele, o id_os). Bloco
   PF181 no fim do body, embrulha o PF129.render por fora. Chave de volta: localStorage pcf181 = 'off'.
+  PCF_VNOVO468 · AS PECAS DA MAQUINA JA VEM NA SECAO 7 · sem SQL, sem GAS. ProperCare-backlog#468 (fase 2 da #62).
+  A secao 7 (Itens adicionais) abre com "Pecas desta maquina": um cartao por peca da maquina fora da lista fixa da secao 4, com
+  referencia, intervalo, ultima troca e vencimento, na preventiva e na inspecao. O toque em Ok/NOK/Trocada/N.A. cria o item
+  adicional ja preenchido; a lixeira tira a peca so desta visita. Vem do pacote da maquina (nenhuma chamada nova). Bloco PFNOVO468
+  no fim do body; quatro linhas inseridas ou mudadas no PCF_V117 e uma no PF130, com a marca NOVO468. Chave de volta: localStorage pcfNOVO468 = 'off'.
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -32984,6 +32989,7 @@ try{
       '<input type="hidden" id="m' + i + '_itens_extras" data-key="m' + i + '_itens_extras" value="">' +
       '<input type="hidden" id="m' + i + '_itens_extras_rem" data-key="m' + i + '_itens_extras_rem" value="">' +
       '<input type="hidden" id="m' + i + '_assin_coletada" data-key="m' + i + '_assin_coletada" value="">' +
+      '<input type="hidden" id="m' + i + '_pecas_maq_fora" data-key="m' + i + '_pecas_maq_fora" value=""><div class="pfpm-box" id="pfpmBox' + i + '"></div>' +   /* PCF_VNOVO468 (#468): linha inserida — as peças da máquina, antes dos itens */
       '<div id="pcf117Lista' + i + '"></div>' +
       '<div class="pcf117-acoes">' +
       '<button type="button" class="pcf117-add" data-pcf117="add" data-i="' + i + '">＋ Adicionar item</button>' +
@@ -33054,6 +33060,7 @@ try{
       try { syncDoneButtonsForKey(i, chaveFoto(it.uid)); } catch (e) {}
     });
     pintarBadge(i); pintarAssin(i); pintarSugestoes();
+    try { if (window.PFNOVO468) PFNOVO468.pintar(i); } catch (e) {}   /* PCF_VNOVO468 (#468): linha inserida — o item que nasceu de um cartão tira o cartão */
   }
   function pintarTodos() { try { for (var i = 0; i < machines.length; i++) { anexarSecao(i); pintar(i); } } catch (e) {} }
   window.pcf117Pintar = pintar;
@@ -33213,6 +33220,7 @@ try{
       card.querySelectorAll('.pcf117-e').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === _it148.estado); });
       var _h148 = card.querySelector('.pcf148-hor');
       if (_h148 && String(_h148.value) !== String(_it148.horim_troca || '')) _h148.value = String(_it148.horim_troca || '');
+      try { if (window.PFNOVO468) PFNOVO468.depoisEstado(i, uid, card); } catch (e) {}   /* PCF_VNOVO468 (#468): linha inserida — o intervalo da peça acompanha o "Trocada" */
     }
   }, false);
   document.addEventListener('input', function (ev) {
@@ -39064,7 +39072,7 @@ html.pf129.pf130.pf130-cli #pgpTipoVisitaWrap{display:block!important}
     var pn = sec.closest('.machine-panel'), idx = pn ? parseInt(String(pn.id).replace('panel-', ''), 10) : atual();
     if (/Horímetro/i.test(t) && travado(idx)) { txt = '🔒 Falta a foto'; cls += ' lk'; }
     else if (/pf-prevfotos-section/.test(sec.className)) { var bd = h.querySelector('.badge'); txt = bd ? (bd.textContent.trim() === '—' ? '—' : bd.textContent.trim()) : ''; }
-    else if (/pcf117-sec/.test(sec.className)) { var b7 = h.querySelector('.badge'); var nn = b7 ? parseInt(b7.textContent, 10) || 0 : 0; txt = nn ? (nn + (nn > 1 ? ' itens' : ' item')) : 'Opcional'; }
+    else if (/pcf117-sec/.test(sec.className)) { var b7 = h.querySelector('.badge'); var nn = b7 ? parseInt(b7.textContent, 10) || 0 : 0; txt = nn ? (nn + (nn > 1 ? ' itens' : ' item')) : ((window.PFNOVO468 && PFNOVO468.pilula(idx)) || 'Opcional'); }   /* PCF_VNOVO468 (#468): peças da máquina à espera */
     else if (sec.hasAttribute('data-section') && (!h.querySelector('.pf129-sit') || contaPecasSec(sec, idx))) {   // o V129 so pinta depois do 1o evento da secao
       var cc = contaPecasSec(sec, idx) || contaSec(sec);
       if (cc.total > 0) { var fl = Math.max(0, cc.total - cc.feitos); txt = cc.semTabela ? 'Escolha o cenário' : (!fl ? 'Completa' : (!cc.feitos ? 'Não começou' : 'Faltam ' + fl)); cls += !fl && !cc.semTabela ? ' ok' : (cc.feitos ? ' f' : ''); }
@@ -53399,5 +53407,209 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V181 (PF181) ████ -->
+<!-- ████ INICIO PCF_VNOVO468 (PFNOVO468) · 🔩 AS PEÇAS DA MÁQUINA JÁ VÊM NA SEÇÃO 7 · ProperCare-backlog#468 ████ -->
+<style id="pfNOVO468Css">
+.pfpm-box{margin:0 0 10px}
+.pfpm-box:empty{display:none}
+.pfpm-tit{font-weight:800;font-size:14px;margin:2px 0}
+.pfpm-sub{font-size:12px;line-height:1.35;opacity:.8;margin:0 0 8px}
+.pfpm-card{border:1px solid #d9e0ea;border-left:5px solid #c2410c;border-radius:12px;background:#fff;color:#0f172a;padding:10px;margin:0 0 10px}
+.pfpm-l1{display:flex;align-items:flex-start;gap:8px}
+.pfpm-l1>div{flex:1;min-width:0}
+.pfpm-nome{font-weight:800;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.pfpm-det{font-size:12px;line-height:1.35;color:#475569;margin-top:2px;overflow-wrap:anywhere}
+.pfpm-venc{font-size:12px;font-weight:700;margin-top:2px;color:#15803d}
+.pfpm-venc.v{color:#b91c1c}
+.pfpm-card .pfpm-del:not(#pfpmx){flex:0 0 44px;width:44px;height:44px;border-radius:10px;border:1px solid #fca5a5;background:#fef2f2;font-size:18px;cursor:pointer}
+.pfpm-est{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.pfpm-est .pfpm-e:not(#pfpmx){min-height:48px;border-radius:12px;border:2px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:800;font-size:14px;padding:4px 2px;cursor:pointer;font-family:inherit}
+.pfpm-card button:not(#pfpmx):active{filter:brightness(.88)}
+.pfpm-fora{font-size:12px;line-height:1.4;color:#475569;margin:0 0 10px;overflow-wrap:anywhere}
+.pfpm-fora .pfpm-volta:not(#pfpmx){display:inline-block;min-height:40px;margin-top:4px;padding:6px 12px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+</style>
+<script>
+/* PCF_VNOVO468 (PFNOVO468) — 24/12/2026 · ProperCare-backlog#468 (fase 2 da #62; prévia aprovada em 24/12).
+   A peça que o escritório confirma entra no cadastro da máquina, mas a seção 4 só mostra a lista fixa do perfil: ela não aparecia
+   em lugar nenhum da coleta. Agora a seção 7 abre com "Peças desta máquina": um cartão por peça da máquina que está FORA da lista
+   fixa (todas, também as do ＋ Peça manual do PCM), com referência, intervalo, última troca e vencimento. Vale na preventiva e
+   na inspeção.
+   · De onde vem: o pacote da máquina que o PCF já carrega (`parts` da máquina do painel). Nenhuma chamada nova; sem pacote, sem cartão.
+   · O cartão NÃO é item: só o toque em Ok/NOK/Trocada/N.A. cria o item adicional de sempre (hidden m<i>_itens_extras), com nome,
+     referência e a peça escolhida (ref_id + ref_fonte 'peca_maquina', como a busca do PF174). Peça sem toque não sobe nem trava.
+   · "Trocada": horímetro da troca = o da visita, e o intervalo da peça entra no item. Nos outros estados o intervalo NÃO entra
+     (referência + intervalo viraria pendência no PCM a cada conferência). Nada grava na máquina: a troca segue para a fila do PCM.
+   · 🗑 tira a peça só desta visita (hidden m<i>_pecas_maq_fora, que morre com a coleta); "Trazer de volta" desfaz.
+   Linhas fora do bloco (PCF_V117 e PF130), todas com a marca NOVO468. Chave de volta: localStorage pcfNOVO468 = 'off'. */
+(function () {
+  'use strict';
+  if (window.PFNOVO468) return;
+  var P = window.PFNOVO468 = { pecasDaMaquina: true, chaveOff: 'pcfNOVO468', log: [] };
+  var ESTADOS = [['ok', 'Ok'], ['nok', 'NOK'], ['trocada', 'Trocada'], ['na', 'N.A.']], MAX = 30;
+  P.ativo = function () { try { return localStorage.getItem(P.chaveOff) !== 'off'; } catch (e) { return true; } };
+  function nota(e, onde) { try { P.log.push({ onde: onde, msg: String((e && e.message) || e), em: Date.now() }); if (P.log.length > 30) P.log.shift(); } catch (x) {} }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function milhar(n) { return Math.round(Number(n)).toLocaleString('pt-BR'); }
+  function horas(v) {   // inteiro ≥ 0 ou null (o pacote traz número, texto ou vazio)
+    if (v === '' || v == null) return null;
+    var n = Number(String(v).trim().replace(',', '.')); return (isFinite(n) && n >= 0) ? Math.round(n) : null;
+  }
+  function hid(i, k) { return document.querySelector('[data-key="m' + i + '_' + k + '"]'); }
+  function lerItens(i) { try { return typeof window.pcf117Ler === 'function' ? window.pcf117Ler(i) : []; } catch (e) { return []; } }
+  function lerFora(i) {
+    var h = hid(i, 'pecas_maq_fora'); if (!h || !h.value) return [];
+    try { var a = JSON.parse(h.value); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; }
+  }
+  function gravarFora(i, lista) {
+    var h = hid(i, 'pecas_maq_fora'); if (!h) return;
+    h.value = lista.length ? JSON.stringify(lista.slice(0, 200)) : '';
+    try { pgpSaveDraftBreve(); } catch (e) {}
+  }
+  var _fixas = null;
+  function fixas() {   // os ids da lista fixa da seção 4, de TODOS os perfis (peça de outro perfil não é "adicional")
+    if (_fixas) return _fixas;
+    var f = {};
+    try { Object.keys(PERFIS_EQUIP).forEach(function (p) { var m = PERFIS_EQUIP[p].idMap || {}; Object.keys(m).forEach(function (k) { f[String(m[k])] = 1; }); }); } catch (e) { nota(e, 'fixas'); }
+    try { Object.keys(PART_ID_MAP).forEach(function (k) { f[String(PART_ID_MAP[k])] = 1; }); } catch (e) {}
+    return (_fixas = f);
+  }
+  function horimVisita(i) { var h = hid(i, 'horimetro'); return h ? horas(h.value) : null; }
+
+  // ── 1 · as peças da máquina do painel que estão fora da lista fixa ───────────────────────────────────────────────────
+  P.pecas = function (i) {
+    var eq = null; try { eq = pgpGetLoadedMachineForIndex(i); } catch (e) { eq = null; }
+    var ps = eq && eq.parts && typeof eq.parts === 'object' ? eq.parts : null; if (!ps) return [];
+    var fx = fixas(), out = [];
+    Object.keys(ps).forEach(function (pid) {
+      var p = ps[pid]; if (!p || typeof p !== 'object' || fx[pid] || p.na === true) return;
+      var nome = String(p.name == null ? '' : p.name).trim(); if (!nome || nome === pid) return;   // sem nome não há o que conferir
+      out.push({ pid: String(pid), nome: nome.slice(0, 200), ref: String(p.ref == null ? '' : p.ref).trim().slice(0, 120),
+                 intervalo: horas(p.interval) || null, ultima: horas(p.lastChange) || null });   // 0 = "não sei" no cadastro: não se mostra como dado
+    });
+    out.sort(function (a, b) { return a.nome.localeCompare(b.nome, 'pt-BR') || (a.pid < b.pid ? -1 : 1); });
+    return out;
+  };
+  // o item guarda de qual cartão nasceu (pm_pid): o PF174 solta ref_id/ref_fonte quando o técnico mexe na Referência, e o cartão não pode voltar
+  function jaItem(i) {
+    var m = {};
+    lerItens(i).forEach(function (it) {
+      if (it.pm_pid) m[String(it.pm_pid)] = 1;
+      if (it.ref_fonte === 'peca_maquina' && it.ref_id) m[String(it.ref_id)] = 1;
+    });
+    return m;
+  }
+  P.pendentes = function (i) {   // os cartões à vista: nem viraram item, nem saíram desta visita
+    if (!P.ativo()) return [];
+    var ja = jaItem(i), fora = lerFora(i);
+    return P.pecas(i).filter(function (p) { return !ja[p.pid] && fora.indexOf(p.pid) < 0; });
+  };
+  P.pilula = function (i) { var n = 0; try { n = P.pendentes(i).length; } catch (e) { nota(e, 'pilula'); } return n ? (n + (n > 1 ? ' peças da máquina' : ' peça da máquina')) : ''; };
+  P.vencimento = function (p, hv) {   // {txt, vencida} — só com intervalo E última troca; a conta com "agora" só com o horímetro da visita
+    if (p.intervalo == null || p.ultima == null || p.intervalo <= 0) return null;
+    var prox = p.ultima + p.intervalo;
+    if (hv == null) return { txt: 'vence com ' + milhar(prox) + ' h', vencida: false };
+    if (hv >= prox) return { txt: '⚠ vencida há ' + milhar(hv - prox) + ' h (venceu com ' + milhar(prox) + ' h)', vencida: true };
+    return { txt: 'vence com ' + milhar(prox) + ' h (faltam ' + milhar(prox - hv) + ' h)', vencida: false };
+  };
+  function detalhe(p) {
+    return [p.ref ? 'ref. ' + p.ref : '', p.intervalo != null ? 'troca a cada ' + milhar(p.intervalo) + ' h' : '',
+            p.ultima != null ? 'última troca com ' + milhar(p.ultima) + ' h' : ''].filter(Boolean).join(' · ');
+  }
+
+  // ── 2 · a tela ───────────────────────────────────────────────────────────────────────────────────────────────────────
+  function cartao(p, hv) {
+    var d = detalhe(p), v = P.vencimento(p, hv);
+    return '<div class="pfpm-card" data-pfpm-pid="' + esc(p.pid) + '"><div class="pfpm-l1"><div>' +
+      '<div class="pfpm-nome">🔩 ' + esc(p.nome) + '</div>' + (d ? '<div class="pfpm-det">' + esc(d) + '</div>' : '') +
+      (v ? '<div class="pfpm-venc' + (v.vencida ? ' v' : '') + '">' + esc(v.txt) + '</div>' : '') + '</div>' +
+      '<button type="button" class="pfpm-del" data-pfpm="fora" aria-label="Tirar esta peça desta visita">🗑</button></div>' +
+      '<div class="pfpm-est">' + ESTADOS.map(function (e) { return '<button type="button" class="pfpm-e" data-pfpm="est" data-v="' + e[0] + '">' + e[1] + '</button>'; }).join('') + '</div></div>';
+  }
+  P.pintar = function (i) {
+    var box = document.getElementById('pfpmBox' + i); if (!box) return;
+    var html = '';
+    if (P.ativo()) {
+      var todas = P.pecas(i), pend = P.pendentes(i), fora = lerFora(i), hv = horimVisita(i);
+      var foraNomes = todas.filter(function (p) { return fora.indexOf(p.pid) >= 0; }).map(function (p) { return p.nome; });
+      if (pend.length || foraNomes.length) {
+        html = '<div class="pfpm-tit">Peças desta máquina</div>' +
+          (pend.length ? '<div class="pfpm-sub">Já cadastradas pelo escritório. Marque como ficou cada uma.</div>' : '') +
+          pend.map(function (p) { return cartao(p, hv); }).join('') +
+          (foraNomes.length ? '<div class="pfpm-fora">' + (foraNomes.length > 1 ? foraNomes.length + ' peças fora desta visita: ' : '1 peça fora desta visita: ') +
+            esc(foraNomes.join(', ')) + '. ' + (foraNomes.length > 1 ? 'Continuam' : 'Continua') + ' na máquina.<br>' +
+            '<button type="button" class="pfpm-volta" data-pfpm="volta">Trazer de volta</button></div>' : '');
+      }
+    }
+    if (box.__pfpm !== html) { box.innerHTML = html; box.__pfpm = html; }
+  };
+  P.pintarTodos = function () { try { for (var i = 0; i < machines.length; i++) P.pintar(i); } catch (e) { nota(e, 'pintarTodos'); } };
+
+  // ── 3 · o toque: o cartão vira o item adicional de sempre ────────────────────────────────────────────────────────────
+  function novoUid() { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  P.marcar = function (i, pid, estado) {
+    if (!P.ativo() || !ESTADOS.some(function (e) { return e[0] === estado; })) return false;
+    var p = P.pendentes(i).filter(function (x) { return x.pid === pid; })[0]; if (!p) return false;
+    var h = hid(i, 'itens_extras'); if (!h) return false;
+    var lista = lerItens(i);
+    if (lista.length >= MAX) { try { showNotification('⚠ Máximo de ' + MAX + ' itens adicionais por máquina.'); } catch (e) {} return false; }
+    var d = detalhe(p);
+    var it = { uid: novoUid(), nome: p.nome, estado: estado, medicao: '', obs: '', ts: Date.now(), teveNome: true,
+               ref: p.ref, ref_id: p.pid, ref_fonte: 'peca_maquina', ref_esc: p.ref, ref_rot: p.nome + (d ? ' · ' + d : ''), pm_pid: p.pid,
+               pm468: p.intervalo != null ? String(p.intervalo) : '' };
+    aoEstado(i, it);
+    lista.push(it); h.value = JSON.stringify(lista);
+    try { pgpSaveDraftBreve(); } catch (e) {}
+    try { window.pcf117Pintar(i); } catch (e) { nota(e, 'pintar117'); }   // repinta a lista e, pela linha marcada no V117, os cartões
+    return true;
+  };
+  // "Trocada" leva o horímetro da visita e o intervalo da peça; fora dela, o que VEIO sozinho sai (o digitado fica)
+  function aoEstado(i, it) {
+    if (it.estado === 'trocada') {
+      if (!String(it.horim_troca || '').trim()) { var hv = horimVisita(i); if (hv != null) { it.horim_troca = String(hv); it.horim_auto = String(hv); } }
+      if (!String(it.intervalo || '').trim() && it.pm468) { it.intervalo = it.pm468; it.int_auto = it.pm468; }
+    } else if (it.int_auto && String(it.intervalo || '') === String(it.int_auto)) { it.intervalo = ''; delete it.int_auto; }
+  }
+  // chamado pelo V117 depois de trocar o estado de um item (linha marcada): só mexe em item que nasceu de um cartão
+  P.depoisEstado = function (i, uid, card) {   // vale também com a chave desligada: o intervalo que veio sozinho tem de sair
+    var h = hid(i, 'itens_extras'); if (!h) return;
+    var lista = lerItens(i), it = lista.filter(function (x) { return x.uid === uid; })[0];
+    if (!it || !it.pm_pid) return;
+    var antes = String(it.intervalo || '');
+    aoEstado(i, it);
+    if (String(it.intervalo || '') === antes) return;
+    it.ts = Math.max(Date.now(), (Number(it.ts) || 0) + 1);
+    h.value = JSON.stringify(lista);
+    try { pgpSaveDraftBreve(); } catch (e) {}
+    var c = card && card.querySelector ? card.querySelector('.pcf148-int') : null;
+    if (c && String(c.value) !== String(it.intervalo || '')) c.value = String(it.intervalo || '');
+  };
+  P.tirar = function (i, pid) { var f = lerFora(i); if (f.indexOf(pid) < 0) { f.push(pid); gravarFora(i, f); } P.pintar(i); };
+  P.voltar = function (i) { gravarFora(i, []); P.pintar(i); };
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('[data-pfpm]'); if (!b) return;
+    var box = b.closest('.pfpm-box'); if (!box) return;
+    var i = parseInt(String(box.id).replace('pfpmBox', ''), 10), a = b.getAttribute('data-pfpm');
+    var card = b.closest('.pfpm-card'), pid = card ? card.getAttribute('data-pfpm-pid') : '';
+    ev.stopPropagation();
+    // o cartão tocado some e o vizinho sobe para o mesmo lugar: o 2º toque de um toque duplo não pode cair nele
+    if (Date.now() - (box.__pfpmT || 0) < 400) return;
+    try {
+      var fez = true;
+      if (a === 'est') fez = P.marcar(i, pid, b.getAttribute('data-v'));
+      else if (a === 'fora') P.tirar(i, pid);
+      else if (a === 'volta') P.voltar(i);
+      if (fez) box.__pfpmT = Date.now();
+    } catch (e) { nota(e, 'clique'); }
+  }, false);
+  // o horímetro da visita muda a conta do vencimento
+  document.addEventListener('input', function (ev) {
+    var el = ev.target, k = el && el.getAttribute ? String(el.getAttribute('data-key') || '') : '';
+    var m = /^m(\d+)_horimetro$/.exec(k); if (m) { try { P.pintar(parseInt(m[1], 10)); } catch (e) { nota(e, 'horimetro'); } }
+  }, false);
+  try { if (typeof PGP_SUFIXOS_COLETA !== 'undefined' && PGP_SUFIXOS_COLETA.indexOf('_pecas_maq_fora') < 0) PGP_SUFIXOS_COLETA.push('_pecas_maq_fora'); } catch (e) { nota(e, 'sufixo'); }
+  try { P.pintarTodos(); } catch (e) { nota(e, 'inicio'); }
+})();
+</script>
+<!-- ████ FIM PCF_VNOVO468 (PFNOVO468) ████ -->
 </body>
 </html>
