@@ -2025,6 +2025,10 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   observacao e foto da medicao obrigatorias para concluir. A resposta vai no respostas_json de sempre (sem GAS novo). Sim/Nao, Uma
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
+  PCF_VNOVO471 · O MENU SALVA SOZINHO E VAI · sem SQL, sem GAS. ProperCare-backlog#471
+  Com coleta na tela, o botao Menu roda o mesmo Salvar com prova e segue para o ProperHub, sem perguntar "Ha uma coleta aberta".
+  A folha so aparece se o salvamento falhar (Voltar para a coleta / Sair sem salvar). O aviso da fila de envios continua. Bloco
+  PFNOVO471 no fim do body; UMA linha inserida no PF126 (declarada). Chave de volta: localStorage pcfNOVO471 = 'off'.
 -->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V182</title>
 <meta name="app-build" content="PCF_V182" data-date="2026-12-24">
@@ -36532,6 +36536,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
     });
   }
   PF126.esperarProva = esperarProva;
+  PF126.passoFila = passoFila; PF126.abrirFolha = abrirFolha;   // PCF_VNOVO471 (#471): o Menu que salva sozinho usa as duas — linha inserida
 
   // ── passo 1: a coleta da tela de trás ─────────────────────────────────────────────────────────
   function passoColeta() {
@@ -53399,5 +53404,128 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V181 (PF181) ████ -->
+<!-- ████ INICIO PCF_VNOVO471 (PFNOVO471) · 🏠 O MENU SALVA SOZINHO E VAI · ProperCare-backlog#471 ████ -->
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════════════
+   PCF_VNOVO471 (PFNOVO471) — ProperCare-backlog#471 · decisão D3 do Fernando (07/12) · zero SQL · zero GAS · só tela.
+   Antes: o 🏠 Menu perguntava "Há uma coleta aberta na tela do Campo" mesmo com a coleta já salva. Agora, com coleta na tela:
+     1 · o toque roda o MESMO 💾 com prova (pcf122Salvar + PF126.esperarProva) e segue para o Hub, sem perguntar. A coleta vai
+         para ☰ Coletas guardadas (PF170, no PF126.ir).
+     2 · só se o salvamento FALHAR aparece a folha: "⚠ Não consegui salvar (motivo)" · Voltar para a coleta · Sair sem salvar.
+     3 · a folha da fila (R3 do PF126) continua. O rascunho que ESTE 💾 acabou de pôr na fila tem até 4 s para subir antes da
+         contagem; sem isso ela apareceria em quase todo toque com sinal. Sem sinal ou no modo offline, não espera: a folha avisa.
+     4 · as travas continuam: duplo toque, "Sair do site?" e o Voltar do Android, que CANCELA a saída durante o salvamento.
+         Passou de 1,2 s: a folha "⏳ Salvando a coleta…", com "Voltar para a coleta", que também cancela.
+   Troca o window._pf126IrMenu (o botão do pipeline e o item do ☰ da tela da OS chamam por ele).
+   Chave de volta: localStorage pcfNOVO471 = 'off' ⇒ a pergunta de antes.
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.PFNOVO471) return;
+  var X = window.PFNOVO471 = { versao: 'PCF_VNOVO471', erros: [], log: [], esperaFolha: 1200, tetoSubida: 4000 };
+  function nota(e, onde) { try { X.erros.push({ onde: onde, msg: String(e && e.message || e) }); if (X.erros.length > 30) X.erros.shift(); } catch (x) {} }
+  function log(m) { try { X.log.push(new Date().toISOString().slice(11, 19) + ' ' + m); if (X.log.length > 40) X.log.shift(); } catch (e) {} }
+  function ativo() { try { return localStorage.getItem('pcfNOVO471') !== 'off'; } catch (e) { return true; } }
+  X.ativo = ativo;
+  var B = window.PF126, antes = window._pf126IrMenu;
+  if (!B || !B.ok || typeof antes !== 'function' || typeof B.passoFila !== 'function' || typeof B.abrirFolha !== 'function') { nota('PF126 ausente', 'carga'); return; }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function dormir(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  var vez = null;   // a saída em curso: { cancelada, cancelar } — existe só enquanto a coleta está sendo salva
+  function mostrarColeta() { try { var ov = document.getElementById('pfOverlay'); if (ov) ov.style.display = 'none'; } catch (e) {} }
+
+  // véu transparente do toque até a saída: nada que se digite ou toque nesse meio-tempo se perde na ida ao Hub
+  function cobrir() {
+    try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) {}
+    var d = document.createElement('div'); d.setAttribute('data-menu-veu', '1');
+    d.style.cssText = 'position:fixed;inset:0;z-index:100044;background:transparent;touch-action:none';
+    document.body.appendChild(d);
+    return d;
+  }
+  window.addEventListener('pageshow', function (ev) { if (ev && ev.persisted) [].forEach.call(document.querySelectorAll('[data-menu-veu]'), function (d) { d.remove(); }); });
+
+  function folhaSalvando(v) {
+    var f = B.abrirFolha(
+      '<h3>⏳ Salvando a coleta…</h3>' +
+      '<p>O menu do ProperHub abre em seguida.</p>' +
+      '<div class="pf126-btns"><button type="button" data-pf126="voltar">Voltar para a coleta</button></div>');
+    f.querySelector('[data-pf126="voltar"]').onclick = function () { v.cancelar('botão'); mostrarColeta(); };
+  }
+  function folhaFalha(motivo) {
+    var f = B.abrirFolha(
+      '<h3>⚠ Não consegui salvar (' + esc(motivo || 'erro') + ')</h3>' +
+      '<p>Nada foi apagado. Volte para a coleta e toque em 💾 Salvar.</p>' +
+      '<div class="pf126-btns">' +
+        '<button type="button" class="pf126-ir" data-pf126="voltar">Voltar para a coleta</button>' +
+        '<button type="button" class="pf126-fraco" data-pf126="semsalvar">Sair sem salvar (o que não foi salvo pode se perder)</button>' +
+      '</div>');
+    f.querySelector('[data-pf126="voltar"]').onclick = function () { B.fecharFolha(); mostrarColeta(); };
+    f.querySelector('[data-pf126="semsalvar"]').onclick = function () { B.fecharFolha(); log('saiu sem salvar'); B.passoFila(); };
+  }
+
+  // o 💾 com prova; depois dela, o rascunho que ele pôs na fila do servidor tem um tempo curto para subir
+  async function salvar() {
+    if (typeof window.pcf122Salvar !== 'function' || !window.PF122) return { ok: false, motivo: 'o salvamento com prova não está disponível nesta tela' };
+    window.PF122.ultimoSalvar = null;
+    var p = window.pcf122Salvar(null);              // sem o botão: um salvamento travado não deixa o 🏠 Menu morto
+    var r = await B.esperarProva(p);
+    if (!r || !r.ok) return r || { ok: false, motivo: 'o salvamento não respondeu' };
+    var semRede = navigator.onLine === false;
+    try { semRede = semRede || (typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada()); } catch (e) {}
+    if (!semRede) await Promise.race([subiu(p), dormir(X.tetoSubida)]);
+    return r;
+  }
+  async function subiu(p) {
+    try {
+      await p;                                                              // o PF123 devolve depois de subir
+      if (!window.PF123 || typeof PF123.subir !== 'function') return;
+      await PF123.subir('menu');                                            // um 💾 anterior ainda subia: a versão de agora entra na fila (igual à do servidor não sobe de novo)
+      if (B.contarFilasSinc().rascunho) await PF123.drenar('menu');
+    } catch (e) { nota(e, 'subida'); }
+  }
+
+  window._pf126IrMenu = async function (btn) {
+    if (!ativo()) return antes.apply(this, arguments);
+    if (B.saindo || B.ocupado) return;
+    B.ocupado = true;
+    var v = null, tFolha = 0, veu = cobrir();
+    try { if (btn) btn.setAttribute('data-pcm-enviando', '1'); } catch (e) {}
+    try {
+      try { if (typeof pgpFlushDraftPendente === 'function') pgpFlushDraftPendente(); } catch (e) {}
+      if (B.coletaAberta()) {
+        v = vez = { cancelada: false };
+        var cancelou = new Promise(function (res) {
+          v.cancelar = function (por) { v.cancelada = true; clearTimeout(tFolha); B.fecharFolha(); log('saída cancelada: ' + por); res(null); };
+        });
+        tFolha = setTimeout(function () { if (vez === v) folhaSalvando(v); }, X.esperaFolha);
+        var r = null;
+        try { r = await Promise.race([salvar(), cancelou]); } catch (e) { r = { ok: false, motivo: String((e && e.message) || e) }; }
+        clearTimeout(tFolha); vez = null;
+        if (v.cancelada) return;                                            // o técnico desistiu: a coleta fica na tela
+        B.fecharFolha();
+        if (!r || !r.ok) { log('não salvou: ' + ((r && r.motivo) || '')); folhaFalha(r && r.motivo); return; }
+        log('coleta salva com prova');
+      }
+      await B.passoFila();
+    } finally {
+      B.ocupado = false;
+      if (B.saindo) setTimeout(function () { veu.remove(); }, 12000); else veu.remove();   // a saída que não aconteceu se desfaz em 12 s (R8 do PF126)
+      try { if (btn && !B.saindo) btn.removeAttribute('data-pcm-enviando'); } catch (e) {}
+    }
+  };
+
+  // Voltar do Android durante o salvamento: cancela a saída, antes de qualquer outra camada
+  try {
+    var _vc = window._pgpVoltarUmaCamada;
+    if (typeof _vc === 'function') window._pgpVoltarUmaCamada = function () {
+      if (vez) { vez.cancelar('Voltar do Android'); return true; }
+      return _vc.apply(this, arguments);
+    };
+  } catch (e) { nota(e, 'voltar'); }
+  X.ok = true;
+})();
+</script>
+<!-- ████ FIM PCF_VNOVO471 (PFNOVO471) ████ -->
 </body>
 </html>
