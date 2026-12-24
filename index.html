@@ -2025,6 +2025,10 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   observacao e foto da medicao obrigatorias para concluir. A resposta vai no respostas_json de sempre (sem GAS novo). Sim/Nao, Uma
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
+  PCF_VNOVO470 · O SINO SO COM OS AVISOS DO TECNICO · sem SQL · par: GAS vNOVO470 (o GAS sobe ANTES). ProperCare-backlog#470
+  O 🔔 mostra e conta so o que e enderecado a quem esta logado; os avisos para TODOS (chegada, assinatura do cliente) ficam no PCM.
+  Botao "Marcar todas como lidas" no topo do painel. Mudado no proprio codigo do sino (pollPfNotificacoes, pfRenderNotifPanel).
+  Chave de volta: localStorage pcfNOVO470 = 'off'.
 -->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V182</title>
 <meta name="app-build" content="PCF_V182" data-date="2026-12-24">
@@ -3365,6 +3369,13 @@ function pgpEnsureJsPDF() {
   cursor: pointer;
 }
 .pf-notif-item:hover { background: #263347; }
+.pf-notif-todas {
+  display: block; width: 100%; min-height: 48px; padding: 10px 14px; position: sticky; top: 0;
+  background: #0f172a; color: #93c5fd; border: 0; border-bottom: 1px solid #334155;
+  font-size: 14px; font-weight: 700; text-align: left; cursor: pointer;
+}
+.pf-notif-todas:active { background: #1d4ed8; color: #fff; }
+.pf-notif-todas:disabled { opacity: .7; }
 .pf-notif-item:last-child { border-bottom: none; }
 .pf-notif-msg {
   font-size: 12px;
@@ -21737,6 +21748,12 @@ async function pfAbrirForm(tarefaId, formUrl, btn) {
 }
 
 // ── Sistema de notificações ───────────────────────────────────────────────────
+// PCF_VNOVO470 (#470): o sino do técnico
+var _pfNotifVistas = {}, _pfNotifLidas = {}, _pfNotifNoPainel = [];
+function _pfNotifMinhas(lista, userId) {
+  try { if (localStorage.getItem('pcfNOVO470') === 'off') return lista; } catch (e) {}
+  return lista.filter(function(n) { return String(n.Destinatario || '').trim() === String(userId).trim(); });
+}
 async function pollPfNotificacoes() {
   // V76 (F4c): aba em 2º plano não gasta dados/bateria com poll (volta no próximo tick)
   if (document.visibilityState !== 'visible') return;
@@ -21749,10 +21766,15 @@ async function pollPfNotificacoes() {
 
   try {
     var r    = await pfGet('getNotificacoes', { usuario: userId }, 0); // V76 (F4c): poll idempotente — volta sozinho em 60s
-    var novas = r.notificacoes || [];
+    // PCF_VNOVO470 (#470): só o que é endereçado a quem está logado; o já lido aqui não volta por uma leitura atrasada
+    var todas = (r.notificacoes || []).filter(function(n) { return !_pfNotifLidas[n.Notif_ID]; });
+    var novas = _pfNotifMinhas(todas, userId);
 
     var idsAntes = _pfNotifList.map(function(n) { return n.Notif_ID; });
     var novasIds = novas.filter(function(n) { return idsAntes.indexOf(n.Notif_ID) < 0; });
+    // o aviso para TODOS não aparece mais, mas, se é da OS aberta, segue atualizando a tela dela
+    var mudouOsAberta = todas.some(function(n) { return !_pfNotifVistas[n.Notif_ID] && _pfOsId && String(n.OS_ID || '') === String(_pfOsId); });
+    todas.forEach(function(n) { _pfNotifVistas[n.Notif_ID] = true; });
 
     _pfNotifList = novas;
     pfRenderNotifBadge(_pfNotifList);
@@ -21765,8 +21787,8 @@ async function pollPfNotificacoes() {
     window._pfNotifJaPolou = true;
 
     var ov = document.getElementById('pfOverlay');
-    if (!_primeiroPoll && ov && ov.style.display !== 'none' && novasIds.length > 0) {
-      pfShowUnlockBanner('🔔 ' + novasIds[0].Mensagem);
+    if (!_primeiroPoll && ov && ov.style.display !== 'none' && (novasIds.length > 0 || mudouOsAberta)) {
+      if (novasIds.length) pfShowUnlockBanner('🔔 ' + novasIds[0].Mensagem);
       if (_pfOsId && document.getElementById('pfScreenPipeline').style.display !== 'none') {
         pfLoadPipeline({ soft: true }); // V67: notificação não apaga a tela
       }
@@ -21835,19 +21857,44 @@ function pfRenderNotifPanel() {
   var panel = document.getElementById('pfNotifPanel');
   if (!panel) return;
 
+  _pfNotifNoPainel = (_pfNotifList || []).slice();   // PCF_VNOVO470 (#470)
   if (!_pfNotifList || _pfNotifList.length === 0) {
-    panel.innerHTML = '<div style="padding:16px;text-align:center;color:#64748b;font-size:12px">Nenhuma notificação</div>';
+    panel.innerHTML = '<div style="padding:16px;text-align:center;color:#94a3b8;font-size:13px">Nenhum aviso para você</div>';
     return;
   }
 
-  panel.innerHTML = _pfNotifList.map(function(n) {
+  panel.innerHTML = '<button type="button" id="pfNotifTodas" class="pf-notif-todas" onclick="pfMarcarTodasLidas(this)">✓ Marcar todas como lidas</button>' + _pfNotifList.map(function(n) {
     var nid  = (n.Notif_ID || '').replace(/'/g, "\\'");
     var osid = (n.OS_ID    || '').replace(/'/g, "\\'");
     return '<div class="pf-notif-item" onclick="pfOnNotifClick(\'' + nid + '\',\'' + osid + '\')">' +
       '<div class="pf-notif-msg">' + (n.Mensagem || '') + '</div>' +
-      '<div class="pf-notif-link">Ver pipeline →</div>' +
+      (osid ? '<div class="pf-notif-link">Abrir a OS →</div>' : '') +
     '</div>';
   }).join('');
+}
+
+// PCF_VNOVO470 (#470): zera o sino de uma vez. Só avisos endereçados à pessoa (um TODOS lido aqui sumiria do PCM); o servidor
+// confere de novo. A lista só sai da tela com o "ok" dele.
+async function pfMarcarTodasLidas(btn) {
+  var uid = window.PROPER_SESSION && window.PROPER_SESSION.tecnico ? String(window.PROPER_SESSION.tecnico.id || '').trim() : '';
+  if (!uid || (btn && btn.disabled)) return;
+  // só os que estão no painel: um aviso que chegou com ele aberto ainda não foi visto
+  var ids = _pfNotifNoPainel.filter(function(n) { return String(n.Destinatario || '').trim() === uid; }).map(function(n) { return n.Notif_ID; });
+  if (!ids.length) return;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Marcando…'; }
+  try {
+    var r = await pgpPostJson('marcarNotifLida', { notif_ids: ids, usuario: uid }, 0);
+    var feitas = (r && r.marcadas) || [];   // só some o que o servidor confirmou
+    feitas.forEach(function(id) { _pfNotifLidas[id] = true; });
+    _pfNotifList = _pfNotifList.filter(function(n) { return !_pfNotifLidas[n.Notif_ID]; });
+    pfRenderNotifBadge(_pfNotifList);
+    if (feitas.length < ids.length) pfToast('⚠ ' + (ids.length - feitas.length) + ' aviso(s) não foram marcados. Toque neles para marcar um a um.');
+  } catch (e) {
+    if (e && e.message && e.message.includes('AUTH_GOOGLE')) { pfHubLogout(); return; }
+    console.warn('marcarNotifLida (todas):', e && e.message);
+    pfToast('⚠ Não consegui marcar os avisos como lidos. Tente de novo com sinal.');
+  }
+  pfRenderNotifPanel();
 }
 
 async function pfOnNotifClick(notifId, osId) {
@@ -21861,11 +21908,13 @@ async function pfOnNotifClick(notifId, osId) {
     // clique garantido). Agora o "marcar como lida" é fire-and-forget (mesmo
     // padrão que o V67 aplicou ao registrarAbertura) e a lista/badge atualizam
     // otimista na hora.
+    _pfNotifLidas[notifId] = true;   // PCF_VNOVO470 (#470)
     _pfNotifList = _pfNotifList.filter(function(n) { return n.Notif_ID !== notifId; });
     pfRenderNotifBadge(_pfNotifList);
     pgpPostJson('marcarNotifLida', { notif_id: notifId }, 0)
       .catch(function(e) {
         if (e && e.message && e.message.includes('AUTH_GOOGLE')) { pfHubLogout(); return; }
+        delete _pfNotifLidas[notifId];   // PCF_VNOVO470 (#470): não gravou, volta na próxima leitura
         console.warn('marcarNotifLida (bg):', e && e.message); // o poll de 60s reconcilia
       });
   }
