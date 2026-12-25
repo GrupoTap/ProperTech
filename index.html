@@ -437,6 +437,11 @@
   linhas inseridas no PCF_V145 (declaradas). Chave de volta: localStorage pcf180 = 'off'.  PCF_V181 · O NUMERO DA OS A VISTA NO CARTAO · ProperCare-backlog#619 · zero SQL, zero GAS. Minhas OS (cartao grande, Atrasadas,
   Hoje, Proximos dias, Sem data, Aguardando, Travadas) e Todas as OS ganham o chip "OS 1234" (numero_os; sem ele, o id_os). Bloco
   PF181 no fim do body, embrulha o PF129.render por fora. Chave de volta: localStorage pcf181 = 'off'.
+  PCF_VNOVO926 · O PDF DA MAQUINA SEM REGISTRO SAI COM A TARJA · sem SQL, sem GAS. ProperCare-backlog#926 (o que sobrou da #276).
+  Na preventiva, "So o PDF" e "Consolidar" marcam a maquina que NAO esta registrada nesta OS: faixa vermelha "NAO REGISTRADA NO
+  SISTEMA" no pe e marca d'agua em todas as paginas dela, e NAO_REGISTRADA_ no nome do arquivo (ALTERADA_ para a que mudou depois
+  do registro). A regra e a do selo (PF163.selo). No Concluir nada muda (o PDF ja sai so das registradas). Bloco PFNOVO926 no fim
+  do body; cinco linhas inseridas ou mudadas no nucleo (_gerarPDF_ e gerarPDFConsolidado), com a marca NOVO926. Chave de volta: localStorage pcfNOVO926 = 'off'.
 -->
 <!-- PCF V94 (25/08/2026) — A TELA QUE APONTA + O BOTAO QUE FALTAVA.
      100% ADITIVO E FRONT-ONLY: nenhum id, funcao, action ou chip existente foi
@@ -11199,7 +11204,8 @@ async function _gerarPDF_(btnEl) {
     try { await pgpTrocarThumbsPorImagemCheia(midx); } catch(_e87) {}
     const b = pgpCreateReportBuilder();
     b.renderMachine(midx, true, null);
-    const nomeArq = montarNomeArquivo(vg(midx, 'razao_social'), vg(midx, 'modelo'), vg(midx, 'ns'), dataStr);
+    const _t926 = window.PFNOVO926 ? PFNOVO926.tarjar(b.doc, midx, 1) : '';   /* PCF_VNOVO926 (#926): linha inserida — a máquina sem registro leva a tarja em todas as páginas */
+    const nomeArq = (window.PFNOVO926 ? PFNOVO926.prefixo(_t926) : '') + montarNomeArquivo(vg(midx, 'razao_social'), vg(midx, 'modelo'), vg(midx, 'ns'), dataStr);   /* PCF_VNOVO926 (#926): linha mudada — o nome do arquivo diz que não está registrada */
     b.doc.save(nomeArq);
 
     // v38 — Gestão de Documentos: backup do PDF no Drive (Cliente›OS›Máquina),
@@ -11212,7 +11218,7 @@ async function _gerarPDF_(btnEl) {
       maquina_id: pgpDriveMaquinaId(midx),
       maquina_label: pgpDriveMaquinaLabel(midx),
       base64: pdfBase64,
-      fileName: nomeArq,
+      fileName: (window.PFNOVO926 ? PFNOVO926.nomeDaSubida(_t926, nomeArq) : nomeArq),   /* PCF_VNOVO926 (#926): linha mudada — a cópia da OS guarda o nome de sempre, para o PDF do registro trocá-la */
       // V78 (A3) — era 'pdf_preventiva' LITERAL, mesmo numa inspeção: o PDF
       // da coleta avulsa entrava na Gestão de Documentos na categoria errada.
       categoria: ((typeof _pgpTipoVisita !== 'undefined' && _pgpTipoVisita === 'inspecao') ? 'pdf_inspecao' : 'pdf_preventiva'),
@@ -11297,7 +11303,9 @@ async function gerarPDFConsolidado(btnEl) {
   for (let i = 0; i < machines.length; i++) {
     if (i > 0) b.newPage();
     indexEntries.push({ page: b.pageNum, label: (vg(i, 'razao_social') || 'Máquina ' + (i + 1)) + ' — ' + (vg(i, 'modelo') || '—') + ' (Série ' + (vg(i, 'ns') || '—') + ')' });
+    const _p926 = b.pageNum;   /* PCF_VNOVO926 (#926): linha inserida */
     b.renderMachine(i, false, { index: i, total: machines.length });
+    if (window.PFNOVO926) PFNOVO926.noConsolidado(doc, i, _p926, indexEntries[indexEntries.length - 1]);   /* PCF_VNOVO926 (#926): linha inserida — tarja nas páginas da máquina e no índice */
   }
 
   // Voltar à página 1 e desenhar o índice.
@@ -53399,5 +53407,105 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V181 (PF181) ████ -->
+<!-- ████ INICIO PCF_VNOVO926 (PFNOVO926) · 📄 O PDF DA MÁQUINA SEM REGISTRO SAI COM A TARJA · ProperCare-backlog#926 ████ -->
+<script>
+/* PCF_VNOVO926 (PFNOVO926) — 25/12/2026 · ProperCare-backlog#926 (o que sobrou da #276; desenho escolhido em 25/12).
+   O PROBLEMA: "📄 Só o PDF" e "📚 Consolidar" geravam (e subiam para a OS) o relatório de máquina que não foi registrada, igual ao
+   de uma registrada. O cliente recebia um PDF que o sistema não tinha.
+   A REGRA (uma só, a do selo — PF163.selo): na PREVENTIVA, fora do Concluir, a máquina
+     · registrada nesta OS (✅ Registrada · 📥 Recebida · ⏳ Na fila) ........ sai como sempre;
+     · que mudou depois do registro (✏️) ..................................... tarja "ALTERADA DEPOIS DO REGISTRO" + ALTERADA_ no nome;
+     · qualquer outra (falta registrar, envio parado, recusada, não atendida).. tarja "NAO REGISTRADA NO SISTEMA" + NAO_REGISTRADA_ no nome.
+   A tarja é a faixa vermelha no pé (por cima do rodapé cinza, com a página) e a marca d'água em diagonal, em TODAS as páginas da
+   máquina. O PDF com tarja CONTINUA subindo para a pasta da OS: o aviso "Coleta que não chegou" da Mesa depende dele. O arquivo
+   que o técnico baixa leva o aviso no nome; a cópia da OS da sem registro sobe com o nome de sempre (ver nomeDaSubida).
+   No Concluir (window._pcf116PdfSel) nada muda: lá o PDF já sai só das máquinas registradas naquele envio.
+   Sem o PF163 (ou com erro na regra) não há tarja: o PDF sai como antes. Linhas fora do bloco: cinco, no núcleo, com a marca NOVO926.
+   Chave de volta: localStorage pcfNOVO926 = 'off'. */
+(function () {
+  'use strict';
+  if (window.PFNOVO926) return;
+  var P = window.PFNOVO926 = { chaveOff: 'pcfNOVO926', erros: [], ultimo: [] };
+  function nota(e, onde) { try { P.erros.push(onde + ': ' + (e && e.message || e)); } catch (x) {} }
+  function ativo() { try { return localStorage.getItem(P.chaveOff) !== 'off'; } catch (e) { return true; } }
+  P.ativo = ativo;
+  var TXT = { nao: ['NAO REGISTRADA', 'NAO REGISTRADA NO SISTEMA · este relatorio nao vale como registro da preventiva', 'NAO_REGISTRADA_'],
+              alt: ['ALTERADA', 'ALTERADA DEPOIS DO REGISTRO · o sistema guarda a versao anterior', 'ALTERADA_'] };
+
+  // '' = registrada (sem tarja) · 'nao' · 'alt'
+  function estado(i) {
+    try {
+      if (!ativo()) return '';
+      if (typeof _pgpTipoVisita === 'undefined' || _pgpTipoVisita !== 'preventiva') return '';
+      if (Array.isArray(window._pcf116PdfSel)) return '';                       // Concluir: só as registradas agora
+      if (!window.PF163 || typeof PF163.selo !== 'function') return '';
+      try { if (typeof PF163.esquecer === 'function') PF163.esquecer(); } catch (e) {}
+      var s = PF163.selo(i); if (!s || !s.k) return '';
+      if (s.k === 'alt') return 'alt';
+      if (s.g === 'sistema' && s.k !== 'na') return '';
+      return 'nao';
+    } catch (e) { nota(e, 'estado'); return ''; }
+  }
+  P.estado = estado;
+  P.prefixo = function (e) { return TXT[e] ? TXT[e][2] : ''; };
+  // A cópia que sobe para a OS: o servidor troca o PDF anterior de MESMO nome. A sem registro sobe com o nome de sempre — quando a
+  // máquina for registrada, o PDF do Concluir entra no lugar dela. A alterada sobe com ALTERADA_: não pode tirar o PDF do registro.
+  P.nomeDaSubida = function (e, nome) {
+    try { return (e === 'nao' && String(nome).indexOf(TXT.nao[2]) === 0) ? String(nome).slice(TXT.nao[2].length) : nome; } catch (x) { nota(x, 'subida'); return nome; }
+  };
+
+  function pintar(doc, e, de, ate) {
+    var t = TXT[e], PW = 210, PH = 297, limpa = function (x) { try { return limparTextoPDF(x); } catch (z) { return x; } };
+    for (var p = de; p <= ate; p++) {
+      doc.setPage(p);
+      // marca d'água em diagonal, clara, por cima do conteúdo
+      try {
+        var temG = typeof doc.GState === 'function' && typeof doc.setGState === 'function';
+        if (temG) { doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.16 })); }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(temG ? 58 : 30); doc.setTextColor(200, 30, 30);
+        doc.text(limpa(t[0]), PW / 2, PH / 2 + 10, { align: 'center', angle: 35 });
+        if (temG) doc.restoreGraphicsState();
+      } catch (x) { nota(x, 'marca'); }
+      faixa(doc, e, p);
+    }
+    doc.setPage(ate);
+    doc.setTextColor(26, 26, 26); doc.setFont('helvetica', 'normal');
+  }
+  // faixa vermelha no pé, por cima do rodapé cinza (com o número da página, que o rodapé coberto mostrava)
+  function faixa(doc, e, p) {
+    var t = TXT[e], PW = 210, PH = 297, limpa = function (x) { try { return limparTextoPDF(x); } catch (z) { return x; } };
+    doc.setPage(p);
+    doc.setFillColor(190, 25, 25); doc.rect(0, PH - 11, PW, 11, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(255, 255, 255);
+    doc.text(limpa(t[1]), 14, PH - 4.2);
+    doc.text('Pag. ' + p, PW - 14, PH - 4.2, { align: 'right' });
+  }
+
+  // PDF de uma máquina: todas as páginas, da `de` em diante. Devolve o estado ('' = sem tarja).
+  P.tarjar = function (doc, i, de, ate) {
+    var e = estado(i);
+    try {
+      P.ultimo.push({ i: i, e: e }); if (P.ultimo.length > 60) P.ultimo.shift();
+      if (!e) return '';
+      pintar(doc, e, de || 1, ate || doc.getNumberOfPages());
+      return e;
+    } catch (x) { nota(x, 'tarjar'); return e; }
+  };
+  // Consolidado: as páginas desta máquina (da `de` até a última já desenhada) e a linha dela no índice.
+  // O consolidado redesenha o rodapé cinza da ÚLTIMA página de uma máquina ao abrir a página da seguinte (newPage): a faixa
+  // dessa página é refeita aqui, na chamada da máquina seguinte.
+  var _ant = null;
+  P.noConsolidado = function (doc, i, de, entrada) {
+    try {
+      if (_ant && _ant.doc === doc && _ant.e) { var fim = doc.getNumberOfPages(); faixa(doc, _ant.e, _ant.p); doc.setPage(fim); doc.setTextColor(26, 26, 26); doc.setFont('helvetica', 'normal'); }
+    } catch (x) { nota(x, 'refaz'); }
+    var e = P.tarjar(doc, i, de, doc.getNumberOfPages());
+    _ant = { doc: doc, e: e, p: doc.getNumberOfPages() };
+    try { if (e && entrada) entrada.label = TXT[e][0] + ' · ' + entrada.label; } catch (x) { nota(x, 'indice'); }
+    return e;
+  };
+})();
+</script>
+<!-- ████ FIM PCF_VNOVO926 (PFNOVO926) ████ -->
 </body>
 </html>
