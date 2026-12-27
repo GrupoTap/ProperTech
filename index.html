@@ -2025,13 +2025,13 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   observacao e foto da medicao obrigatorias para concluir. A resposta vai no respostas_json de sempre (sem GAS novo). Sim/Nao, Uma
   opcao e Multipla nao mudam. Bloco PF173 no fim do body; DUAS linhas inseridas no pfConfirmarTarefa (declaradas).
   Chave de volta: localStorage pcf173 = 'off'.
-  PCF_V183 · O VISUAL ANTIGO SAI · sem SQL, sem GAS. ProperCare-backlog#309 (decisao D7, passo 2: ninguem registrou volta)
+  PCF_VNOVO309 · O VISUAL ANTIGO SAI · sem SQL, sem GAS. ProperCare-backlog#309 (decisao D7, passo 2: ninguem registrou volta)
   O visual novo (cartoes, tema claro) e o unico: saem a chave pf129_visual_novo, o item "Voltar ao visual de sempre" do Menu, o
   bloco PF157 inteiro (folha do motivo, fila e aviso), a grade antiga de maquinas do PF163 e o "Recolher pecas/itens completos".
   Aparelho que estava no antigo passa para o novo na abertura, com um aviso uma vez. Nenhum dado, campo ou envio muda.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V183</title>
-<meta name="app-build" content="PCF_V183" data-date="2026-12-27">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V182</title>
+<meta name="app-build" content="PCF_V182" data-date="2026-12-24">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -4193,7 +4193,7 @@ tr.pt-group.pt-nao-conforme{background:#fff5f4}
 </script>
 <script>
 /* PCF_V129 (PF129) · visual em cartões, tema claro — liga ANTES do primeiro desenho (sem piscar o tema escuro).
-   PCF_V183 (#309): é o único visual; a chave por aparelho saiu. */
+   PCF_VNOVO309 (#309): é o único visual; a chave por aparelho saiu. */
 (function () {
   document.documentElement.classList.add('pf129');
 })();
@@ -38175,7 +38175,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════════════
    PCF_V129 (PF129) — 07–08/10/2026 · 2a entrega da rodada "Hub de Cartoes" (pasta 2026-10-07_pcf_hub_cartoes)
-   O visual do PCF. Nasceu ligado por aparelho; desde a V183 (#309) e o unico (sem chave e sem volta).
+   O visual do PCF. Nasceu ligado por aparelho; desde a VNOVO309 (#309) e o unico (sem chave e sem volta).
    1. MINHAS OS (o overlay do pipeline): abre direto em "o que e meu", campo e oficina juntos, por tempo —
       AGORA (a vez: continuar o que assumiu, ou a designada de prazo mais proximo) → ATRASADAS → HOJE →
       proximos dias / sem data (recolhidos) → travadas e aguardando etapa. Sem nada meu: a SUGESTAO da fila
@@ -38199,7 +38199,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
   // string JS dentro de onclick="…": escapa barra e aspa simples (JS) e tambem " < > & (o atributo HTML) — auditoria P9
   function js(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\x22').replace(/</g, '\\x3c').replace(/>/g, '\\x3e').replace(/&/g, '\\x26'); }
   function $(id) { return document.getElementById(id); }
-  // PCF_V183 (#309): só existe este visual. O nome fica porque os outros blocos perguntam por ele.
+  // PCF_VNOVO309 (#309): só existe este visual. O nome fica porque os outros blocos perguntam por ele.
   PF129.ligado = function () { return true; };
   // aparelho que estava no visual antigo (chave '0'): avisa uma vez que ele saiu; as chaves velhas vão embora
   function aposentarAntigo() {
