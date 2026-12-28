@@ -53337,7 +53337,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     guardar(i.fid, i.u).catch(function (e) { nota(e, 'guardar'); }).then(function () { andando = false; if (Date.now() < X.semGuardar) fila.length = 0; setTimeout(andar, 50); });
   }
   function dosArquivos(l) { return l.map(function (f) { return String(f.file_id || ''); }); }
-  // as que faltam, do Drive: uma ida só por foto, mesmo pedida por duas telas; a que não veio não se pede de novo por 10 min em 2º plano
+  // as que faltam, do Drive: duas telas que pedem a mesma foto ao mesmo tempo dividem uma ida; a que não veio não se pede de novo por 10 min em 2º plano
   async function doDrive(l, campo, ida, insiste) {
     var novas = l.filter(function (f) { var v = vindo[f.file_id]; return !v || (v.vazia && (insiste || Date.now() - v.em > CFG.repetir)); });
     if (novas.length) {
@@ -53347,7 +53347,10 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
         v.p = p.then(function (por) { var u = por[f.file_id] || ''; if (u) chegou(f.file_id, u); else v.vazia = true; return u; });
       });
     }
+    var alheias = l.filter(function (f) { return novas.indexOf(f) < 0 && !vindo[f.file_id].vazia; });
     await Promise.all(l.map(function (f) { return vindo[f.file_id].p.then(function (u) { f[campo] = u; }); }));
+    alheias = alheias.filter(function (f) { return !f[campo]; });                            // a ida da outra tela não trouxe: pergunta do jeito desta
+    if (alheias.length) await doDrive(alheias, campo, ida, true);
   }
 
   // ═══ 3 · AS LEITURAS ═══
