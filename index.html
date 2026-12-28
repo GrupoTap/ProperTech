@@ -2018,6 +2018,13 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   so muda de lugar; payload igual. Bloco PF172 no fim do body; nenhuma linha antiga mudada.
 -->
 <!--
+  PCF_VNOVO1065 · A COLETA, AS FOTOS E A CONFERENCIA DO FORMULARIO VEM DO BANCO · SQL PCF_LEITURAS_BANCO · sem GAS. ProperCare-backlog#1065
+  Reabrir a coleta, as fotos da visita, as fotos anteriores e a pergunta "a tarefa ja concluiu?" deixam de esperar o Apps Script: a
+  lista vem do banco e a miniatura do aparelho ou da copia no Supabase. Foto e assinatura que so existem no Drive vem dele, por tras da
+  tela, e deixam copia. Banco sem resposta em dia = a chamada de antes. Bloco X1065 no fim do body; nenhuma linha antiga mudada.
+  Chave de volta: localStorage pcf_vNOVO1065 = 'off'.
+-->
+<!--
   PCF_V173 · PERGUNTA DO TIPO NUMERO NO CHECKLIST DA TAREFA · 09/12/2026 · par sw propertech-v175 · sem SQL, sem GAS.
   ProperCare-backlog#397 (antes da #340; serve ao roteiro da #396). O checklist de conclusao da tarefa (montado no PCM) ganha a
   pergunta Numero: unidade, casas, faixa minima/maxima e varios campos na mesma linha (R / S / T). No card "Concluir tarefa": campos
@@ -53172,5 +53179,356 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V181 (PF181) ████ -->
+<!-- ████ INICIO PCF VNOVO1065 · ⚡ A COLETA, AS FOTOS E A CONFERÊNCIA DO FORMULÁRIO VÊM DO BANCO · ProperCare-backlog#1065 ████ -->
+<script id="x1065Js">
+/* ═══════════════════════════════════════════════════════════════════════════════════
+   PCF VNOVO1065 — ProperCare-backlog#1065 (parte 3 da #1059) · SQL PCF_LEITURAS_BANCO · zero GAS.
+   Embrulha por FORA o pgpPostJson e o pfGet: cinco leituras que só o Apps Script sabia responder perguntam antes ao banco, que devolve
+   o MESMO formato (provado campo a campo na bancada):
+     getPreventivaDaOS → pc_pcf_coleta · getFotosDaVisita (miniatura), getFotosItensMaquina e getFotosMaquina → pc_pcf_fotos ·
+     formEstadoTarefa → pc_form_tarefa.
+   IMAGEM: o banco manda a lista; a miniatura vem deste aparelho (pft::) ou da cópia do Supabase (bucket doc-copia, #1004); a que só existe no
+   Drive vem do Drive, pelo Apps Script, em 2º plano, e deixa cópia para os próximos. A tela abre com o que já há e completa sozinha.
+   ASSINATURA: a coleta volta sem esperar por ela; a imagem vem do Drive logo depois (e fica no aparelho).
+   Imagem cheia do PDF e "Usar no relatório" seguem no Drive, como antes.
+   QUALQUER dúvida (sem o SQL, sem crachá, cópia da planilha atrasada, chave desligada no banco, prazo, erro) ⇒ a chamada de antes, igual.
+   Chave de volta: X1065.chave = off (localStorage), na hora, sem recarregar. No banco: public.pcf_leitura_cfg.
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.X1065) return;
+  if (typeof window.pgpPostJson !== 'function' || typeof window.pfGet !== 'function') return;
+  var CFG = { prazo: 6000, copia: 4000, envio: 60000, assina: 40000, filaMax: 24, menor: 120, repetir: 600000 };
+  var X = window.X1065 = { versao: 'PCF VNOVO1065', chave: 'pcf_vNOVO1065', cfg: CFG, erros: [], n: { banco: 0, gas: 0, copia: 0, guardou: 0 }, ultimo: {}, pausa: 0, pausaCopia: 0, semGuardar: 0 };
+  var posta = window.pgpPostJson, pega = window.pfGet;      // as chamadas de antes, com os embrulhos que elas já têm
+  var vindo = Object.create(null), copias = Object.create(null), imagens = Object.create(null), fila = [], andando = false, quem = null;
+
+  function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
+  function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
+  X.ligado = ligado;
+  function sinal(ms) { return typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined; }
+  function prazo(p, ms) {
+    return new Promise(function (ok, erro) {
+      var t = setTimeout(function () { erro(new Error('demorou demais')); }, ms);
+      Promise.resolve(p).then(function (r) { clearTimeout(t); ok(r); }, function (e) { clearTimeout(t); erro(e); });
+    });
+  }
+  function calado(fn) { return window.PWAIT && typeof PWAIT.silencioso === 'function' ? PWAIT.silencioso(fn) : fn(); }
+  function osAberta() { return String(window._PGP_OS_ID || ''); }
+  function semRede() { try { if (navigator.onLine === false) return true; return typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada(); } catch (e) { return false; } }
+
+  // ═══ 1 · O BANCO ═══
+  // este aparelho gravou e a cópia da planilha não acompanhou: a janela do motor de leitura diz desde quando (ou "não sei" ⇒ Apps Script)
+  function janela() {
+    var ate = Number(localStorage.getItem('pc_janela_ate') || 0), j = null;
+    if (!(ate > Date.now())) return {};
+    try { j = JSON.parse(localStorage.getItem('pc_janela_desde') || 'null'); } catch (e) { j = null; }
+    return j && Number(j.a) === ate && Number(j.d) > 0 ? { desde: new Date(Number(j.d)).toISOString(), abas: Array.isArray(j.abas) ? j.abas : null } : null;
+  }
+  async function supa(caminho, opcoes, ms) {
+    var tok = await _pcfSupaToken();
+    if (!tok) throw new Error('sem crachá');
+    var h = { apikey: PCF_SUPA_ANON, Authorization: 'Bearer ' + tok }, o = { signal: sinal(ms) };
+    Object.keys(opcoes.headers || {}).forEach(function (k) { h[k] = opcoes.headers[k]; });
+    Object.keys(opcoes).forEach(function (k) { if (k !== 'headers') o[k] = opcoes[k]; });
+    o.headers = h;
+    return calado(function () { return window.fetch(PCF_SUPA_URL + caminho, o); });
+  }
+  async function rpc(fn, args, ms) {
+    var r = await supa('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args), headers: { 'Content-Type': 'application/json' } }, ms);
+    var d = null; try { d = await r.json(); } catch (e) { d = null; }
+    if (r.ok) return d;
+    var e = new Error((d && d.message) || 'HTTP ' + r.status); e.http = r.status; e.semSql = r.status === 404; throw e;
+  }
+  // a resposta do Apps Script montada pelo banco; null = pergunte ao Apps Script
+  async function banco(fn, p, leitura) {
+    if (semRede() || Date.now() < X.pausa) return null;
+    try {
+      var d = janela(); if (!d) { X.ultimo[leitura] = 'janela'; return null; }
+      var args = {}; Object.keys(p || {}).forEach(function (k) { args[k] = p[k]; });
+      if (d.desde) args.desde = d.desde;
+      if (d.abas) args.abas = d.abas;                 // só as abas que a gravação tocou precisam esperar
+      var r = await prazo(rpc(fn, { p: args }, CFG.prazo), CFG.prazo + 500);
+      if (r && r.ok === true && r.r && r.r.status === 'ok') { X.n.banco++; X.ultimo[leitura] = 'banco'; return r.r; }
+      X.ultimo[leitura] = (r && r.motivo) || 'sem resposta';
+    } catch (e) {
+      X.ultimo[leitura] = String((e && e.message) || e); nota(e, fn);
+      if (e && e.http !== 401 && e.http !== 403 && !/crachá/.test(e.message || '')) X.pausa = Date.now() + (e.semSql ? 600000 : 30000);   // sem o SQL ou banco lento: não insiste
+    }
+    return null;
+  }
+
+  // ═══ 2 · A MINIATURA: aparelho → cópia do Supabase → (o Drive, por quem chamou) ═══
+  function emTexto(b) {
+    return new Promise(function (ok, erro) { var f = new FileReader(); f.onload = function () { ok(String(f.result)); }; f.onerror = function () { erro(f.error || new Error('leitura')); }; f.readAsDataURL(b); });
+  }
+  function abrir(u) {
+    return new Promise(function (ok, erro) {
+      var im = new Image();
+      im.onload = function () { if (im.naturalWidth > 0) ok(im); else erro(new Error('imagem vazia')); };
+      im.onerror = function () { erro(new Error('não abre como imagem')); };
+      im.src = u;
+    });
+  }
+  function doAparelho(k) { return Promise.resolve(pgpIdbGet(k)).then(function (c) { return (c && c.u) || ''; }, function () { return ''; }); }
+  function noAparelho(k, u) { try { Promise.resolve(pgpIdbSet(k, { u: u, ts: Date.now() })).catch(function () {}); } catch (e) {} }
+  async function lerCopia(fid) {
+    var r = await supa('/storage/v1/object/authenticated/doc-copia/p/' + fid + '.jpg', { cache: 'no-cache' }, CFG.copia);
+    if (!r.ok) throw new Error('cópia HTTP ' + r.status);
+    var u = await emTexto(new Blob([await r.blob()], { type: 'image/jpeg' }));
+    await abrir(u); X.n.copia++;
+    return u;
+  }
+  async function miniaturas(ids) {
+    var tem = {}, faltam = [];
+    ids = ids.filter(function (f, i) { return f && ids.indexOf(f) === i; });
+    await Promise.all(ids.map(function (f) { return doAparelho('pft::' + f).then(function (u) { if (u) tem[f] = u; else faltam.push(f); }); }));
+    if (!faltam.length || semRede() || Date.now() < X.pausaCopia) return tem;
+    try {
+      var r = await prazo(rpc('pc_doc_copia_quais', { p: { ids: faltam } }, CFG.copia), CFG.copia + 500);
+      if (!r || r.ok !== true || !r.itens) throw new Error('cópias: sem resposta');
+      faltam.forEach(function (f) { copias[f] = typeof r.itens[f] === 'string' ? r.itens[f] : null; });
+      await prazo(Promise.all(faltam.filter(function (f) { return String(copias[f] || '').indexOf('p') >= 0; }).map(function (f) {
+        return lerCopia(f).then(function (u) { tem[f] = u; noAparelho('pft::' + f, u); }, function (e) { nota(e, 'cópia'); });
+      })), CFG.copia + 500);
+    } catch (e) { nota(e, 'cópias'); X.pausaCopia = Date.now() + 60000; }
+    return tem;
+  }
+  // a miniatura que veio do Drive fica no aparelho e deixa cópia no Supabase para os próximos
+  function chegou(fid, u) {
+    if (!fid || !/^data:image\//.test(String(u || ''))) return;
+    noAparelho('pft::' + fid, u);
+    if (copias[fid] !== '' && copias[fid] !== 'g') return;                                  // já tem cópia, ou não é foto dos Documentos
+    if (Date.now() < X.semGuardar || fila.length >= CFG.filaMax) return;
+    copias[fid] += 'p'; fila.push({ fid: fid, u: u }); andar();
+  }
+  // navegador com proteção contra rastreio devolve o desenho trocado: esse não guarda cópia
+  function fiel() {
+    if (X.fiel !== undefined) return X.fiel;
+    try {
+      var c = document.createElement('canvas'), x, d; c.width = c.height = 8;
+      x = c.getContext('2d'); x.fillStyle = '#2878c8'; x.fillRect(0, 0, 8, 8); d = x.getImageData(4, 4, 1, 1).data;
+      X.fiel = Math.abs(d[0] - 40) < 6 && Math.abs(d[1] - 120) < 6 && Math.abs(d[2] - 200) < 6;
+    } catch (e) { X.fiel = false; }
+    return X.fiel;
+  }
+  async function guardar(fid, u) {
+    var im = await abrir(u), l = im.naturalWidth, a = im.naturalHeight, b = null;
+    if (Math.max(l, a) < CFG.menor || Math.max(l, a) > 1000) return;                         // pequena demais, ou não é miniatura
+    if (/^data:image\/jpeg;base64,/.test(u)) {
+      var bin = atob(u.slice(u.indexOf(',') + 1)), v = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) v[i] = bin.charCodeAt(i);
+      b = new Blob([v], { type: 'image/jpeg' });
+    } else {
+      if (!fiel()) { X.semGuardar = Infinity; return; }
+      var c = document.createElement('canvas'), x; c.width = l; c.height = a;
+      x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, l, a); x.drawImage(im, 0, 0);
+      b = await new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.85); });
+      if (!b || b.type !== 'image/jpeg') return;
+    }
+    var r = await supa('/storage/v1/object/doc-copia/p/' + fid + '.jpg', { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false', 'cache-control': 'private, no-cache' } }, CFG.envio);
+    if (r.ok) { X.n.guardou++; return; }
+    var txt = await r.text();
+    if (r.status === 409 || /"409"|duplicate|already exists/i.test(txt)) return;             // outra pessoa guardou antes
+    X.semGuardar = Date.now() + 600000; throw new Error('a cópia não foi guardada (HTTP ' + r.status + ')');
+  }
+  function andar() {
+    if (andando || !fila.length) return;
+    andando = true; var i = fila.shift();
+    guardar(i.fid, i.u).catch(function (e) { nota(e, 'guardar'); }).then(function () { andando = false; if (Date.now() < X.semGuardar) fila.length = 0; setTimeout(andar, 50); });
+  }
+  function dosArquivos(l) { return l.map(function (f) { return String(f.file_id || ''); }); }
+  // as que faltam, do Drive: uma ida só por foto, mesmo pedida por duas telas; a que não veio não se pede de novo por 10 min em 2º plano
+  async function doDrive(l, campo, ida, insiste) {
+    var novas = l.filter(function (f) { var v = vindo[f.file_id]; return !v || (v.vazia && (insiste || Date.now() - v.em > CFG.repetir)); });
+    if (novas.length) {
+      var p = Promise.resolve(ida(novas)).catch(function (e) { nota(e, 'miniaturas'); return {}; });
+      novas.forEach(function (f) {
+        var v = vindo[f.file_id] = { em: Date.now(), vazia: false };
+        v.p = p.then(function (por) { var u = por[f.file_id] || ''; if (u) chegou(f.file_id, u); else v.vazia = true; return u; });
+      });
+    }
+    await Promise.all(l.map(function (f) { return vindo[f.file_id].p.then(function (u) { f[campo] = u; }); }));
+  }
+
+  // ═══ 3 · AS LEITURAS ═══
+  function aImagem(fid) {                           // uma ida só por assinatura, mesmo pedida por duas telas ao mesmo tempo
+    if (!imagens[fid]) { imagens[fid] = buscarImagem(fid); imagens[fid].catch(function () { delete imagens[fid]; }); }
+    return imagens[fid];
+  }
+  async function buscarImagem(fid) {
+    var u = await doAparelho('pft::assin_' + fid); if (u) return u;
+    var r = await posta('getFotoBase64', { file_id: fid }, 0, null, { timeoutMs: CFG.assina, fundo: true });
+    if (!r || !r.base64) throw new Error('assinatura sem conteúdo');
+    u = 'data:' + (r.mimeType || 'image/png') + ';base64,' + r.base64; noAparelho('pft::assin_' + fid, u);
+    return u;
+  }
+  async function comImagens(as) {
+    var fora = { tecnico: null, responsavel: null };
+    await Promise.all(['tecnico', 'responsavel'].map(async function (k) {
+      var s = as && as[k]; if (!s || !s.file_id) return;
+      fora[k] = { nome: s.nome, quando: s.quando, dataUrl: await aImagem(s.file_id) };
+    }));
+    return fora;
+  }
+  async function coleta(args, ctx) {
+    var body = args[1] || {}, d = await banco('pc_pcf_coleta', body, 'coleta');
+    if (!d) return posta.apply(window, args);
+    var as = d.assinaturas, ha = !!(as && (as.tecnico || as.responsavel));
+    if (!ha) return d;
+    if (ctx) {                                      // a tela da coleta: os dados agora, a assinatura quando chegar
+      d.assinaturas = { tecnico: null, responsavel: null };
+      setTimeout(function () { assinaturaDepois(as, d, ctx).catch(function (e) { nota(e, 'assinatura'); }); }, 0);
+      return d;
+    }
+    try { d.assinaturas = await comImagens(as); return d; } catch (e) { nota(e, 'assinatura'); return posta.apply(window, args); }
+  }
+  async function assinaturaDepois(as, d, ctx) {
+    var img = null; try { img = await comImagens(as); } catch (e) { nota(e, 'assinatura'); }
+    if (osAberta() !== ctx.os) return;
+    if (typeof _pgpTipoVisita !== 'undefined' && _pgpTipoVisita === 'preventiva' && window.PF136) { await PF136.buscar('coleta do banco', true); return; }   // a busca da OS guarda, confere e avisa
+    if (!img) return;
+    var idx = pgpGetMachineIndex(ctx.midx), cur = window._PGP_ASSINATURAS || {}, v = d.visita || {}, vid = String(v.visit_id || '');
+    if (typeof _pgpAssinBusy !== 'undefined' && _pgpAssinBusy) return;
+    if ((cur.tecnico || cur.responsavel) && pgpAssinaturasContextoOk(idx)) return;                    // já há assinatura desta OS no aparelho
+    function papel(s, p) { return s && s.dataUrl ? { nome: s.nome || '', dataUrl: s.dataUrl, papel: p, quando: s.quando || '' } : null; }
+    window._PGP_ASSINATURAS = { tecnico: papel(img.tecnico, 'Técnico responsável'), responsavel: papel(img.responsavel, 'Responsável pelo cliente'), osId: ctx.os, cliente: String(v.client || ''),
+      origem: 'drive', assinadoEm: (img.responsavel && img.responsavel.quando) || (img.tecnico && img.tecnico.quando) || '' };
+    pgpPersistAssinaturas(); pgpAtualizarStatusAssinaturas();
+    if (!vid) return;
+    var env = {}; try { env = JSON.parse(localStorage.getItem(_PGP_ASSIN_ENVIADAS_KEY) || '{}') || {}; } catch (e) { env = {}; }
+    if (img.tecnico) env[vid + '|tecnico'] = 1;
+    if (img.responsavel) env[vid + '|responsavel'] = 1;
+    localStorage.setItem(_PGP_ASSIN_ENVIADAS_KEY, JSON.stringify(env));                                // veio do Drive: não volta para ele
+  }
+
+  function clonar(o, mais) { var c = {}; Object.keys(o || {}).forEach(function (k) { c[k] = o[k]; }); Object.keys(mais).forEach(function (k) { c[k] = mais[k]; }); return c; }
+  async function visita(args, ctx) {
+    var body = args[1] || {}, r = await banco('pc_pcf_fotos', clonar(body, { modo: 'visita' }), 'visita');
+    if (!r) {
+      var g = await posta.apply(window, args);
+      ((g && g.fotos) || []).forEach(function (f) { chegou(f.file_id, f.dataUrl); });
+      return g;
+    }
+    var l = r.fotos || [], tem = await miniaturas(dosArquivos(l));
+    l.forEach(function (f) { f.dataUrl = tem[f.file_id] || ''; });
+    var faltam = l.filter(function (f) { return !f.dataUrl; });
+    if (!ctx) {                                     // quem pediu precisa da imagem: espera só as que faltam
+      if (faltam.length) await doDrive(faltam, 'dataUrl', idaVisita(body, false), true);
+      return pronto(r, l);
+    }
+    if (faltam.length) {                            // a tela da coleta: item com todas as fotos à mão entra agora; o resto, quando o Drive responder
+      var esperam = {}; faltam.forEach(function (f) { esperam[f.photo_key] = 1; });
+      var depois = l.filter(function (f) { return esperam[f.photo_key]; });
+      l = l.filter(function (f) { return !esperam[f.photo_key]; });
+      fotosDepois(body, faltam, depois, ctx).catch(function (e) { nota(e, 'fotos'); });
+    }
+    return pronto(r, l);
+  }
+  function pronto(r, l) { r.fotos = l.filter(function (f) { return f.dataUrl; }); r.retornadas = r.fotos.length; return r; }
+  function idaVisita(body, fundo) {
+    return async function (novas) {
+      var q = { file_ids: dosArquivos(novas).join(','), thumb: true, max_fotos: 24 }, por = {};
+      if (body.numero_os) q.numero_os = body.numero_os; else q.os_id = body.os_id;
+      var g = await posta('getFotosDaVisita', q, fundo ? 1 : 0, null, { timeoutMs: 45000, fundo: fundo });
+      ((g && g.fotos) || []).forEach(function (f) { por[f.file_id] = f.dataUrl; });
+      return por;
+    };
+  }
+  async function fotosDepois(body, faltam, depois, ctx) {
+    await doDrive(faltam, 'dataUrl', idaVisita(body, true), false);
+    var r = pronto({ status: 'ok' }, depois), k = ctx.os + '|' + pgpGetMachineIndex(ctx.midx);   // só o que não estava na tela: foto que o técnico tirou não volta
+    if (!r.fotos.length) return;
+    for (var i = 0; i < 40 && (window._PGP_FOTOS_EM_VOO || {})[k]; i++) await new Promise(function (ok) { setTimeout(ok, 500); });
+    if (osAberta() !== ctx.os) return;
+    quem = { fotos: true, resposta: r };
+    try { ctx.repor.call(window, ctx.midx, ctx.eq); } finally { quem = null; }
+  }
+
+  async function itens(args) {
+    var p = args[1] || {}, r = await banco('pc_pcf_fotos', clonar(p, { modo: 'itens' }), 'itens');
+    if (r) {
+      var l = []; Object.keys(r.itens || {}).forEach(function (k) { l = l.concat(r.itens[k]); });
+      var tem = await miniaturas(dosArquivos(l));
+      l.forEach(function (f) { f.thumb = tem[f.file_id] || ''; });
+      if (l.every(function (f) { return f.thumb; })) return r;
+    }
+    var g = await pega.apply(window, args);
+    Object.keys((g && g.itens) || {}).forEach(function (k) { g.itens[k].forEach(function (f) { chegou(f.file_id, f.thumb); }); });
+    return g;
+  }
+
+  async function maquina(args, ctx) {
+    var p = args[1] || {}, r = await banco('pc_pcf_fotos', clonar(p, { modo: 'maquina' }), 'maquina');
+    if (!r) return pega.apply(window, args);
+    var l = r.fotos || [], tem = await miniaturas(dosArquivos(l));
+    l.forEach(function (f) { f.thumb = tem[f.file_id] || ''; });
+    var faltam = l.filter(function (f) { return !f.thumb; });
+    if (faltam.length && ctx) { ctx.lista = l; ctx.depois = function () { return doDrive(faltam, 'thumb', idaMaquina(args), false); }; }
+    return r;
+  }
+  function endereco(f) { return [f.file_url, f.fileName, f.created_at].join('|'); }           // o Apps Script não manda o código do arquivo nesta lista
+  function idaMaquina(args) {
+    return async function (novas) {
+      var g = await pega('getFotosMaquina', args[1], 0, null, { timeoutMs: 45000, fundo: true }), tem = {}, por = {};
+      ((g && g.fotos) || []).forEach(function (f) { if (f.thumb) tem[endereco(f)] = f.thumb; });
+      novas.forEach(function (f) { por[f.file_id] = tem[endereco(f)]; });
+      return por;
+    };
+  }
+
+  // ═══ 4 · OS EMBRULHOS ═══
+  function copiar(de, para) { Object.keys(de).forEach(function (k) { para[k] = de[k]; }); para.__x1065 = true; return para; }
+  window.pgpPostJson = copiar(posta, function (action, body) {
+    var ctx = quem, args = [].slice.call(arguments);
+    if (ligado() && body) {
+      if (action === 'getPreventivaDaOS') return coleta(args, ctx && ctx.coleta ? ctx : null);
+      if (action === 'getFotosDaVisita' && String(body.thumb) === 'true') return ctx && ctx.resposta ? Promise.resolve(ctx.resposta) : visita(args, ctx && ctx.fotos ? ctx : null);
+      if (action === 'formEstadoTarefa') return banco('pc_form_tarefa', body, 'tarefa').then(function (r) {
+        if (r) return r;
+        args[4] = clonar(args[4], { fundo: true }); return posta.apply(window, args);
+      });
+    }
+    return posta.apply(this, args);
+  });
+  window.pfGet = copiar(pega, function (action, params) {
+    var ctx = quem, args = [].slice.call(arguments);
+    if (ligado() && action === 'getFotosItensMaquina') return itens(args);
+    if (ligado() && action === 'getFotosMaquina') return maquina(args, ctx && ctx.maquina ? ctx : null);
+    return pega.apply(this, args);
+  });
+  // quem chamou: as três telas pedem a leitura antes do primeiro "await" delas — a marca vale só nesse trecho
+  function marcar(nome, monta) {
+    var f0 = window[nome]; if (typeof f0 !== 'function') return;
+    window[nome] = copiar(f0, function (midx, eq) {
+      if (!ligado()) return f0.apply(this, arguments);
+      var antes = quem, ctx = monta(midx, eq, f0); quem = ctx;
+      var p; try { p = f0.apply(this, arguments); } finally { quem = antes; }
+      return ctx.fim ? ctx.fim(p) : p;
+    });
+  }
+  marcar('pgpRestaurarColetaGravada', function (midx, eq) { return { coleta: true, os: osAberta(), midx: midx, eq: eq }; });
+  marcar('pgpRestaurarFotosDaVisita', function (midx, eq, f0) { return { fotos: true, os: osAberta(), midx: midx, eq: eq, repor: f0 }; });
+  marcar('pfCarregarFotosMaquina', function (idx) {
+    var ctx = { maquina: true };
+    ctx.fim = async function (p) {
+      var r = await p;
+      if (!ctx.depois) return r;
+      var box = document.getElementById('m' + idx + '_prev_fotos'), figs = box ? [].slice.call(box.querySelectorAll('figure.pf-prevfoto')) : [];
+      figs = ctx.lista.map(function (f, i) { return figs[i] && f.file_url && String(figs[i].getAttribute('onclick')).indexOf(f.file_url) >= 0 ? figs[i].querySelector('.pf-prevfoto-noimg') : null; });
+      figs.forEach(function (n) { if (n) n.textContent = '⏳'; });
+      ctx.depois().catch(function (e) { nota(e, 'fotos da máquina'); }).then(function () {
+        figs.forEach(function (n, i) {
+          var u = ctx.lista[i].thumb; if (!n) return;
+          if (!u) { n.textContent = 'sem prévia'; return; }
+          var im = document.createElement('img'); im.alt = ''; im.width = 120; im.height = 120; im.src = u; n.parentNode.replaceChild(im, n);
+        });
+      });
+      return r;
+    };
+    return ctx;
+  });
+})();
+</script>
+<!-- ████ FIM PCF VNOVO1065 ████ -->
 </body>
 </html>

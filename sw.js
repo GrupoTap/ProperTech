@@ -100,6 +100,7 @@ const CACHE = CACHE_BASE + 'v180';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V173 ↔  propertech-v175  (09/12 — 📏 pergunta do tipo Número no checklist da tarefa: medida com unidade e faixa; fora da faixa pede observação e foto — ProperCare-backlog#397)
 //        PCF_V174 ↔  propertech-v176  (10/12 — 🔎 a referência do item adicional vira busca: máquina, catálogo e Omie; sem internet, a lista do celular — ProperCare-backlog#62)
 //        PCF_V180 ↔  propertech-v177  (22/12 — 📷 foto da peça velha e da nova na linha da peça; leva junto o PCF V175 a V179, que saíram sem número novo aqui — ProperCare-backlog#340)
+//        PCF_VNOVO1065 ↔  propertech-vNOVO1065  (28/12 — ⚡ a coleta, as fotos e a conferência do formulário vêm do banco — ProperCare-backlog#1065)
 //        PCF_V181 ↔  propertech-v178  (23/12 — 🔢 o número da OS à vista no cartão de Minhas OS e de Todas — ProperCare-backlog#619)
 //        PCF_V182 ↔  propertech-v179  (24/12 — 🔒 o jsPDF de reserva do cdnjs só roda se for a versão conferida — ProperCare-backlog#362)
 //        PCF_V183 ↔  propertech-v180  (26/12 — 🗂 o visual antigo sai: só o de cartões — ProperCare-backlog#309)
