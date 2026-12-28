@@ -2029,9 +2029,14 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   O visual novo (cartoes, tema claro) e o unico: saem a chave pf129_visual_novo, o item "Voltar ao visual de sempre" do Menu, o
   bloco PF157 inteiro (folha do motivo, fila e aviso), a grade antiga de maquinas do PF163 e o "Recolher pecas/itens completos".
   Aparelho que estava no antigo passa para o novo na abertura, com um aviso uma vez. Nenhum dado, campo ou envio muda.
+  PCF_V184 · O AVISO "AGUARDANDO O SERVIDOR" SO PARA QUEM ESPERA · sem SQL, sem GAS. ProperCare-backlog#1062 (parte 0 da #1059)
+  Assumir, Liberar, Cheguei/Sai e Abrir formulario respondem na tela e o envio segue atras: ele sai calado (nem barra, nem pilula).
+  O mesmo vale para o que ninguem pediu: a releitura da OS que ja esta na tela e os cartoes que a acompanham (pecas, kit, prontidao e
+  estacoes), a conferencia diaria do motor de leitura, a pre-carga das OS do dia, o sino e a lista relida por tras. Abrir OS que nao
+  esta no celular, o botao Atualizar, Concluir e enviar a coleta continuam avisando. O PWAIT nao mudou. Chave de volta: localStorage pcf_v184 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V183</title>
-<meta name="app-build" content="PCF_V183" data-date="2026-12-27">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V184</title>
+<meta name="app-build" content="PCF_V184" data-date="2026-12-28">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -12355,6 +12360,7 @@ async function pgpPostJson(action, body, retries, onRetry, opts){ // V76 (F3b): 
     body:gcBody({action, key:_AUTH_HASH, ...body})
   };
   if (opts && opts.timeoutMs) _o.__timeoutMs = opts.timeoutMs;
+  if ((opts && opts.fundo) || _PCF_ACOES_FUNDO[action] === 1) _o.__fundo = true;   // PCF_V184
   const d = await _pgpFetchComRetry_(_pgpGsUrl, _o, retries, onRetry);
   // ═══════════════════════════════════════════════════════════════════════
   // V99 · 🔴 O RECURSO PRINCIPAL DA V98 ERA CÓDIGO MORTO
@@ -18437,13 +18443,14 @@ function _pcfPcConfigurar() {
   if (_pcfPcCfg) return true;
   try {
     if (typeof PCL === 'undefined') return false;
-    PCL.configurar({ url: PCF_SUPA_URL, anon: PCF_SUPA_ANON, token: _pcfSupaToken, fetch: window.fetch.bind(window),
+    PCL.configurar({ url: PCF_SUPA_URL, anon: PCF_SUPA_ANON, token: _pcfSupaToken,
+      fetch: function (u, o) { return _pcfFetchFundo_(_pcfPcEspera === 0, u, o); },   // PCF_V184: sem ninguém esperando uma leitura do motor, ela sai calada
       gas: function (verbo, action, params) {
         if (verbo === 'GET') {
           var qs = new URLSearchParams(Object.assign({ action: action, key: _AUTH_HASH }, params || {}));
-          return _pgpFetchComRetryGAS_(_pgpGsUrl + '?' + qs.toString() + gcParam(), { method: 'GET' }, 0);
+          return _pgpFetchComRetryGAS_(_pgpGsUrl + '?' + qs.toString() + gcParam(), { method: 'GET', __fundo: true }, 0);   // PCF_V184: a conferência diária do motor, ninguém espera
         }
-        return _pgpFetchComRetryGAS_(_pgpGsUrl, { method: 'POST', body: gcBody(Object.assign({ action: action, key: _AUTH_HASH }, params || {})) }, 0);
+        return _pgpFetchComRetryGAS_(_pgpGsUrl, { method: 'POST', __fundo: true, body: gcBody(Object.assign({ action: action, key: _AUTH_HASH }, params || {})) }, 0);   // PCF_V184
       } });
     _pcfPcCfg = true;
   } catch (e) { return false; }
@@ -18475,7 +18482,7 @@ async function _pgpFetchComRetry_(url, options, maxRetries, onRetry) {
     var _r = null;
     // prazo: o do chamador (V113 __timeoutMs) com teto de 12 s — passou, o GAS responde
     var _prazo = Math.min((options && options.__timeoutMs) || 12000, 12000);
-    try { if (_pc.params && _pcfPcConfigurar()) _r = await PCL.ler(_pc.verbo, _pc.action, _pc.params, { prazoMs: _prazo }); } catch (e) { _r = null; }
+    try { if (_pc.params && _pcfPcConfigurar()) _r = await _pcfPcLer_(options && options.__fundo, _pc.verbo, _pc.action, _pc.params, { prazoMs: _prazo }); } catch (e) { _r = null; }
     if (_r) return _r;
   }
   var _json = await _pgpFetchComRetryGAS_(url, options, maxRetries, onRetry);
@@ -18489,7 +18496,7 @@ async function _pcfFetchLeitura(url, opts) {
     if (!pgpRedeBloqueada()) {
       var _pc = _pcfPcRequisicao(url, { method: 'GET' });
       if (_pc && _pcfPcConfigurar()) {
-        var _r = await PCL.ler(_pc.verbo, _pc.action, _pc.params, { prazoMs: 6000 });
+        var _r = await _pcfPcLer_(false, _pc.verbo, _pc.action, _pc.params, { prazoMs: 6000 });   // PCF_V184
         if (_r) return { ok: true, status: 200, json: function () { return Promise.resolve(_r); } };
       }
     }
@@ -18501,6 +18508,24 @@ async function _pcfFetchLeitura(url, opts) {
     try { opts.signal = AbortSignal.timeout(12000); } catch (e) { delete opts.signal; }
   }
   return fetch(url, opts);
+}
+// PCF_V184 (ProperCare-backlog#1062) — O QUE NINGUÉM ESTÁ ESPERANDO SAI CALADO (nem barra, nem "aguardando o servidor…").
+//   Duas portas, no molde do PCM V552: a ação em que a tela já respondeu (a lista abaixo) e o { fundo: true } de quem lê por trás da tela.
+//   Vale para o Apps Script e para o Postgres. ⚠ Leitura ou gravação que segura a tela NUNCA entra aqui. O silêncio fica no fetch:
+//   PWAIT.silencioso só cala o que sai na hora, e antes do fetch há esperas (o crachá, a escolha entre Postgres e Apps Script).
+//   Chave de volta: localStorage pcf_v184 = off.
+var _PCF_ACOES_FUNDO = { assumirTarefa: 1, liberarTarefa: 1, registrarAbertura: 1, presencaRegistrar: 1 };
+function _pcfFundoLigado_() { try { return localStorage.getItem('pcf_v184') !== 'off'; } catch (e) { return true; } }
+function _pcfFetchFundo_(fundo, url, opts) {
+  var calar = !!fundo && _pcfFundoLigado_() && !!window.PWAIT && typeof PWAIT.silencioso === 'function';
+  return calar ? PWAIT.silencioso(function () { return fetch(url, opts); }) : fetch(url, opts);
+}
+// O motor do Postgres não sabe quem pediu: aqui se conta quantas leituras dele têm alguém esperando. Com uma só que seja, todas avisam.
+var _pcfPcEspera = 0;
+async function _pcfPcLer_(fundo, verbo, action, params, opcoes) {
+  if (fundo) return PCL.ler(verbo, action, params, opcoes);
+  _pcfPcEspera++;
+  try { return await PCL.ler(verbo, action, params, opcoes); } finally { _pcfPcEspera--; }
 }
 async function _pgpFetchComRetryGAS_(url, options, maxRetries, onRetry) {
   // V77 (F1) — MODO OFFLINE DELIBERADO: nem tenta. Este é o choke point de
@@ -18538,7 +18563,7 @@ async function _pgpFetchComRetryGAS_(url, options, maxRetries, onRetry) {
       // devolve o controle ao app no prazo: o botão destrava, a ação vai para a
       // fila e a tela para de mentir "sincronizando".
       // ══════════════════════════════════════════════════════════════════════
-      var _fetchPromise = fetch(url, _opts);
+      var _fetchPromise = _pcfFetchFundo_(options && options.__fundo, url, _opts);   // PCF_V184
       const r = _semAbort
         ? await Promise.race([_fetchPromise, new Promise(function (_, rej) {
             setTimeout(function () {
@@ -18612,7 +18637,7 @@ async function pfGet(action, params, retries, onRetry, opts) { // V76 (F3b): ret
   if (!_pgpGsUrl) throw new Error('URL do servidor não configurada. Acesse Configurações no ProperTech.');
   params = params || {};
   const qs = new URLSearchParams(Object.assign({ action, key: _AUTH_HASH }, params));
-  const d = await _pgpFetchComRetry_(_pgpGsUrl + '?' + qs.toString() + gcParam(), Object.assign({ method: 'GET' }, (opts && opts.timeoutMs) ? { __timeoutMs: opts.timeoutMs } : {}), retries, onRetry);
+  const d = await _pgpFetchComRetry_(_pgpGsUrl + '?' + qs.toString() + gcParam(), Object.assign({ method: 'GET' }, (opts && opts.timeoutMs) ? { __timeoutMs: opts.timeoutMs } : {}, (opts && opts.fundo) ? { __fundo: true } : {}), retries, onRetry);
   if (!d || d.status !== 'ok') throw new Error(d?.error || 'Erro GAS');
   return d;
 }
@@ -19033,7 +19058,7 @@ async function pfAbrir(forcarLista) {
     _pfNotifInterval = setInterval(pollPfNotificacoes, 60000);
     pollPfNotificacoes();
   }
-  await pfLoadOS();
+  await pfLoadOS({ fundoSeCache: true });   // PCF_V184: com a lista do celular na tela ninguém espera; sem ela, avisa
   // V76 (F3d): o poll disparado acima pode ter saído cedo (a conexão só é
   // marcada quando o getOS responde) — este garante o badge logo após a lista,
   // fire-and-forget, sem segurar nada.
@@ -19079,7 +19104,7 @@ function pfCacheHora(ts) {
 }
 
 // ── Carregar lista de OS ──────────────────────────────────────────────────────
-async function pfLoadOS() {
+async function pfLoadOS(opts) {   // PCF_V184: { fundo: true } = ninguém espera
   var statusEl = document.getElementById('pfOsStatus');
   var listaEl  = document.getElementById('pfOsLista');
 
@@ -19131,7 +19156,7 @@ async function pfLoadOS() {
     var r = await pfGet('getOS', params, 1, function(){
       // V76 (F3b): retry deixa de ser silencioso — o técnico vê que está tentando
       try { statusEl.textContent = '📶 Sinal fraco — tentando de novo…'; statusEl.style.display='block'; } catch(eR) {}
-    }, { timeoutMs: 30000 });   // V113 (E7): 30 s por tentativa (era 45 s × 2 herdados do POST de coleta)
+    }, { timeoutMs: 30000, fundo: !!(opts && (opts.fundo || (opts.fundoSeCache && _warmPintou))) });   // V113 (E7): 30 s por tentativa (era 45 s × 2 herdados do POST de coleta)
     window._pfOsIncluiuFechadas = (params.includeClosed === 'true');
     _pfOsList = (r.os || []).filter(function(o) {
       var st = String(o.status || '').toLowerCase();
@@ -20195,7 +20220,7 @@ async function pfLoadPipeline(opts) {
       if (_wp && typeof _pf113TarefasDaOS === 'function' && !_pf113TarefasDaOS(_wp.tarefas, _osReq)) _wp = null;   // V113 (C3)
       if (_wp && (_wp.tarefas || []).length) {
         await pfLoadPipeline({ _warmData: _wp });
-        return pfLoadPipeline({ soft: true });
+        return pfLoadPipeline({ soft: true, fundo: true });   // PCF_V184: as tarefas já estão na tela
       }
     } catch(eW) {}
   }
@@ -20225,7 +20250,7 @@ async function pfLoadPipeline(opts) {
       r = await pgpPostJson('getPipelineByOS', { os_id: _osReq }, 1, function(){
         // V76 (F3b): aviso visível durante o retry (a tela tem placeholder ou conteúdo soft)
         try { if (progLabel) progLabel.textContent = '📶 Sinal fraco — tentando de novo…'; } catch(eR) {}
-      }, { timeoutMs: 15000 });
+      }, { timeoutMs: 15000, fundo: !!opts.fundo });   // PCF_V184
       // V89 (2) — descarte cruzado: trocou de OS no meio? esta resposta não vale.
       if (String(_pfOsId || '') !== String(_osReq || '')) {
         console.info('[V89] resposta de getPipelineByOS descartada — OS mudou de', _osReq, 'para', _pfOsId);
@@ -20796,7 +20821,7 @@ async function pfAssumirTarefa(tarefaId, btn) {
       }
     }
     // Refresh soft em BACKGROUND, sem await — o card já está certo na tela.
-    pfLoadPipeline({ soft: true }).catch(function(){});
+    pfLoadPipeline({ soft: true, fundo: true }).catch(function(){});
   } catch(e) {
     clearTimeout(_wd);   // V89 (3)
     delete window._pfSincronizandoTarefas[tarefaId];
@@ -20813,7 +20838,7 @@ async function pfAssumirTarefa(tarefaId, btn) {
       pfLockLocalOffline(tarefaId, _lockServidor || _prevLock || '');
       if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); btn.textContent = '🔒 Assumir tarefa'; }
       pfMostrarVeredicto_(e, 'Não foi possível assumir a tarefa.');
-      try { await pfLoadPipeline({ soft: true }); } catch(eV) {}
+      try { await pfLoadPipeline({ soft: true, fundo: true }); } catch(eV) {}
       return;
     }
     // V77 (G1) — REDE-FANTASMA. Até a V76 a fila só era usada quando
@@ -21277,6 +21302,7 @@ function pfToDatetimeLocal(date) {
 }
 
 // ── Confirmar tarefa manual ───────────────────────────────────────────────────
+var _pfAberturaVoo = {};   // PCF_V184
 function pfExpandirConfirmar(tarefaId, btn) {
   var area = document.getElementById('pfConfirm-' + tarefaId);
   if (!area) return;
@@ -21295,13 +21321,15 @@ function pfExpandirConfirmar(tarefaId, btn) {
     // pfAbrirForm mandava para a fila, este aqui só dava console.warn e a
     // abertura da tarefa manual offline se perdia (como antes do V61).
     var _abBody = { os_id: _pfOsId, tarefa_id: tarefaId, usuario: usuario };
+    var _abK = _pfOsId + '|' + tarefaId;   // PCF_V184: calada, a guarda de botão não segura mais o toque; fechar e abrir não manda outra com a 1ª no ar
     if (!_pgpGsConnected || pgpRedeBloqueada()) {
       pgpQueueRequest('registrarAbertura', _abBody);
-    } else {
+    } else if (!_pfAberturaVoo[_abK]) {
+      _pfAberturaVoo[_abK] = 1;
       pgpPostJson('registrarAbertura', _abBody).catch(function(e) {
         console.warn('[pfExpandirConfirmar] registrarAbertura falhou — enfileirada:', e.message);
         pgpQueueRequest('registrarAbertura', _abBody);
-      });
+      }).then(function () { delete _pfAberturaVoo[_abK]; });
     }
   }
 }
@@ -21504,7 +21532,7 @@ async function pfConfirmarTarefa(tarefaId) {
       }
     } catch (eMsg) { /* mensagem é acessório — nunca derruba a conclusão */ }
     pfShowUnlockBanner(_msgOk);
-    pfLoadPipeline({ soft: true }); // V67: refresh sem apagar a tela
+    pfLoadPipeline({ soft: true, fundo: true }); // V67: refresh sem apagar a tela
   } catch(e) {
     if (e.message && e.message.includes('AUTH_GOOGLE')) { pfHubLogout(); return; }
     // V89 (7) — recusa de NEGÓCIO não vai para a fila: "esta é uma tarefa de
@@ -21730,7 +21758,7 @@ async function pollPfNotificacoes() {
   if (pgpRedeBloqueada()) return;   // V77 (F1): era ele que acordava o rádio de 60 em 60s
 
   try {
-    var r    = await pfGet('getNotificacoes', { usuario: userId }, 0); // V76 (F4c): poll idempotente — volta sozinho em 60s
+    var r    = await pfGet('getNotificacoes', { usuario: userId }, 0, null, { fundo: true }); // V76 (F4c): poll idempotente — volta sozinho em 60s
     var novas = r.notificacoes || [];
 
     var idsAntes = _pfNotifList.map(function(n) { return n.Notif_ID; });
@@ -21750,7 +21778,7 @@ async function pollPfNotificacoes() {
     if (!_primeiroPoll && ov && ov.style.display !== 'none' && novasIds.length > 0) {
       pfShowUnlockBanner('🔔 ' + novasIds[0].Mensagem);
       if (_pfOsId && document.getElementById('pfScreenPipeline').style.display !== 'none') {
-        pfLoadPipeline({ soft: true }); // V67: notificação não apaga a tela
+        pfLoadPipeline({ soft: true, fundo: true }); // V67: notificação não apaga a tela
       }
     }
   } catch(e) {
@@ -23521,6 +23549,7 @@ function _pf113Hora(ts) { var d = new Date(ts); return isNaN(d.getTime()) ? '—
 function _pf113Q() { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } }
 function _pf113Silencioso(fn) {
   // PWAIT v3: chamada de 2º plano não ganha balão de "aguardando" — só a barra.
+  // ⚠ PCF_V184: só cala o que sai NA HORA. Leitura que passa por pfGet/pgpPostJson leva também o { fundo: true }.
   try { if (window.PWAIT && typeof window.PWAIT.silencioso === 'function') return window.PWAIT.silencioso(fn); } catch (e) {}
   return fn();
 }
@@ -23891,7 +23920,7 @@ window._pf113AbrirDireto = async function (osId) {
       if (!_pfNotifInterval) { _pfNotifInterval = setInterval(pollPfNotificacoes, 60000); }
       setTimeout(function () { try { pollPfNotificacoes(); } catch (e) {} }, 1500);
     } catch (e) {}
-    _pf113Silencioso(function () { try { return pfLoadOS(); } catch (e) {} });
+    _pf113Silencioso(function () { try { return pfLoadOS({ fundo: true }); } catch (e) {} });
   };
   if (!_pf113DepoisDaPrio(depois)) depois();
 };
@@ -24068,10 +24097,10 @@ function _pf113AoVoltar() {
       var vazia = !(Array.isArray(_pfTarefas) && _pfTarefas.length);
       if (travada || velha || vazia) {
         _pf113Log('volta do 2º plano: releitura do pipeline', { travada: travada, velha: velha, vazia: vazia });
-        pfLoadPipeline(vazia ? {} : { soft: true });
+        pfLoadPipeline(vazia ? {} : { soft: true, fundo: true });   // PCF_V184
       }
     } else if (!_pf113Lista.carregando && (agora - (_pf113Lista.ts || 0)) > 600000) {
-      _pf113Silencioso(function () { return pfLoadOS(); });
+      _pf113Silencioso(function () { return pfLoadOS({ fundo: true }); });
     }
   } catch (e) {}
 }
@@ -24369,9 +24398,9 @@ async function _pf113PreCarga() {
       if (document.visibilityState !== 'visible') break;
       var osId = String(alvo[i].id_os || '');
       try {
-        var rp = await _pf113Silencioso(function () { return pgpPostJson('getPipelineByOS', { os_id: osId }, 0, null, { timeoutMs: 20000 }); });
+        var rp = await _pf113Silencioso(function () { return pgpPostJson('getPipelineByOS', { os_id: osId }, 0, null, { timeoutMs: 20000, fundo: true }); });   // PCF_V184
         if (rp && _pf113TarefasDaOS(rp.tarefas || [], osId)) pfCacheGravarPipeline(osId, rp.tarefas || []);
-        var rm = await _pf113Silencioso(function () { return pfGet('getMaquinasByOS', { id_os: osId }, 0); });
+        var rm = await _pf113Silencioso(function () { return pfGet('getMaquinasByOS', { id_os: osId }, 0, null, { fundo: true }); });   // PCF_V184
         pfCacheGravarMaqOS(osId, (rm && rm.machines) || [], (rm && rm.os) || null);
         ok++;
       } catch (e) {
@@ -33420,7 +33449,7 @@ try{
     var c0 = cacheLer(k); if (c0 !== undefined) return c0;
     if (semConsulta()) return true;
     try {
-      var r = await _pf113Silencioso(function () { return pgpPostJson('formEstadoTarefa', { os_id: os, tarefa_id: tid, form_uid: fu }, 0, null, { timeoutMs: 15000 }); });
+      var r = await _pf113Silencioso(function () { return pgpPostJson('formEstadoTarefa', { os_id: os, tarefa_id: tid, form_uid: fu }, 0, null, { timeoutMs: 15000, fundo: true }); });   // PCF_V184
       var c = r && r.status === 'ok' ? r.consulta : null;
       if (c && c.form_uid === fu) { var v = !(c.achado && !c.da_instancia); cacheGravar(k, v); return v; }
       // GAS sem a consulta (anterior ao v159 ou "Ação desconhecida"): não pergunta de novo por 10 min
@@ -36039,7 +36068,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
   // 2 · O SERVIDOR (pc_rasc_salvar com o crachá do login com PIN)
   // ═════════════════════════════════════════════════════════════════════════════════════════════
   function erro(tipo, msg, st) { var e = new Error(msg || tipo); e.pf123 = tipo; e.status = st || 0; return e; }
-  async function rpc(fn, args, prazoMs) {
+  async function rpc(fn, args, prazoMs, fundo) {   // PCF_V184: fundo = ninguém espera
     try { if (typeof pgpRedeBloqueada === 'function' && pgpRedeBloqueada()) throw erro('rede', 'modo offline'); } catch (e) { if (e.pf123) throw e; }
     if (navigator.onLine === false) throw erro('rede', 'sem internet');
     var tok = null; try { tok = await _pcfSupaToken(); } catch (e) { tok = null; }
@@ -36047,7 +36076,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
     var r, txt = '', d = null;
     try {
       var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(prazoMs || 15000) : undefined;
-      r = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
+      r = await _pcfFetchFundo_(fundo, PCF_SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
         headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
       txt = await r.text();
     } catch (e) { throw erro('rede', 'sem resposta do servidor'); }
@@ -37909,7 +37938,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
       var url = _pgpGsUrl + '?action=getVisitsByMachine&machine_id=' + encodeURIComponent(String(machineId || '')) + '&key=' + _AUTH_HASH;
       var req = (typeof _pcfPcRequisicao === 'function') ? _pcfPcRequisicao(url, { method: 'GET' }) : null;
       if (!req) { reg('gas', 'sem requisição'); return null; }
-      var r = await comPrazo(PCL.ler(req.verbo, req.action, req.params, { prazoMs: 6000 }), 6500);
+      var r = await comPrazo(_pcfPcLer_(false, req.verbo, req.action, req.params, { prazoMs: 6000 }), 6500);
       reg(r ? 'postgres' : 'gas', r ? n + ' linhas' : 'o motor recusou');
       return (r && r.status === 'ok') ? r : null;
     } catch (e) { reg('gas', String(e && e.message || e)); return null; }
@@ -42098,7 +42127,7 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
           if (_ger[id] !== g) return 'superada';   // o técnico já fez outra coisa na tarefa (ex.: Assumir): a releitura dela manda
           delete _lib138[id];
           try { pfLockLocalOffline(tarefaId, ''); } catch (e) {}
-          try { pfLoadPipeline({ soft: true }).catch(function () {}); } catch (e) {}
+          try { pfLoadPipeline({ soft: true, fundo: true }).catch(function () {}); } catch (e) {}
           return 'ok';
         }).catch(function (e) {
           if (e && e.message && String(e.message).indexOf('AUTH_GOOGLE') >= 0) { delete _lib138[id]; try { pfHubLogout(); } catch (x) {} return 'auth'; }
@@ -42109,7 +42138,7 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
             try { var t1 = (_pfTarefas || []).find(function (x) { return String(x.Tarefa_ID) === id; }); if (t1) t1.Lock_Por = antes; } catch (x) {}
             repintarPipeline();
             try { pfMostrarVeredicto_(e, 'Não foi possível liberar a tarefa.'); } catch (x) {}
-            try { pfLoadPipeline({ soft: true }).catch(function () {}); } catch (x) {}
+            try { pfLoadPipeline({ soft: true, fundo: true }).catch(function () {}); } catch (x) {}
             return 'recusa';
           }
           try { pgpQueueRequest('liberarTarefa', body); } catch (x) {}
@@ -44192,9 +44221,9 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
 
   // ── 1 · o servidor (o transporte do PF123, com o crachá do PIN) ─────────────────────────────────────────────
   function erro(tipo, msg, st) { var e = new Error(msg || tipo); e.pf145 = tipo; e.status = st || 0; return e; }
-  async function rpc(fn, args) {
+  async function rpc(fn, args, fundo) {
     if (window.PF123 && typeof PF123.rpc === 'function') {
-      try { return await PF123.rpc(fn, args, 15000); }
+      try { return await PF123.rpc(fn, args, 15000, fundo); }
       catch (e) {
         var t = e && e.pf123;
         if (t === 'sem_sql') throw erro('sem_sql', 'o servidor ainda não tem a lista de peças e serviços (SQL OS_ITENS_DA_OS)', 404);
@@ -44269,7 +44298,7 @@ html.pf129 #pf145Folha .li{border-top-color:#eef1f5}
     PF145.voo[os] = true; pintar();
     var g0 = PF145.ger[os] || 0;
     try {
-      var d = await rpc('pc_os_itens', { p_os: os });
+      var d = await rpc('pc_os_itens', { p_os: os }, porque !== 'toque' && porque !== 'coleta');   // PCF_V184: junto das tarefas ninguém espera
       if (!d || d.ok !== true || !Array.isArray(d.pecas) || !Array.isArray(d.servicos) || !Array.isArray(d.acrescimos)) throw erro('recusado', 'resposta estranha do servidor');
       if ((PF145.ger[os] || 0) !== g0) { PF145.reler[os] = true; return; }   // chegou uma confirmação no meio: esta foto é velha — relê
       PF145.dados[os] = { d: d, ts: Date.now(), fonte: 'servidor' };
@@ -46351,7 +46380,7 @@ html.pf129 #pf150Folha input[type=text]{background:#fff;border-color:#cbd5e1;col
 
   // ── 1 · o servidor (crachá do login com PIN, o mesmo do PF123/PF145) ─────────────────────────────────────────
   function erro(tipo, msg, st, hint) { var e = new Error(msg || tipo); e.pf150 = tipo; e.status = st || 0; e.hint = hint || ''; return e; }
-  async function rpc(fn, args) {
+  async function rpc(fn, args, fundo) {
     try { if (typeof pgpRedeBloqueada === 'function' && pgpRedeBloqueada()) throw erro('rede', 'modo offline'); } catch (e) { if (e.pf150) throw e; }
     if (navigator.onLine === false) throw erro('rede', 'sem internet');
     var tok = null; try { tok = await _pcfSupaToken(); } catch (e) { tok = null; }
@@ -46359,7 +46388,7 @@ html.pf129 #pf150Folha input[type=text]{background:#fff;border-color:#cbd5e1;col
     var r, txt = '', d = null;
     try {
       var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined;
-      r = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
+      r = await _pcfFetchFundo_(fundo, PCF_SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
         headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
       txt = await r.text();
     } catch (e) { throw erro('rede', 'sem resposta do servidor'); }
@@ -46387,7 +46416,7 @@ html.pf129 #pf150Folha input[type=text]{background:#fff;border-color:#cbd5e1;col
     if (PF150.voo[os]) { PF150.reler[os] = true; return; }   // uma leitura já em voo: relê quando ela voltar
     PF150.voo[os] = true; var g0 = PF150.ger[os] || 0;
     try {
-      var d = await rpc('pc_os_kit', { p_os: os });
+      var d = await rpc('pc_os_kit', { p_os: os }, true);   // PCF_V184
       if (d && d.ok && (PF150.ger[os] || 0) === g0) { PF150.dados[os] = { d: d, ts: Date.now(), fonte: 'servidor' }; cacheGravar(os, d); delete PF150.erro[os]; }   // pedida antes de uma retirada: descarta
     } catch (e) {
       if (e.pf150 === 'sem_sql') { PF150.semSql = true; }
@@ -47023,13 +47052,13 @@ html.pf129 .pf152 .s{color:#475569}html.pf129 .pf152 .ok{color:#166534}html.pf12
   function osTela() { try { return String(_pfOsId || ''); } catch (e) { return ''; } }
 
   // ── 1 · o servidor (o crachá do login com PIN, o mesmo do PF150) ────────────────────────────────────────────
-  async function rpc(fn, args) {
+  async function rpc(fn, args) {   // PCF_V184: este bloco só lê, por trás da tela
     if (navigator.onLine === false) throw new Error('sem internet');
     try { if (typeof pgpRedeBloqueada === 'function' && pgpRedeBloqueada()) throw new Error('modo offline'); } catch (e) { throw e; }
     var tok = null; try { tok = await _pcfSupaToken(); } catch (e) { tok = null; }
     if (!tok) throw new Error('falta o login com PIN');
     var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined;
-    var r = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
+    var r = await _pcfFetchFundo_(true, PCF_SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
       headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     var txt = await r.text(), d = null; try { d = JSON.parse(txt); } catch (e) { d = null; }
     if (r.status === 404 && d && (d.code === 'PGRST202' || /Could not find the function/i.test(d.message || ''))) { var e4 = new Error('sem SQL'); e4.semSql = true; throw e4; }
@@ -47263,13 +47292,13 @@ html.pf129 .pf153 li.a .d{color:#b54708}
   PF153.daOficina = daOficina;
 
   // ── 1 · o servidor (o crachá do login com PIN, o mesmo do PF152) ────────────────────────────────────────────
-  async function rpc(fn, args) {
+  async function rpc(fn, args) {   // PCF_V184: este bloco só lê, por trás da tela
     if (navigator.onLine === false) throw new Error('sem internet');
     try { if (typeof pgpRedeBloqueada === 'function' && pgpRedeBloqueada()) throw new Error('modo offline'); } catch (e) { throw e; }
     var tok = null; try { tok = await _pcfSupaToken(); } catch (e) { tok = null; }
     if (!tok) throw new Error('falta o login com PIN');
     var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined;
-    var r = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
+    var r = await _pcfFetchFundo_(true, PCF_SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST', signal: ctl,
       headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
     var txt = await r.text(), d = null; try { d = JSON.parse(txt); } catch (e) { d = null; }
     if (r.status === 404 && d && (d.code === 'PGRST202' || /Could not find the function/i.test(d.message || ''))) { var e4 = new Error('sem SQL'); e4.semSql = true; throw e4; }
