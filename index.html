@@ -2029,6 +2029,11 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   O visual novo (cartoes, tema claro) e o unico: saem a chave pf129_visual_novo, o item "Voltar ao visual de sempre" do Menu, o
   bloco PF157 inteiro (folha do motivo, fila e aviso), a grade antiga de maquinas do PF163 e o "Recolher pecas/itens completos".
   Aparelho que estava no antigo passa para o novo na abertura, com um aviso uma vez. Nenhum dado, campo ou envio muda.
+  PCF_VNOVO1062 · O AVISO "AGUARDANDO O SERVIDOR" SO PARA QUEM ESPERA · sem SQL, sem GAS. ProperCare-backlog#1062 (parte 0 da #1059)
+  Assumir, Liberar, Cheguei/Sai e Abrir formulario respondem na tela e o envio segue atras: ele sai calado (nem barra, nem pilula).
+  O mesmo vale para o que ninguem pediu: a releitura da OS que ja esta na tela, a conferencia diaria do motor de leitura, a pre-carga
+  das OS do dia, o sino e a lista relida por tras. Abrir OS que nao esta no celular, o botao Atualizar, Concluir e enviar a coleta
+  continuam avisando. O PWAIT nao mudou. Chave de volta: localStorage pcf_vNOVO1062 = 'off'.
 -->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V183</title>
 <meta name="app-build" content="PCF_V183" data-date="2026-12-27">
@@ -12355,6 +12360,7 @@ async function pgpPostJson(action, body, retries, onRetry, opts){ // V76 (F3b): 
     body:gcBody({action, key:_AUTH_HASH, ...body})
   };
   if (opts && opts.timeoutMs) _o.__timeoutMs = opts.timeoutMs;
+  if ((opts && opts.fundo) || _PCF_ACOES_FUNDO[action] === 1) _o.__fundo = true;   // PCF_VNOVO1062
   const d = await _pgpFetchComRetry_(_pgpGsUrl, _o, retries, onRetry);
   // ═══════════════════════════════════════════════════════════════════════
   // V99 · 🔴 O RECURSO PRINCIPAL DA V98 ERA CÓDIGO MORTO
@@ -18441,9 +18447,9 @@ function _pcfPcConfigurar() {
       gas: function (verbo, action, params) {
         if (verbo === 'GET') {
           var qs = new URLSearchParams(Object.assign({ action: action, key: _AUTH_HASH }, params || {}));
-          return _pgpFetchComRetryGAS_(_pgpGsUrl + '?' + qs.toString() + gcParam(), { method: 'GET' }, 0);
+          return _pgpFetchComRetryGAS_(_pgpGsUrl + '?' + qs.toString() + gcParam(), { method: 'GET', __fundo: true }, 0);   // PCF_VNOVO1062: a conferência diária do motor, ninguém espera
         }
-        return _pgpFetchComRetryGAS_(_pgpGsUrl, { method: 'POST', body: gcBody(Object.assign({ action: action, key: _AUTH_HASH }, params || {})) }, 0);
+        return _pgpFetchComRetryGAS_(_pgpGsUrl, { method: 'POST', __fundo: true, body: gcBody(Object.assign({ action: action, key: _AUTH_HASH }, params || {})) }, 0);   // PCF_VNOVO1062
       } });
     _pcfPcCfg = true;
   } catch (e) { return false; }
@@ -18502,6 +18508,16 @@ async function _pcfFetchLeitura(url, opts) {
   }
   return fetch(url, opts);
 }
+// PCF_VNOVO1062 (ProperCare-backlog#1062) — O QUE NINGUÉM ESTÁ ESPERANDO SAI CALADO (nem barra, nem "aguardando o servidor…").
+//   Duas portas, no molde do PCM V552: a ação em que a tela já respondeu (a lista abaixo) e o { fundo: true } de quem lê por trás da tela.
+//   ⚠ Leitura ou gravação que segura a tela NUNCA entra aqui. O silêncio fica no fetch: PWAIT.silencioso só cala o que sai na hora, e
+//   antes do fetch há esperas (o motor do Postgres). Chave de volta: localStorage pcf_vNOVO1062 = off.
+var _PCF_ACOES_FUNDO = { assumirTarefa: 1, liberarTarefa: 1, registrarAbertura: 1, presencaRegistrar: 1 };
+function _pcfFundoLigado_() { try { return localStorage.getItem('pcf_vNOVO1062') !== 'off'; } catch (e) { return true; } }
+function _pcfFetchFundo_(fundo, url, opts) {
+  var calar = !!fundo && _pcfFundoLigado_() && !!window.PWAIT && typeof PWAIT.silencioso === 'function';
+  return calar ? PWAIT.silencioso(function () { return fetch(url, opts); }) : fetch(url, opts);
+}
 async function _pgpFetchComRetryGAS_(url, options, maxRetries, onRetry) {
   // V77 (F1) — MODO OFFLINE DELIBERADO: nem tenta. Este é o choke point de
   // pfGet E de pgpPostJson, então basta este teste para o app inteiro parar de
@@ -18538,7 +18554,7 @@ async function _pgpFetchComRetryGAS_(url, options, maxRetries, onRetry) {
       // devolve o controle ao app no prazo: o botão destrava, a ação vai para a
       // fila e a tela para de mentir "sincronizando".
       // ══════════════════════════════════════════════════════════════════════
-      var _fetchPromise = fetch(url, _opts);
+      var _fetchPromise = _pcfFetchFundo_(options && options.__fundo, url, _opts);   // PCF_VNOVO1062
       const r = _semAbort
         ? await Promise.race([_fetchPromise, new Promise(function (_, rej) {
             setTimeout(function () {
@@ -18612,7 +18628,7 @@ async function pfGet(action, params, retries, onRetry, opts) { // V76 (F3b): ret
   if (!_pgpGsUrl) throw new Error('URL do servidor não configurada. Acesse Configurações no ProperTech.');
   params = params || {};
   const qs = new URLSearchParams(Object.assign({ action, key: _AUTH_HASH }, params));
-  const d = await _pgpFetchComRetry_(_pgpGsUrl + '?' + qs.toString() + gcParam(), Object.assign({ method: 'GET' }, (opts && opts.timeoutMs) ? { __timeoutMs: opts.timeoutMs } : {}), retries, onRetry);
+  const d = await _pgpFetchComRetry_(_pgpGsUrl + '?' + qs.toString() + gcParam(), Object.assign({ method: 'GET' }, (opts && opts.timeoutMs) ? { __timeoutMs: opts.timeoutMs } : {}, (opts && opts.fundo) ? { __fundo: true } : {}), retries, onRetry);
   if (!d || d.status !== 'ok') throw new Error(d?.error || 'Erro GAS');
   return d;
 }
@@ -19079,7 +19095,7 @@ function pfCacheHora(ts) {
 }
 
 // ── Carregar lista de OS ──────────────────────────────────────────────────────
-async function pfLoadOS() {
+async function pfLoadOS(opts) {   // PCF_VNOVO1062: { fundo: true } = ninguém espera
   var statusEl = document.getElementById('pfOsStatus');
   var listaEl  = document.getElementById('pfOsLista');
 
@@ -19131,7 +19147,7 @@ async function pfLoadOS() {
     var r = await pfGet('getOS', params, 1, function(){
       // V76 (F3b): retry deixa de ser silencioso — o técnico vê que está tentando
       try { statusEl.textContent = '📶 Sinal fraco — tentando de novo…'; statusEl.style.display='block'; } catch(eR) {}
-    }, { timeoutMs: 30000 });   // V113 (E7): 30 s por tentativa (era 45 s × 2 herdados do POST de coleta)
+    }, { timeoutMs: 30000, fundo: !!(opts && opts.fundo) });   // V113 (E7): 30 s por tentativa (era 45 s × 2 herdados do POST de coleta)
     window._pfOsIncluiuFechadas = (params.includeClosed === 'true');
     _pfOsList = (r.os || []).filter(function(o) {
       var st = String(o.status || '').toLowerCase();
@@ -20195,7 +20211,7 @@ async function pfLoadPipeline(opts) {
       if (_wp && typeof _pf113TarefasDaOS === 'function' && !_pf113TarefasDaOS(_wp.tarefas, _osReq)) _wp = null;   // V113 (C3)
       if (_wp && (_wp.tarefas || []).length) {
         await pfLoadPipeline({ _warmData: _wp });
-        return pfLoadPipeline({ soft: true });
+        return pfLoadPipeline({ soft: true, fundo: true });   // PCF_VNOVO1062: as tarefas já estão na tela
       }
     } catch(eW) {}
   }
@@ -20225,7 +20241,7 @@ async function pfLoadPipeline(opts) {
       r = await pgpPostJson('getPipelineByOS', { os_id: _osReq }, 1, function(){
         // V76 (F3b): aviso visível durante o retry (a tela tem placeholder ou conteúdo soft)
         try { if (progLabel) progLabel.textContent = '📶 Sinal fraco — tentando de novo…'; } catch(eR) {}
-      }, { timeoutMs: 15000 });
+      }, { timeoutMs: 15000, fundo: !!opts.fundo });   // PCF_VNOVO1062
       // V89 (2) — descarte cruzado: trocou de OS no meio? esta resposta não vale.
       if (String(_pfOsId || '') !== String(_osReq || '')) {
         console.info('[V89] resposta de getPipelineByOS descartada — OS mudou de', _osReq, 'para', _pfOsId);
@@ -20796,7 +20812,7 @@ async function pfAssumirTarefa(tarefaId, btn) {
       }
     }
     // Refresh soft em BACKGROUND, sem await — o card já está certo na tela.
-    pfLoadPipeline({ soft: true }).catch(function(){});
+    pfLoadPipeline({ soft: true, fundo: true }).catch(function(){});
   } catch(e) {
     clearTimeout(_wd);   // V89 (3)
     delete window._pfSincronizandoTarefas[tarefaId];
@@ -21730,7 +21746,7 @@ async function pollPfNotificacoes() {
   if (pgpRedeBloqueada()) return;   // V77 (F1): era ele que acordava o rádio de 60 em 60s
 
   try {
-    var r    = await pfGet('getNotificacoes', { usuario: userId }, 0); // V76 (F4c): poll idempotente — volta sozinho em 60s
+    var r    = await pfGet('getNotificacoes', { usuario: userId }, 0, null, { fundo: true }); // V76 (F4c): poll idempotente — volta sozinho em 60s
     var novas = r.notificacoes || [];
 
     var idsAntes = _pfNotifList.map(function(n) { return n.Notif_ID; });
@@ -21750,7 +21766,7 @@ async function pollPfNotificacoes() {
     if (!_primeiroPoll && ov && ov.style.display !== 'none' && novasIds.length > 0) {
       pfShowUnlockBanner('🔔 ' + novasIds[0].Mensagem);
       if (_pfOsId && document.getElementById('pfScreenPipeline').style.display !== 'none') {
-        pfLoadPipeline({ soft: true }); // V67: notificação não apaga a tela
+        pfLoadPipeline({ soft: true, fundo: true }); // V67: notificação não apaga a tela
       }
     }
   } catch(e) {
@@ -23521,6 +23537,7 @@ function _pf113Hora(ts) { var d = new Date(ts); return isNaN(d.getTime()) ? '—
 function _pf113Q() { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } }
 function _pf113Silencioso(fn) {
   // PWAIT v3: chamada de 2º plano não ganha balão de "aguardando" — só a barra.
+  // ⚠ PCF_VNOVO1062: só cala o que sai NA HORA. Leitura que passa por pfGet/pgpPostJson leva também o { fundo: true }.
   try { if (window.PWAIT && typeof window.PWAIT.silencioso === 'function') return window.PWAIT.silencioso(fn); } catch (e) {}
   return fn();
 }
@@ -23891,7 +23908,7 @@ window._pf113AbrirDireto = async function (osId) {
       if (!_pfNotifInterval) { _pfNotifInterval = setInterval(pollPfNotificacoes, 60000); }
       setTimeout(function () { try { pollPfNotificacoes(); } catch (e) {} }, 1500);
     } catch (e) {}
-    _pf113Silencioso(function () { try { return pfLoadOS(); } catch (e) {} });
+    _pf113Silencioso(function () { try { return pfLoadOS({ fundo: true }); } catch (e) {} });
   };
   if (!_pf113DepoisDaPrio(depois)) depois();
 };
@@ -24068,10 +24085,10 @@ function _pf113AoVoltar() {
       var vazia = !(Array.isArray(_pfTarefas) && _pfTarefas.length);
       if (travada || velha || vazia) {
         _pf113Log('volta do 2º plano: releitura do pipeline', { travada: travada, velha: velha, vazia: vazia });
-        pfLoadPipeline(vazia ? {} : { soft: true });
+        pfLoadPipeline(vazia ? {} : { soft: true, fundo: true });   // PCF_VNOVO1062
       }
     } else if (!_pf113Lista.carregando && (agora - (_pf113Lista.ts || 0)) > 600000) {
-      _pf113Silencioso(function () { return pfLoadOS(); });
+      _pf113Silencioso(function () { return pfLoadOS({ fundo: true }); });
     }
   } catch (e) {}
 }
@@ -24369,9 +24386,9 @@ async function _pf113PreCarga() {
       if (document.visibilityState !== 'visible') break;
       var osId = String(alvo[i].id_os || '');
       try {
-        var rp = await _pf113Silencioso(function () { return pgpPostJson('getPipelineByOS', { os_id: osId }, 0, null, { timeoutMs: 20000 }); });
+        var rp = await _pf113Silencioso(function () { return pgpPostJson('getPipelineByOS', { os_id: osId }, 0, null, { timeoutMs: 20000, fundo: true }); });   // PCF_VNOVO1062
         if (rp && _pf113TarefasDaOS(rp.tarefas || [], osId)) pfCacheGravarPipeline(osId, rp.tarefas || []);
-        var rm = await _pf113Silencioso(function () { return pfGet('getMaquinasByOS', { id_os: osId }, 0); });
+        var rm = await _pf113Silencioso(function () { return pfGet('getMaquinasByOS', { id_os: osId }, 0, null, { fundo: true }); });   // PCF_VNOVO1062
         pfCacheGravarMaqOS(osId, (rm && rm.machines) || [], (rm && rm.os) || null);
         ok++;
       } catch (e) {
@@ -33420,7 +33437,7 @@ try{
     var c0 = cacheLer(k); if (c0 !== undefined) return c0;
     if (semConsulta()) return true;
     try {
-      var r = await _pf113Silencioso(function () { return pgpPostJson('formEstadoTarefa', { os_id: os, tarefa_id: tid, form_uid: fu }, 0, null, { timeoutMs: 15000 }); });
+      var r = await _pf113Silencioso(function () { return pgpPostJson('formEstadoTarefa', { os_id: os, tarefa_id: tid, form_uid: fu }, 0, null, { timeoutMs: 15000, fundo: true }); });   // PCF_VNOVO1062
       var c = r && r.status === 'ok' ? r.consulta : null;
       if (c && c.form_uid === fu) { var v = !(c.achado && !c.da_instancia); cacheGravar(k, v); return v; }
       // GAS sem a consulta (anterior ao v159 ou "Ação desconhecida"): não pergunta de novo por 10 min
@@ -42098,7 +42115,7 @@ html.pf129 [data-pf136-falta]::after{color:#b45309}
           if (_ger[id] !== g) return 'superada';   // o técnico já fez outra coisa na tarefa (ex.: Assumir): a releitura dela manda
           delete _lib138[id];
           try { pfLockLocalOffline(tarefaId, ''); } catch (e) {}
-          try { pfLoadPipeline({ soft: true }).catch(function () {}); } catch (e) {}
+          try { pfLoadPipeline({ soft: true, fundo: true }).catch(function () {}); } catch (e) {}
           return 'ok';
         }).catch(function (e) {
           if (e && e.message && String(e.message).indexOf('AUTH_GOOGLE') >= 0) { delete _lib138[id]; try { pfHubLogout(); } catch (x) {} return 'auth'; }
