@@ -2034,15 +2034,15 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   O mesmo vale para o que ninguem pediu: a releitura da OS que ja esta na tela e os cartoes que a acompanham (pecas, kit, prontidao e
   estacoes), a conferencia diaria do motor de leitura, a pre-carga das OS do dia, o sino e a lista relida por tras. Abrir OS que nao
   esta no celular, o botao Atualizar, Concluir e enviar a coleta continuam avisando. O PWAIT nao mudou. Chave de volta: localStorage pcf_v184 = 'off'.
-  PCF_VNOVO387 · O PDF DA COLETA SOBE DIRETO AO DEPOSITO, SEM ESPERAR O APPS SCRIPT · sem SQL, sem GAS. ProperCare-backlog#387 (parte 5 da #1059)
+  PCF_V185 · O PDF DA COLETA SOBE DIRETO AO DEPOSITO, SEM ESPERAR O APPS SCRIPT · sem SQL, sem GAS. ProperCare-backlog#387 (parte 5 da #1059)
   O PDF que o PCF gera (preventiva, inspecao e o consolidado) deixa de ir ao Apps Script em base64: sobe como ARQUIVO para o deposito
   coleta-pdf (reserva, arquivo, confirma, com o cracha do PIN), pela MESMA fila e pela MESMA bomba das fotos (PF166), com a pagina
   aberta ou pelo service worker. O Apps Script so copia para a pasta da OS depois, como ja faz com o PDF dos formularios (v199).
   Sem OS, sem cracha, recusa do banco ou chave desligada: o envio de sempre, com o mesmo pdf_uid (nunca vira dois no Drive).
   Linhas mudadas so no bloco PF166 (declaradas la). Chave de volta so do PDF: localStorage pcf_pdf_cm = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V184</title>
-<meta name="app-build" content="PCF_V184" data-date="2026-12-28">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V185</title>
+<meta name="app-build" content="PCF_V185" data-date="2026-12-29">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -50302,7 +50302,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 
   var BUCKET = 'coleta-midia', CHAVE_LS = 'pcf166_cm', CONC = 2, MAX_TENT = 10, DESLIGA_MS = 30 * 60000;
   var TIPOS = { foto_pcf: 1, foto_tarefa: 1 };
-  // ── PCF_VNOVO387 (ProperCare-backlog#387) · o PDF da coleta pela MESMA fila e bomba ─────────────────────────────────────────────
+  // ── PCF_V185 (ProperCare-backlog#387) · o PDF da coleta pela MESMA fila e bomba ─────────────────────────────────────────────
   // O PDF que o PCF gera (queuePdfDriveUpload → salvarPdfDrive) sobe como ARQUIVO para o depósito coleta-pdf, com o corpo do
   // salvarPdfDrive sem o PDF (a régua do banco: acao, categoria pdf_…, nome .pdf, pdf_uid e os_id). O Apps Script copia para a pasta
   // da OS com o salvarPdfDrive de sempre (v199) e o MESMO pdf_uid. Fora da régua (sem OS, mais de 20 MB) ou com a chave desligada
@@ -50329,7 +50329,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     var fotos = lista.filter(function (e) { return !(e.body && e.body.cm_pdf); });
     return fotos.length ? fotos.slice(0, CONC) : lista.slice(0, 1);
   }
-  // ── FIM PCF_VNOVO387 (ajudantes) ──────────────────────────────────────────────────────────────────────────────────────────────
+  // ── FIM PCF_V185 (ajudantes) ──────────────────────────────────────────────────────────────────────────────────────────────
   var EXIGE = ['pgpEnqueueDriveUpload', 'pgpGetDriveQueue', '_pf113DqMudar', '_pf113DqId', '_pf113DqAinda', '_pf113DqLimparBlob',
                'pgpIdbGet', 'pgpIdbSet', 'pgpIdbDel', '_pcfSupaToken'];
   for (var i = 0; i < EXIGE.length; i++) if (typeof window[EXIGE[i]] !== 'function') { PF166.sem = EXIGE[i]; return; }
@@ -50370,7 +50370,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   function claims(tok) { try { return JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) || {}; } catch (e) { return {}; } }
   function gravarCfgSw(tok, apagar) {
     try {
-      var c = { url: SUPA, anon: ANON, ligado: ligado(), pdf: pdfLigado(), ts: Date.now() };   // PCF_VNOVO387 (#387): + a chave do PDF, para o service worker — linha mudada
+      var c = { url: SUPA, anon: ANON, ligado: ligado(), pdf: pdfLigado(), ts: Date.now() };   // PCF_V185 (#387): + a chave do PDF, para o service worker — linha mudada
       if (tok) { var cl = claims(tok); c.tok = tok; c.exp = cl.exp || 0; c.sub = String(cl.sub || ''); }
       return pgpIdbGet('cfg::supa').then(function (v) {
         var dono = subSessao();
@@ -50424,11 +50424,11 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
     return new Blob([u8], { type: mime });
   }
-  async function subir(path, b64, mime, tok, deposito) {   // PCF_VNOVO387 (#387): + o depósito que o banco disse (o PDF: coleta-pdf) — linha mudada
+  async function subir(path, b64, mime, tok, deposito) {   // PCF_V185 (#387): + o depósito que o banco disse (o PDF: coleta-pdf) — linha mudada
     var r, txt = '', d = null;
     try {
-      var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(mime === PDF_TIPO ? 180000 : 120000) : undefined;   // PCF_VNOVO387: o PDF tem 3 min — linha mudada
-      r = await fetch(SUPA + '/storage/v1/object/' + (deposito === 'coleta-pdf' ? 'coleta-pdf' : BUCKET) + '/' + path, { method: 'POST', signal: ctl,   // PCF_VNOVO387 — linha mudada
+      var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(mime === PDF_TIPO ? 180000 : 120000) : undefined;   // PCF_V185: o PDF tem 3 min — linha mudada
+      r = await fetch(SUPA + '/storage/v1/object/' + (deposito === 'coleta-pdf' ? 'coleta-pdf' : BUCKET) + '/' + path, { method: 'POST', signal: ctl,   // PCF_V185 — linha mudada
         headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': mime, 'x-upsert': 'false' }, body: blobDe(b64, mime) });
       txt = await r.text();
     } catch (e) { return { rede: true, erro: 'o arquivo não subiu (' + msg(e) + ')' }; }
@@ -50441,7 +50441,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   }
   // o corpo que acompanha a foto (o mesmo do salvarFotosDrivePGP, sem a foto): o GAS usa para a pasta e o índice
   function metaDe(b) {
-    if (b && b.cm_pdf) return metaPdf(b);   // PCF_VNOVO387 (#387): o PDF leva o corpo do salvarPdfDrive — linha nova
+    if (b && b.cm_pdf) return metaPdf(b);   // PCF_V185 (#387): o PDF leva o corpo do salvarPdfDrive — linha nova
     var m = {};
     ['clientName', 'os_id', 'id_os', 'osNumero', 'maquina_id', 'maquina_label', 'mime', 'fileName', 'attachmentType', 'caption',
      'entityType', 'entityId', 'createdBy', 'client_uid', 'tipo_visita'].forEach(function (k) {
@@ -50481,11 +50481,11 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   function direto(e, motivo) {
     var qid = e && e.qid;
     if (!qid || !b64mem[qid] || !corpoMem[qid]) return false;
-    var pdf0 = !!corpoMem[qid].cm_pdf, cb = Object.assign({}, corpoMem[qid]), ui0 = uis[qid];   // PCF_VNOVO387 (#387): o PDF volta no campo dele (base64) — linha mudada
-    cb[pdf0 ? 'base64' : 'dataBase64'] = b64mem[qid];                                            // PCF_VNOVO387 — linha nova
+    var pdf0 = !!corpoMem[qid].cm_pdf, cb = Object.assign({}, corpoMem[qid]), ui0 = uis[qid];   // PCF_V185 (#387): o PDF volta no campo dele (base64) — linha mudada
+    cb[pdf0 ? 'base64' : 'dataBase64'] = b64mem[qid];                                            // PCF_V185 — linha nova
     delete b64mem[qid]; delete corpoMem[qid]; delete uis[qid];
     PF166.caidas++; log('↩ envio direto:', motivo); rastro('cm_envio_direto', 'recusa', motivo);
-    try { Promise.resolve(pdf0 ? _antes('pdf', 'salvarPdfDrive', cb, null) : _antes('photo', 'salvarFotosDrivePGP', cb, ui0)).catch(function (x) { nota(x, 'direto'); }); } catch (x) { nota(x, 'direto'); }   // PCF_VNOVO387 — linha mudada
+    try { Promise.resolve(pdf0 ? _antes('pdf', 'salvarPdfDrive', cb, null) : _antes('photo', 'salvarFotosDrivePGP', cb, ui0)).catch(function (x) { nota(x, 'direto'); }); } catch (x) { nota(x, 'direto'); }   // PCF_V185 — linha mudada
     return true;
   }
   function pronto(e, quando) {
@@ -50566,7 +50566,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
       var e = _pf113DqAinda(id);
       if (!e && direto(e0, 'o aparelho não guardou a foto')) return 'direto';
       if (!ehNosso(e)) return 'saiu';
-      if (e.body.cm_pdf && !pdfLigado()) return fora(e, 'chave do PDF desligada no aparelho');   // PCF_VNOVO387 (#387) — linha nova
+      if (e.body.cm_pdf && !pdfLigado()) return fora(e, 'chave do PDF desligada no aparelho');   // PCF_V185 (#387) — linha nova
       marcar(e, function (x) { x.emVoo = Date.now(); return x; });
       await dqiMudar(qid, function (d) { if (d.lease_por === 'sw' && d.lease_ate > Date.now()) return d; d.lease_por = 'page'; d.lease_ate = Date.now() + 180000; return d; });
       var dq = await pgpIdbGet('dqi::' + qid);
@@ -50607,7 +50607,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
         return fora(e, 'reserva: ' + (d.motivo || '?'));
       }
       if (d.ja) return pronto(e, null);   // a foto já está no servidor (resposta perdida, ou o service worker)
-      var up = await subir(String(d.path), b64, mime, tok, b.cm_pdf ? d.bucket : null);   // PCF_VNOVO387 (#387) — linha mudada
+      var up = await subir(String(d.path), b64, mime, tok, b.cm_pdf ? d.bucket : null);   // PCF_V185 (#387) — linha mudada
       if (up.rede) return adiar(e, up.erro);
       if (!up.ok) {
         // a reserva pode ter vencido no meio (sinal muito ruim): reserva de novo UMA vez e tenta; recusou de novo ⇒ caminho antigo
@@ -50659,7 +50659,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
           if (!podeAgora()) break;
           var lista = candidatos();
           if (!lista.length) break;
-          var r = await comTrava(function () { return Promise.all(lote(lista).map(enviarUm)); });   // PCF_VNOVO387 (#387): a foto na frente do PDF — linha mudada
+          var r = await comTrava(function () { return Promise.all(lote(lista).map(enviarUm)); });   // PCF_V185 (#387): a foto na frente do PDF — linha mudada
           if (r === 'ocupada') break;   // o service worker está enviando: a próxima volta tenta
         }
       } catch (x) { nota(x, 'bomba'); }
@@ -50683,24 +50683,24 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   var _antes = window.pgpSendOrQueueDrive;
   // ⚠ SOBRESCREVE pgpSendOrQueueDrive
   window.pgpSendOrQueueDrive = async function (kind, action, body, ui) {
-    var nosso = false, pdf = false;   // PCF_VNOVO387 (#387): + o PDF da coleta — linha mudada
+    var nosso = false, pdf = false;   // PCF_V185 (#387): + o PDF da coleta — linha mudada
     try {
       nosso = ligado() && kind === 'photo' && action === 'salvarFotosDrivePGP' && body && typeof body.dataBase64 === 'string'
               && body.dataBase64.length > 0 && !!TIPOS[body.attachmentType];
-      pdf = !nosso && ligado() && kind === 'pdf' && action === 'salvarPdfDrive' && pdfServe(body);   // PCF_VNOVO387 — linha nova
+      pdf = !nosso && ligado() && kind === 'pdf' && action === 'salvarPdfDrive' && pdfServe(body);   // PCF_V185 — linha nova
     } catch (e) { nosso = false; pdf = false; }
-    if (!nosso && !pdf) return _antes.apply(this, arguments);   // PCF_VNOVO387 — linha mudada
+    if (!nosso && !pdf) return _antes.apply(this, arguments);   // PCF_V185 — linha mudada
     var item = null;
     try {
       if (!body.cm_uid) body.cm_uid = novoUid();
-      if (pdf) { body.cm_pdf = 1; body.mime = PDF_TIPO; }             // PCF_VNOVO387: a identidade no Drive é o pdf_uid que já vem — linha nova
+      if (pdf) { body.cm_pdf = 1; body.mime = PDF_TIPO; }             // PCF_V185: a identidade no Drive é o pdf_uid que já vem — linha nova
       else if (!body.client_uid) body.client_uid = 'cmf:' + body.cm_uid;   // o mesmo no caminho antigo: a foto nunca vira duas no Drive
       if (!body.cm_sub) body.cm_sub = subSessao();                    // de quem é a foto (o SW só sobe com o crachá desta pessoa)
       item = pgpEnqueueDriveUpload({ kind: kind, action: action, body: body, ts: Date.now(), emVoo: true });   // persist-first
     } catch (e) { nota(e, 'fila'); item = null; }
     if (!item || !item.qid) return _antes.apply(this, arguments);       // nem a fila aceitou: o envio direto de antes
     marcar(item, function (x) { x.emVoo = Date.now(); return x; });
-    b64mem[item.qid] = pdf ? body.base64 : body.dataBase64;   // PCF_VNOVO387 (#387) — linha mudada
+    b64mem[item.qid] = pdf ? body.base64 : body.dataBase64;   // PCF_V185 (#387) — linha mudada
     corpoMem[item.qid] = Object.assign({}, item.body);
     // (auditoria 2, B10) a foto não fica na memória à toa: 60 s depois, se o corpo já está no IndexedDB, a cópia da memória sai
     (function (q, bk) { setTimeout(function () {
