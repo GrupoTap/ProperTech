@@ -788,9 +788,10 @@ async function drenarRel(c, t0, placar) {
   try {
     const ks = await rq(loja('readonly').getAllKeys(IDBKeyRange.bound('srel::', 'srel::￿')));
     if (!ks.length) return;
-    const naFila = {};   // foto ainda no aparelho ⇒ o pedido espera
+    const naFila = {}, antes = {};   // foto ainda no aparelho, ou um PDF anterior da mesma máquina ⇒ o pedido espera (na OS vale o último a chegar)
+    const mesma = (b) => b.maquina_id && ['os_id', 'maquina_id', 'fileName', 'categoria'].map((x) => String(b[x] || '')).join('|');
     for (const k of await rq(loja('readonly').getAllKeys(IDBKeyRange.bound('dqi::', 'dqi::￿')))) {
-      const d = await rq(loja('readonly').get(k)); if (d && d.body && d.body.cm_uid) naFila[d.body.cm_uid] = 1;
+      const d = await rq(loja('readonly').get(k)); if (d && d.body && d.body.cm_uid) { naFila[d.body.cm_uid] = 1; if (d.body.cm_pdf && mesma(d.body)) antes[mesma(d.body)] = d.body.cm_uid; }
     }
     let jan = null;
     try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
@@ -800,7 +801,8 @@ async function drenarRel(c, t0, placar) {
       const reg = await rq(loja('readonly').get(k));
       if (!reg || reg.fora || reg.sub !== String(c.sub || '')) continue;                    // é com a página
       if (reg.lease && reg.lease > Date.now()) { placar.adiado = true; continue; }          // a página está mandando este
-      if (reg.uids.some((u) => naFila[u])) continue;   // a foto que ficou é com a página (ou o envio dela já pediu nova volta): repetir aqui seria um laço
+      const ant = mesma(reg.item) && antes[mesma(reg.item)];
+      if (reg.uids.some((u) => naFila[u]) || (ant && ant !== reg.uid)) continue;   // a foto que ficou é com a página (ou o envio dela já pediu nova volta): repetir aqui seria um laço
       reg.lease = Date.now() + LEASE_MS + 20000;
       await rq(loja('readwrite').put(reg, k));
       const meta = { acao: 'salvarPdfDrive' };
@@ -816,7 +818,7 @@ async function drenarRel(c, t0, placar) {
       if (d && d.ok === true) { await rq(loja('readwrite').delete(k)); placar.n++; continue; }
       if (!(await rq(loja('readonly').get(k)))) continue;   // a página trocou este pedido por um mais novo
       delete reg.lease;
-      if (self.navigator.onLine !== false) reg.tent = (reg.tent || 0) + 1;   // a página monta no celular depois de 8
+      if (self.navigator.onLine !== false) reg.tent = Math.min((reg.tent || 0) + 1, 7);   // a página decide a última
       if (r && r.status < 500 && !(d && d.passa)) reg.fora = String((d && d.motivo) || ('HTTP ' + r.status)).slice(0, 160);
       else { reg.sw_erro = r ? String((d && d.motivo) || ('HTTP ' + r.status)) : 'rede'; placar.falhaRede = true; }
       await rq(loja('readwrite').put(reg, k));
