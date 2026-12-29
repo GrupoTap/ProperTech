@@ -53233,7 +53233,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   var X = window.X1066 = { versao: 'PCF VNOVO1066', chave: 'pcf_vNOVO1066', cfg: CFG, erros: [], n: { banco: 0, gas: 0, recusa: 0, aviso: 0 }, ultimo: {}, pausa: 0 };
   var AC = { presencaRegistrar: 1, localClienteSalvar: 1 };
   // só os campos das duas actions vão ao banco (a mesma lista da ponte do Apps Script)
-  var CAMPOS = ['os_id', 'tipo', 'origem', 'client_uid', 'tarefa_id', 'lat', 'lng', 'precisao_m', 'hora_aparelho', 'hora_gps', 'hora_evento', 'herdada_de', 'obs',
+  var CAMPOS = ['os_id', 'tipo', 'origem', 'client_uid', 'tarefa_id', 'lat', 'lng', 'precisao_m', 'hora_aparelho', 'hora_gps', 'hora_evento', 'enviado_em', 'herdada_de', 'obs',
     'usuario_id', 'usuario', 'usuario_nome', 'responsavel', 'tecnico_nome', 'criado_por', 'entidade_id', 'fonte', 'obs_acesso', 'raio_m', 'distancia_gps_m'];
   var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
 
@@ -53266,6 +53266,8 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (r.status === 404) { X.pausa = Date.now() + CFG.pausaSemSql; return { fora: 'o banco ainda não tem a função' }; }
     if (!r.ok || !d || typeof d !== 'object') return { fora: 'HTTP ' + r.status };
     if (d.status === 'nao_graduado' || d.status === 'desligado') { X.pausa = Date.now() + CFG.pausa; return { fora: d.status }; }
+    if (d.status === 'outra_pessoa') return { fora: 'toque de outra pessoa' };                              // celular passado adiante: o Apps Script grava quem tocou
+    if (d.status === 'error' && /^OS não encontrada/.test(String(d.error || ''))) return { fora: 'OS ainda não está no banco' };     // OS nova: o Apps Script sabe
     return { d: d };
   }
   // o Apps Script copia a linha para a planilha e toca o sino: a mesma chegada, de novo, por trás (o banco não dobra)
@@ -53279,13 +53281,14 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   // a chamada de antes. "Servidor ocupado" não é veredito: sem a marca de permanente, o toque fica na fila do aparelho em vez de ser apagado
   async function antes(eu, args) {
     try { return await posta.apply(eu, args); }
-    catch (e) { if (e && e.permanent && /servidor ocupado|tente de novo em instantes/i.test(String(e.message || ''))) e.permanent = false; throw e; }
+    catch (e) { if (e && e.permanent && /servidor ocupado|tente de novo em instantes/i.test(String(e.message || ''))) { e.permanent = false; e.pf167Espera = true; } throw e; }
   }
 
   // ⚠ SOBRESCREVE pgpPostJson
   window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
     if (!AC[action] || !body || !ligado()) return posta.apply(this, arguments);
     var args = Array.prototype.slice.call(arguments);
+    body = args[1] = Object.assign({}, body, { enviado_em: new Date().toISOString() });      // a cada envio: dá o atraso da entrega pelo mesmo relógio do toque
     if (action === 'localClienteSalvar' && !body.client_uid && body.tarefa_id) { body = Object.assign({}, body, { client_uid: String(body.tarefa_id) }); args[1] = body; }
     if (semRede() || Date.now() < X.pausa) { X.n.gas++; X.ultimo[action] = 'gas'; return antes(this, args); }
     var r = null;
