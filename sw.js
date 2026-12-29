@@ -104,6 +104,7 @@ const CACHE = CACHE_BASE + 'v181';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V182 ↔  propertech-v179  (24/12 — 🔒 o jsPDF de reserva do cdnjs só roda se for a versão conferida — ProperCare-backlog#362)
 //        PCF_V183 ↔  propertech-v180  (26/12 — 🗂 o visual antigo sai: só o de cartões — ProperCare-backlog#309)
 //        PCF_V184 ↔  propertech-v181  (28/12 — 🤫 "aguardando o servidor" só para quem está esperando — ProperCare-backlog#1062)
+//        PCF_VNOVO1066 ↔  propertech-vNOVO1066  (29/12 — 📍 chegada, saída e ponto do cliente gravados direto no banco — ProperCare-backlog#1066)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)
