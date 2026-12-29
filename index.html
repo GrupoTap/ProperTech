@@ -50307,6 +50307,8 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   // salvarPdfDrive sem o PDF (a régua do banco: acao, categoria pdf_…, nome .pdf, pdf_uid e os_id). O Apps Script copia para a pasta
   // da OS com o salvarPdfDrive de sempre (v199) e o MESMO pdf_uid. Fora da régua (sem OS, mais de 20 MB) ou com a chave desligada
   // (localStorage.pcf_pdf_cm = 'off'), o PDF nem entra no caminho novo. Recusa, sem crachá ou 10 tentativas ⇒ o envio de sempre.
+  // A identidade no depósito (cm_uid) é sorteada e fica gravada no corpo da fila (página e service worker usam a mesma); quem impede
+  // dois no Drive é o pdf_uid, igual nos dois caminhos. A foto vai na frente: o PDF sobe sozinho, um por vez, sem foto esperando.
   var PDF_TETO = 20971520, PDF_TIPO = 'application/pdf';
   var PDF_CAMPOS = ['os_id', 'os_numero', 'cliente', 'maquina_id', 'maquina_label', 'fileName', 'categoria', 'caption', 'createdBy', 'pdf_uid'];
   function pdfLigado() { try { return localStorage.getItem('pcf_pdf_cm') !== 'off'; } catch (e) { return true; } }
@@ -50323,6 +50325,10 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     return m;
   }
   PF166.pdfLigado = pdfLigado;
+  function lote(lista) {   // quem sobe nesta volta: até 2 fotos; PDF só sem foto esperando, e um só (arquivo grande não segura as fotos)
+    var fotos = lista.filter(function (e) { return !(e.body && e.body.cm_pdf); });
+    return fotos.length ? fotos.slice(0, CONC) : lista.slice(0, 1);
+  }
   // ── FIM PCF_VNOVO387 (ajudantes) ──────────────────────────────────────────────────────────────────────────────────────────────
   var EXIGE = ['pgpEnqueueDriveUpload', 'pgpGetDriveQueue', '_pf113DqMudar', '_pf113DqId', '_pf113DqAinda', '_pf113DqLimparBlob',
                'pgpIdbGet', 'pgpIdbSet', 'pgpIdbDel', '_pcfSupaToken'];
@@ -50364,7 +50370,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   function claims(tok) { try { return JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) || {}; } catch (e) { return {}; } }
   function gravarCfgSw(tok, apagar) {
     try {
-      var c = { url: SUPA, anon: ANON, ligado: ligado(), ts: Date.now() };
+      var c = { url: SUPA, anon: ANON, ligado: ligado(), pdf: pdfLigado(), ts: Date.now() };   // PCF_VNOVO387 (#387): + a chave do PDF, para o service worker — linha mudada
       if (tok) { var cl = claims(tok); c.tok = tok; c.exp = cl.exp || 0; c.sub = String(cl.sub || ''); }
       return pgpIdbGet('cfg::supa').then(function (v) {
         var dono = subSessao();
@@ -50653,7 +50659,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
           if (!podeAgora()) break;
           var lista = candidatos();
           if (!lista.length) break;
-          var r = await comTrava(function () { return Promise.all(lista.slice(0, CONC).map(enviarUm)); });
+          var r = await comTrava(function () { return Promise.all(lote(lista).map(enviarUm)); });   // PCF_VNOVO387 (#387): a foto na frente do PDF — linha mudada
           if (r === 'ocupada') break;   // o service worker está enviando: a próxima volta tenta
         }
       } catch (x) { nota(x, 'bomba'); }

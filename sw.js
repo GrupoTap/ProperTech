@@ -675,12 +675,12 @@ function cmBlob(b64, mime) {
 }
 // propertech-vNOVO387 (ProperCare-backlog#387): o PDF da coleta (corpo com `cm_pdf`) usa a MESMA bomba — o corpo do salvarPdfDrive sem o PDF,
 // no depósito que o banco disser (coleta-pdf). A régua é a da página (bloco PF166 do PCF); recusa ⇒ `cm_fora` e o drenarPcf manda ao Apps Script.
-const CM_PDF_CAMPOS = ['os_id', 'os_numero', 'cliente', 'maquina_id', 'maquina_label', 'fileName', 'categoria', 'caption', 'createdBy', 'pdf_uid'];
+// A lista de campos é a FX_CAMPOS_PDF (o PDF dos formulários, mais abaixo): uma só. A foto vai na frente do PDF (drenarCm).
 function cmMeta(b) {
   const m = {};
   if (b && b.cm_pdf) {   // propertech-vNOVO387 (#387) — linhas novas
     m.acao = 'salvarPdfDrive';
-    CM_PDF_CAMPOS.forEach((k) => { if (b[k] !== undefined && b[k] !== null && b[k] !== '') m[k] = String(b[k]).slice(0, 300); });
+    FX_CAMPOS_PDF.forEach((k) => { if (b[k] !== undefined && b[k] !== null && b[k] !== '') m[k] = String(b[k]).slice(0, 300); });
     return m;
   }
   ['clientName', 'os_id', 'id_os', 'osNumero', 'maquina_id', 'maquina_label', 'mime', 'fileName', 'attachmentType', 'caption',
@@ -727,6 +727,10 @@ async function drenarCm(c, t0, placar) {
   try {
     const chaves = await rq(db.transaction('photos', 'readonly').objectStore('photos')
       .getAllKeys(IDBKeyRange.bound('dqi::', 'dqi::￿')));
+    // propertech-vNOVO387 (#387): a foto vai na frente do PDF (arquivo grande não segura as fotos atrás dele) — linhas novas
+    const _pdfK = {};
+    for (const k of chaves) { try { const r0 = await rq(db.transaction('photos', 'readonly').objectStore('photos').get(k)); if (r0 && r0.body && r0.body.cm_pdf) _pdfK[k] = 1; } catch (e) {} }
+    chaves.sort((a, b) => (_pdfK[a] ? 1 : 0) - (_pdfK[b] ? 1 : 0));
     let jan = null;
     try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
     for (const k of chaves) {
@@ -742,6 +746,9 @@ async function drenarCm(c, t0, placar) {
       const b = rec.body;
       const tipo = String(b.tipo_visita || b.tipoVisita || rec.tipoVisita || '').toLowerCase();
       if (!b.os_id && !b.id_os && (!tipo || tipo.indexOf('insp') >= 0) && (b.clientName || b.cliente)) continue;   // a OS de inspeção é com a página (V78/A5)
+      // propertech-vNOVO387 (#387) — linhas novas: a chave do PDF desligada no aparelho ⇒ o drenarPcf manda ao Apps Script; sem tempo para um arquivo grande ⇒ fica
+      if (b.cm_pdf && c.pdf === false) { rec.cm_fora = 'chave do PDF desligada no aparelho'; await rq(st.put(rec, k)); continue; }
+      if (b.cm_pdf && t0 + ORCAMENTO_MS * 0.6 - Date.now() < 45000) { placar.sobrou = true; continue; }
       rec.lease_por = 'sw'; rec.lease_ate = Date.now() + LEASE_MS;
       await rq(st.put(rec, k));
       const b64 = rec.blobKey ? await rq(db.transaction('photos', 'readonly').objectStore('photos').get(rec.blobKey)) : null;
