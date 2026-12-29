@@ -11191,27 +11191,34 @@ async function _gerarPDF_(btnEl) {
     // V87 (P4) — fotos reidratadas do Drive entram no PDF em resolução cheia
     // quando há rede; sem rede vai o thumb (nunca em branco).
     try { await pgpTrocarThumbsPorImagemCheia(midx); } catch(_e87) {}
+    // PCF_VNOVO387 (#387): o corpo do envio nasce antes do desenho; no ✅ Concluir quem monta o PDF é o servidor (bloco PFREL).
+    // pedir() = false ⇒ o celular monta agora, como sempre.
+    const nomeArq = montarNomeArquivo(vg(midx, 'razao_social'), vg(midx, 'modelo'), vg(midx, 'ns'), dataStr);
+    const itemPdf = {
+      cliente: pgpDriveClientName(midx),
+      os_id: pgpOsIdSeguro(pgpDriveClientName(midx)),   // V78 (A4)
+      maquina_id: pgpDriveMaquinaId(midx),
+      maquina_label: pgpDriveMaquinaLabel(midx),
+      fileName: nomeArq,
+      // V78 (A3) — era 'pdf_preventiva' LITERAL, mesmo numa inspeção: o PDF
+      // da coleta avulsa entrava na Gestão de Documentos na categoria errada.
+      categoria: ((typeof _pgpTipoVisita !== 'undefined' && _pgpTipoVisita === 'inspecao') ? 'pdf_inspecao' : 'pdf_preventiva'),
+      createdBy: (pgpFieldVal(midx, 'tecnico') || pgpNomeSessao())
+    };
+    if (window._pcf116PosRegistro && window.PFREL && PFREL.pedir) {
+      let noServidor = false;
+      try { noServidor = await PFREL.pedir(midx, itemPdf); } catch (e) { console.warn('[PCF PFREL] pedir:', e); }
+      if (noServidor) { count++; window._pcfRelPedidos = (window._pcfRelPedidos || 0) + 1; continue; }
+    }
     const b = pgpCreateReportBuilder();
     b.renderMachine(midx, true, null);
-    const nomeArq = montarNomeArquivo(vg(midx, 'razao_social'), vg(midx, 'modelo'), vg(midx, 'ns'), dataStr);
     b.doc.save(nomeArq);
 
     // v38 — Gestão de Documentos: backup do PDF no Drive (Cliente›OS›Máquina),
     // fire-and-forget; o doc.save() acima já garantiu o PDF local mesmo se
     // este upload falhar/estiver offline.
     const pdfBase64 = b.doc.output('datauristring').split(',')[1] || '';
-    queuePdfDriveUpload({
-      cliente: pgpDriveClientName(midx),
-      os_id: pgpOsIdSeguro(pgpDriveClientName(midx)),   // V78 (A4)
-      maquina_id: pgpDriveMaquinaId(midx),
-      maquina_label: pgpDriveMaquinaLabel(midx),
-      base64: pdfBase64,
-      fileName: nomeArq,
-      // V78 (A3) — era 'pdf_preventiva' LITERAL, mesmo numa inspeção: o PDF
-      // da coleta avulsa entrava na Gestão de Documentos na categoria errada.
-      categoria: ((typeof _pgpTipoVisita !== 'undefined' && _pgpTipoVisita === 'inspecao') ? 'pdf_inspecao' : 'pdf_preventiva'),
-      createdBy: (pgpFieldVal(midx, 'tecnico') || pgpNomeSessao())
-    });
+    queuePdfDriveUpload(Object.assign({ base64: pdfBase64 }, itemPdf));   // PCF_VNOVO387 (#387) — linha mudada
 
     count++;
   }
@@ -11224,6 +11231,7 @@ async function _gerarPDF_(btnEl) {
     AppDialog.alert('Nenhuma máquina inspecionada — nenhum PDF gerado.\n\nMarque a ação de ao menos uma peça (ou capture uma foto) antes de gerar o relatório.', {variant:'warn', title:'Relatório'});
   } else {
     let _msg = (count === 1 ? '✅ PDF gerado' : ('✅ ' + count + ' PDFs gerados'));
+    if (window._pcf116PosRegistro && window._pcfRelPedidos) _msg = '📄 O PDF aparece na OS em alguns minutos';   // PCF_VNOVO387 (#387)
     if (_pdfPuladas.length) _msg += ' · ' + _pdfPuladas.length + ' sem inspeção pulada(s)';
     showNotification(_msg);
   }
@@ -17705,7 +17713,7 @@ function _pgpPhotoSnapshot(){
       var dst = {};
       Object.keys(byKey).forEach(function(pk){
         var arr = byKey[pk] || [];
-        dst[pk] = arr.map(function(f){ return { label:f.label, dataUrl:f.dataUrl, w:f.w, h:f.h, driveStatus:f.driveStatus }; });
+        dst[pk] = arr.map(function(f){ return { label:f.label, dataUrl:f.dataUrl, w:f.w, h:f.h, driveStatus:f.driveStatus, cmUid:f.cmUid }; });   // PCF_VNOVO387 (#387): + cmUid
       });
       out[midx] = dst;
     });
@@ -17743,7 +17751,7 @@ function pgpRestaurarFotosIDB(scope){
         var cur = (photoStore[midx] && photoStore[midx][pk]) ? photoStore[midx][pk] : null;
         if(cur && cur.length) return; // já tem na tela — mantém
         if(!photoStore[midx]) photoStore[midx] = {};
-        photoStore[midx][pk] = arr.map(function(f){ return { label:f.label, dataUrl:f.dataUrl, w:f.w, h:f.h, driveStatus:f.driveStatus||'pending' }; });
+        photoStore[midx][pk] = arr.map(function(f){ return { label:f.label, dataUrl:f.dataUrl, w:f.w, h:f.h, driveStatus:f.driveStatus||'pending', cmUid:f.cmUid }; });   // PCF_VNOVO387 (#387): + cmUid
         achou = true;
         try{ renderPhotoThumbs(parseInt(midx), pk); syncDoneButtonsForKey(parseInt(midx), pk); }catch(e){}
       });
@@ -32477,13 +32485,15 @@ try{
         pintar();
       } else {
         etapas[2].st = 'indo'; pintar();
+        window._pcfRelPedidos = 0;   // PCF_VNOVO387 (#387): quantos o servidor vai montar
         window._pcf116PosRegistro = true;   // o gerarPDF não pergunta "falta registrar" logo depois de registrar
         window._pcf116PdfSel = okIdx.slice();   // PDF SÓ das máquinas registradas agora (a desmarcada não sobe para a OS)
         // fora de OS o pgpEnviarTodasPreventivas volta a tela para 'inspecao' quando registra tudo:
         // o PDF desta visita é da PREVENTIVA (categoria, título, ações) — volta só para gerá-lo.
         var tipoDepois = null;
         try { if (eraPrev && _pgpTipoVisita !== 'preventiva') { tipoDepois = _pgpTipoVisita; pgpSetTipoVisita('preventiva'); } } catch (e) {}
-        try { await gerarPDF(null); etapas[2].st = 'ok'; if (comConteudo < okIdx.length) etapas[2].msg = comConteudo + ' de ' + okIdx.length + ' (máquina sem foto nem peça marcada fica sem PDF)'; }
+        try { await gerarPDF(null); etapas[2].st = 'ok'; if (comConteudo < okIdx.length) etapas[2].msg = comConteudo + ' de ' + okIdx.length + ' (máquina sem foto nem peça marcada fica sem PDF)';
+          if (window._pcfRelPedidos) etapas[2].msg = (etapas[2].msg ? etapas[2].msg + ' · ' : '') + 'aparece na OS em alguns minutos'; }   // PCF_VNOVO387 (#387)
         catch (e) { etapas[2].st = 'erro'; etapas[2].msg = (function () { try { return pgpMsgErro(e); } catch (x) { return String(e && e.message || e); } })(); falhou = true; }
         // a tela FICA em preventiva: voltar para 'inspecao' (o v56 fazia isso fora de OS) transformava um
         // 2º toque no botão numa INSPEÇÃO da mesma máquina (auditoria 29/09, achado 1).
@@ -32498,8 +32508,9 @@ try{
       atualizar();
       if (!falhou) {
         var fim = resumo.faltou ? '⚠ Parte das máquinas NÃO foi confirmada — veja as etapas abaixo do botão.'
-                : resumo.fila ? _pcf121Rot('fim', '⏳ Guardado na fila do aparelho — sobe sozinho quando tiver sinal.') + (resumo.semPdf ? ' PDF não gerado (sem foto nem peça marcada).' : ' PDF gerado.')
+                : resumo.fila ? _pcf121Rot('fim', '⏳ Guardado na fila do aparelho — sobe sozinho quando tiver sinal.') + (resumo.semPdf ? ' PDF não gerado (sem foto nem peça marcada).' : window._pcfRelPedidos ? ' O PDF sai junto.' : ' PDF gerado.')   // PCF_VNOVO387 (#387)
                 : resumo.semPdf ? '✅ Enviado. ⚠ PDF não gerado: nenhuma foto nem peça marcada.'
+                : window._pcfRelPedidos ? '✅ Enviado. O PDF aparece na OS em alguns minutos.'   // PCF_VNOVO387 (#387)
                 : '✅ Pronto — enviado e PDF gerado.';
         try { showNotification(fim); } catch (e) {}
         try { if (window._PGP_OS_ID) pgpMostrarVoltarParaOS(); } catch (e) {}
@@ -50677,6 +50688,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     } catch (x) { nota(x, 'agendar'); }
   }
   PF166.bombear = bombear;
+  PF166.ajudas = { SUPA: SUPA, ANON: ANON, rpc: rpc, cracha: cracha, claims: claims, novoUid: novoUid, semSinal: semSinal, subSessao: subSessao, metaPdf: metaPdf, rastro: rastro, visivel: visivel };   // PCF_VNOVO387 (#387): o bloco PFREL usa as mesmas
   PF166.fila = function () { try { return pgpGetDriveQueue().filter(function (e) { return e && e.body && e.body.cm_uid; }); } catch (e) { return []; } };
 
   // ── 1 · a captura: a foto do campo entra na fila e já sai pelo caminho novo ──────────────────────────────────────────
@@ -53240,5 +53252,169 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V181 (PF181) ████ -->
+<!-- ████ PCF_VNOVO387 (PFREL) · 📄 O PDF DA COLETA É MONTADO NO SUPABASE · ProperCare-backlog#387 (parte 4, #387-b) ████ -->
+<script>
+/* PCF_VNOVO387 (PFREL) — 29/12/2026. Par: Edge Function `coleta-pdf` (supabase/functions/coleta-pdf no backlog) · sw propertech-vNOVO387.
+   No ✅ Concluir o celular não monta mais o PDF: guarda o PEDIDO (os dados do relatório e as assinaturas; das fotos, só a identidade delas
+   no depósito) e o manda à função `coleta-pdf`, que monta o MESMO desenho e grava no depósito `coleta-pdf`. O Drive segue como antes.
+   Fila própria no IndexedDB, uma chave por PDF: `srel::<uid>` (o envio antigo nunca vê o pedido). O pedido sai depois que as fotos dele
+   subiram; sem sinal, espera; com o app fechado, o service worker manda. O mesmo uid repetido nunca vira dois PDFs.
+   RESERVA: o celular monta o PDF como sempre, com os dados guardados (as fotos ficam no pedido) e a MESMA identidade, quando a função não
+     existe, recusa, tem outro desenho (a impressão não bate), a foto não está no depósito ou 8 tentativas falharam.
+   Fica no celular, como antes: 📄 Só o PDF, o consolidado, foto que veio do Drive (sem identidade no depósito), PDF sem OS.
+   Chave de volta no aparelho: localStorage.pcf_rel_srv = 'off'.
+   Linhas pré-existentes alteradas: _gerarPDF_, _pgpPhotoSnapshot, pgpRestaurarFotosIDB, pcf116Enviar (textos) e PF166 (ajudas à vista). */
+(function () {
+  'use strict';
+  if (window.PFREL) return;
+  var R = window.PFREL = { erros: [], log: [], pedidos: 0, prontos: 0, noCelular: 0 };
+  var A = window.PF166 && PF166.ajudas;
+  if (!A || typeof pgpCreateReportBuilder !== 'function' || !(window.crypto && crypto.subtle)) { R.sem = 'ajudas'; return; }
+  var P = 'srel::', MAX_TENT = 8, CORPO_MAX = 2.5 * 1024 * 1024, FOTOS_MAX = 80, VELHO_MS = 3 * 86400000, foraAte = 0;
+  function msg(e) { return String((e && (e.message || e.name)) || e || '').slice(0, 200); }
+  function nota(e, onde) { R.erros.push(onde + ': ' + msg(e)); if (R.erros.length > 40) R.erros.shift(); }
+  function log(t) { R.log.push(new Date().toISOString().slice(11, 19) + ' ' + t); if (R.log.length > 60) R.log.shift(); }
+  R.ligado = function () { try { return localStorage.getItem('pcf_rel_srv') !== 'off' && PF166.ligado() && PF166.pdfLigado() && Date.now() >= foraAte; } catch (e) { return false; } };
+
+  // a impressão do desenho deste PCF: a função só monta se a dela for igual (a mesma conta do gerar.py)
+  var _imp = null;
+  R.impressao = function () {
+    if (!_imp) {
+      var t = [limparTextoPDF, addImagemProporcional, pgpCreateReportBuilder].map(String).join('\n') + '\n' + [LOGO_B64, LOGO_MIME, LOGO_W, LOGO_RATIO].join('|');
+      _imp = crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (h) {
+        return [].map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      });
+    }
+    return _imp;
+  };
+
+  // ── a fila ──────────────────────────────────────────────────────────────────
+  var n = 0;
+  function chaves() {
+    return _pgpIdbStore('readonly').then(function (st) {
+      if (!st) return [];
+      return new Promise(function (ok) { var r = st.getAllKeys(IDBKeyRange.bound(P, P + '\uffff')); r.onsuccess = function () { ok(r.result || []); }; r.onerror = function () { ok([]); }; });
+    }).then(function (ks) { if (ks.length !== n) { n = ks.length; try { pgpUpdatePendingBadge(); } catch (e) {} } return ks; });
+  }
+  // o pedido conta como arquivo a enviar no selo, no ⏳ e no "pode fechar?"
+  var _cont = window.pgpFilaContagens;
+  window.pgpFilaContagens = function () {   // ⚠ SOBRESCREVE pgpFilaContagens
+    var c = _cont.apply(this, arguments);
+    return n ? Object.assign({}, c, { drive: (c.drive || 0) + n }) : c;
+  };
+  function mudar(k, fn) { return pgpIdbGet(k).then(function (r) { if (!r) return null; fn(r); return pgpIdbSet(k, r); }); }
+  function tirar(k) { return pgpIdbDel(k).then(chaves); }
+
+  // ── 1 · o pedido: true = o servidor monta; false = o chamador monta o PDF agora, como antes ─────────────────
+  R.pedir = async function (midx, item) {
+    if (!R.ligado() || !String(item.os_id || '').trim()) return false;
+    var dados = window.pgpColetarDadosPdf(midx), porImagem = {}, byK = photoStore[midx] || {};
+    Object.keys(byK).forEach(function (k) { (byK[k] || []).forEach(function (f) { if (f && f.cmUid) porImagem[f.dataUrl] = f.cmUid; }); });
+    var uids = dados.fotos.map(function (f) { return porImagem[f.dataUrl]; });
+    if (uids.length > FOTOS_MAX || uids.some(function (u) { return !u; })) return false;
+    var reg = { uid: A.novoUid(), sub: A.subSessao(), ts: Date.now(), tent: 0, prox: 0, uids: uids, item: Object.assign({}, item, { pdf_uid: 'pdf_' + pgpUid() }), dados: dados, desenho: await R.impressao() };
+    if (!reg.sub || JSON.stringify(pedido(reg)).length > CORPO_MAX) return false;
+    if (!(await pgpIdbSet(P + reg.uid, reg))) return false;      // o aparelho não guardou: monta agora
+    R.pedidos++; log('pedido com ' + uids.length + ' foto(s)');
+    try { _pf113PedirSync(); } catch (e) {}
+    await chaves(); agendar(500);
+    return true;
+  };
+  function pedido(reg, vis) {
+    return { uid: reg.uid, desenho: reg.desenho, agora: reg.ts, quem: 'pagina', vis: !!vis, meta: A.metaPdf(reg.item),
+             dados: Object.assign({}, reg.dados, { fotos: reg.dados.fotos.map(function (f, i) { return Object.assign({}, f, { dataUrl: undefined, uid: reg.uids[i] }); }) }) };
+  }
+
+  // ── 2 · a reserva: o celular monta, com a mesma identidade no depósito (uid) e no Drive (pdf_uid) ────────────
+  async function noCelular(k, reg, motivo) {
+    if (!(await pgpEnsureJsPDF())) return adiar(k, reg, 'a biblioteca do PDF não carregou', false, 300000);
+    var b = pgpCreateReportBuilder();
+    b.renderPreventivaPdf(reg.dados, true, null);
+    queuePdfDriveUpload(Object.assign({}, reg.item, { base64: b.doc.output('datauristring').split(',')[1], cm_uid: reg.uid, cm_sub: reg.sub }));
+    R.noCelular++; log('↩ montado no celular: ' + motivo); A.rastro('rel_no_celular', 'recusa', motivo);
+    await new Promise(function (r) { setTimeout(r, 1500); });    // o PDF já está na fila de anexos quando o pedido sai
+    await tirar(k);
+    return 'celular';
+  }
+  async function adiar(k, reg, motivo, conta, ms) {
+    var t = (reg.tent || 0) + (conta ? 1 : 0);
+    if (t >= MAX_TENT) return noCelular(k, reg, 'tentou ' + t + '×: ' + motivo);
+    await mudar(k, function (r) { r.tent = t; r.prox = Date.now() + (ms || Math.min(Math.pow(2, t) * 5000, 300000)); r.erro = String(motivo).slice(0, 160); delete r.lease; });
+    log('⏳ ' + motivo);
+    return 'adiado';
+  }
+
+  // ── 3 · um pedido ───────────────────────────────────────────────────────────
+  async function enviar(k) {
+    var reg = await pgpIdbGet(k);
+    if (!reg || (reg.prox || 0) > Date.now() || (reg.lease || 0) > Date.now()) return;
+    if (reg.fora) return noCelular(k, reg, 'service worker: ' + reg.fora);
+    if (Date.now() - reg.ts > VELHO_MS) return noCelular(k, reg, 'pedido com mais de 3 dias');
+    // as fotos vão na frente: enquanto uma delas estiver na fila do aparelho, o pedido espera (sem gastar tentativa)
+    var naFila = {}, antigo = false;
+    PF166.fila().forEach(function (e) { naFila[e.body.cm_uid] = e; });
+    var falta = reg.uids.filter(function (u) { if (naFila[u] && naFila[u].cm_fora) antigo = true; return naFila[u]; });
+    if (antigo) return noCelular(k, reg, 'uma foto foi pelo envio antigo');
+    if (falta.length) { PF166.bombear(); return adiar(k, reg, falta.length + ' foto(s) ainda subindo', false, 5000); }
+    var tok = await A.cracha();
+    if (!tok) return A.semSinal() ? adiar(k, reg, 'sem sinal', false) : noCelular(k, reg, 'sem o crachá do login com PIN');
+    if (String(A.claims(tok).sub || '') !== reg.sub) return noCelular(k, reg, 'o pedido é de outra pessoa (trocou o login)');
+    await mudar(k, function (r) { r.lease = Date.now() + 170000; });
+    var r = null, d = null;
+    try {
+      r = await fetch(A.SUPA + '/functions/v1/coleta-pdf', { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(160000) : undefined,
+        headers: { 'apikey': A.ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(pedido(reg, A.visivel())) });
+      d = await r.json().catch(function () { return null; });
+    } catch (e) {
+      if (A.semSinal()) return adiar(k, reg, 'sem sinal', false);
+      // com sinal e sem resposta: o banco sabe se o PDF chegou. Banco responde e a função não, 2 vezes ⇒ a função está fora
+      var c = await A.rpc('pc_coleta_midia_confirmar', { p: { uid: reg.uid, quem: 'pagina', vis: A.visivel() } }, tok);
+      if (c.ok && c.d && c.d.ok === true) return pronto(k);
+      if (c.ok && (reg.tent || 0) >= 1) { foraAte = Date.now() + 30 * 60000; return noCelular(k, reg, 'a função não responde'); }
+      return adiar(k, reg, 'sem resposta: ' + msg(e), true);
+    }
+    if (d && d.ok === true) return pronto(k);
+    if (r.status === 404) { foraAte = Date.now() + 30 * 60000; return noCelular(k, reg, 'a função não está publicada'); }
+    if (r.status === 401 || r.status === 403) return noCelular(k, reg, 'a função recusou o crachá');
+    if (d && d.motivo === 'faltam_fotos') return noCelular(k, reg, 'foto fora do depósito');   // na fila do aparelho não está mais
+    if ((d && d.passa) || r.status >= 500) return adiar(k, reg, (d && d.motivo) || ('HTTP ' + r.status), true);
+    if (d && d.motivo === 'desenho') foraAte = Date.now() + 30 * 60000;   // PCF e função de versões diferentes: os próximos já saem do celular
+    return noCelular(k, reg, 'a função respondeu: ' + ((d && d.motivo) || ('HTTP ' + r.status)));
+  }
+  // nem o celular conseguiu montar: tenta de novo a cada 5 min; depois de 10 dias o pedido sai, com rastro ("📄 Só o PDF" refaz)
+  async function quebrou(k, e) {
+    nota(e, 'enviar');
+    var g = await pgpIdbGet(k); if (!g) return;
+    if (Date.now() - g.ts > 10 * 86400000) { A.rastro('rel_desistiu', 'outro', msg(e)); return tirar(k); }
+    return adiar(k, g, msg(e), false, 300000);
+  }
+  async function pronto(k) { R.prontos++; log('📄 montado no servidor'); A.rastro('rel_servidor', 'ok', ''); await tirar(k); return 'pronto'; }
+
+  // ── 4 · a bomba: um pedido por vez, com a tela na frente; a trava é a mesma do service worker ─────────────────
+  var correndo = null, tm = 0;
+  function comTrava(fn) { return navigator.locks ? navigator.locks.request('proper-rel', { ifAvailable: true }, function (t) { return t ? fn() : null; }) : fn(); }
+  R.bombear = function () {
+    if (correndo) return correndo;
+    correndo = (async function () {
+      try {
+        if (!A.visivel()) return;
+        var ks = await chaves();
+        if (ks.length && !A.semSinal()) await comTrava(async function () { for (var i = 0; i < ks.length; i++) { try { await enviar(ks[i]); } catch (e) { await quebrou(ks[i], e); } } });
+        if ((await chaves()).length) agendar(5000);
+      } catch (e) { nota(e, 'bomba'); }
+    })();
+    return correndo.finally(function () { correndo = null; });
+  };
+  function agendar(ms) { clearTimeout(tm); tm = setTimeout(R.bombear, ms); }
+  window.addEventListener('online', function () { agendar(3000); });
+  document.addEventListener('visibilitychange', function () {
+    if (A.visivel()) agendar(2000); else if (n) { try { _pf113PedirSync(); } catch (e) {} }
+  });
+  try { navigator.serviceWorker.addEventListener('message', function (ev) { if (ev.data && ev.data.tipo === 'proper-outbox-enviado') chaves(); }); } catch (e) {}
+  setInterval(function () { if (n) R.bombear(); }, 30000);
+  setTimeout(R.bombear, 5000);
+})();
+</script>
+<!-- ████ FIM PCF_VNOVO387 (PFREL) ████ -->
 </body>
 </html>
