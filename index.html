@@ -53222,6 +53222,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
    RECUSA do banco (tipo, OS, ponto já marcado, GPS ruim…) = a mesma mensagem de antes, sem ir ao Apps Script.
    QUALQUER dúvida (sem o SQL, ainda não ligado, chave desligada no banco, sem crachá, banco fora, prazo) ⇒ a chamada de antes, igual: o
    Apps Script recebe e repassa ao mesmo banco.
+   BANCO E APPS SCRIPT OCUPADOS ao mesmo tempo ("tente de novo em instantes"): não é veredito, o toque fica na fila do aparelho e sobe depois.
    Chave de volta: X1066.chave = off (localStorage), na hora, sem recarregar. No banco: public.prs_estado.tela = false.
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function () {
@@ -53231,11 +53232,16 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   var CFG = { prazo: 12000, pausa: 300000, pausaSemSql: 1800000, aviso: 20000 };
   var X = window.X1066 = { versao: 'PCF VNOVO1066', chave: 'pcf_vNOVO1066', cfg: CFG, erros: [], n: { banco: 0, gas: 0, recusa: 0, aviso: 0 }, ultimo: {}, pausa: 0 };
   var AC = { presencaRegistrar: 1, localClienteSalvar: 1 };
+  // só os campos das duas actions vão ao banco (a mesma lista da ponte do Apps Script)
+  var CAMPOS = ['os_id', 'tipo', 'origem', 'client_uid', 'tarefa_id', 'lat', 'lng', 'precisao_m', 'hora_aparelho', 'hora_gps', 'hora_evento', 'herdada_de', 'obs',
+    'usuario_id', 'usuario', 'usuario_nome', 'responsavel', 'tecnico_nome', 'criado_por', 'entidade_id', 'fonte', 'obs_acesso', 'raio_m', 'distancia_gps_m'];
   var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
 
   function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
   function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
   X.ligado = ligado;
+  // aparelho sem AbortSignal.timeout também tem prazo: conexão que abre e não responde não segura a fila
+  function comPrazo(p, ms) { var h; return Promise.race([p, new Promise(function (_, rej) { h = setTimeout(function () { rej(new Error('prazo do banco')); }, ms); })]).finally(function () { clearTimeout(h); }); }
   function sinal(ms) { return typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined; }
   function semRede() { try { if (navigator.onLine === false) return true; return typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada(); } catch (e) { return false; } }
   // ninguém espera pela chegada (a tela já respondeu); pelo ponto do mapa, sim ("Salvando…")
@@ -53247,11 +53253,14 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     try { tok = await _pcfSupaToken(); } catch (e) { tok = null; }
     if (!tok) return { fora: 'sem crachá' };
     var p = { action: action };
-    Object.keys(body || {}).forEach(function (k) { if (k !== 'key' && k !== 'action') p[k] = body[k]; });
+    CAMPOS.forEach(function (k) { if (body[k] !== undefined) p[k] = body[k]; });
+    var ms = Math.min((opts && opts.timeoutMs) || CFG.prazo, CFG.prazo);
     try {
-      r = await _pcfFetchFundo_(calado(action, opts), PCF_SUPA_URL + '/rest/v1/rpc/pc_prs_gravar', { method: 'POST', signal: sinal(Math.min((opts && opts.timeoutMs) || CFG.prazo, CFG.prazo)),
-        headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p }) });
-      txt = await r.text();
+      await comPrazo((async function () {
+        r = await _pcfFetchFundo_(calado(action, opts), PCF_SUPA_URL + '/rest/v1/rpc/pc_prs_gravar', { method: 'POST', signal: sinal(ms),
+          headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p }) });
+        txt = await r.text();
+      })(), ms + 500);
     } catch (e) { return { fora: 'sem resposta do banco' }; }
     try { d = JSON.parse(txt); } catch (e) { d = null; }
     if (r.status === 404) { X.pausa = Date.now() + CFG.pausaSemSql; return { fora: 'o banco ainda não tem a função' }; }
@@ -53267,15 +53276,21 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     } catch (e) { nota(e, 'aviso'); }
   }
 
+  // a chamada de antes. "Servidor ocupado" não é veredito: sem a marca de permanente, o toque fica na fila do aparelho em vez de ser apagado
+  async function antes(eu, args) {
+    try { return await posta.apply(eu, args); }
+    catch (e) { if (e && e.permanent && /servidor ocupado|tente de novo em instantes/i.test(String(e.message || ''))) e.permanent = false; throw e; }
+  }
+
   // ⚠ SOBRESCREVE pgpPostJson
   window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
     if (!AC[action] || !body || !ligado()) return posta.apply(this, arguments);
     var args = Array.prototype.slice.call(arguments);
     if (action === 'localClienteSalvar' && !body.client_uid && body.tarefa_id) { body = Object.assign({}, body, { client_uid: String(body.tarefa_id) }); args[1] = body; }
-    if (semRede() || Date.now() < X.pausa) { X.n.gas++; X.ultimo[action] = 'gas'; return posta.apply(this, args); }
+    if (semRede() || Date.now() < X.pausa) { X.n.gas++; X.ultimo[action] = 'gas'; return antes(this, args); }
     var r = null;
     try { r = await banco(action, body, opts); } catch (e) { nota(e, 'banco'); r = { fora: 'erro' }; }
-    if (!r.d) { X.n.gas++; X.ultimo[action] = 'gas: ' + r.fora; return posta.apply(this, args); }
+    if (!r.d) { X.n.gas++; X.ultimo[action] = 'gas: ' + r.fora; return antes(this, args); }
     var d = r.d;
     if (d.status !== 'ok' && !(opts && Array.isArray(opts.aceitarStatus) && opts.aceitarStatus.indexOf(d.status) >= 0)) {
       X.n.recusa++; X.ultimo[action] = 'recusa';
