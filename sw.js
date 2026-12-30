@@ -9,7 +9,7 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v182';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
+const CACHE = CACHE_BASE + 'v183';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
 // antes: 'v169'  // 03/12/2026 — par do PCF_V167 (📥 o Concluir grava na caixa do banco: Recebido na hora — ProperCare-backlog#386). Sem bump, o celular serve o V166 do cache.
 // antes: 'v168'  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
 // antes: 'v167'  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
@@ -776,7 +776,7 @@ async function drenarCm(c, t0, placar) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-// PCF_VNOVO387 / propertech-vNOVO387 (29/12/2026) — O PEDIDO DO PDF DA COLETA TAMBÉM SAI COM O APP FECHADO. ProperCare-backlog#387 (parte 4).
+// PCF_V186 / propertech-v183 (29/12/2026) — O PEDIDO DO PDF DA COLETA TAMBÉM SAI COM O APP FECHADO. ProperCare-backlog#387 (parte 4).
 // O ✅ Concluir guarda o pedido em `srel::<uid>` (bloco PFREL da página); depois que as fotos dele subiram, o SW o manda à Edge Function
 // `coleta-pdf`, que monta o PDF e grava no depósito. O SW não monta PDF: recusa ⇒ `fora` no registro e a página monta quando abrir.
 // Mesma trava ('proper-rel') e mesmo corpo da página (PFREL.pedido): as fotos vão só com a identidade.
@@ -1031,7 +1031,7 @@ async function drenarTudo() {
   }
   const b = await comLock('proper-dq', () => drenarPcf(cfg, t0, placar));
   if (b && b.pulou) placar.adiado = true;
-  if (cs) {   // propertech-vNOVO387 (#387): por último, o pedido do PDF (as fotos dele já subiram) — linhas novas
+  if (cs) {   // propertech-v183 (#387): por último, o pedido do PDF (as fotos dele já subiram) — linhas novas
     try { const rl = await comLock('proper-rel', () => drenarRel(cs, t0, placar)); if (rl && rl.pulou) placar.adiado = true; }
     catch (e) { placar.falhaRede = true; }
   }
