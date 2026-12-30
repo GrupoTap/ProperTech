@@ -578,6 +578,15 @@ async function drenarDados(cfg, t0, placar) {
       const r = await rq(db.transaction('photos', 'readonly').objectStore('photos').get(k));
       if (r) recs.push([k, r]);
     }
+    // PCF_VNOVO1067: o app fechou antes de a planilha receber o cadastro que o banco gravou ⇒ copia antes; sem copiar, os dados do cliente esperam
+    let cadAtrasado = false;
+    const cad = recs.length ? await rq(db.transaction('photos', 'readonly').objectStore('photos').get('cfg::cad1067')) : null;
+    if (cad && Date.now() - cad.em < 3600000) {
+      let rp = null; try { rp = await postarGas(cfg.url, { action: 'puxarClientesNovos', key: cfg.key }, 60000); } catch (e) {}
+      const ruim = (x) => !!x && (x.erros || x.restam > 0);
+      if (rp && rp.ok && rp.d && !ruim(rp.d.cadastro) && !ruim(rp.d.maquinas)) await rq(db.transaction('photos', 'readwrite').objectStore('photos').delete('cfg::cad1067'));
+      else cadAtrasado = true;
+    }
     const travados = {};
     const grupo = (r) => { const b = r.body || {}, m = b.machine || {};
       return String(b.machine_id || m.id || b.serial || m.serial || b.tag || m.tag || b.os_id || '*'); };
@@ -586,6 +595,7 @@ async function drenarDados(cfg, t0, placar) {
       if (Date.now() - t0 > ORCAMENTO_MS) { placar.sobrou = true; break; }
       const g = grupo(r0);
       if (travados['*'] || travados[g]) continue;
+      if (cadAtrasado && r0.action === 'saveClient') { travados[g] = 1; placar.adiado = true; continue; }   // PCF_VNOVO1067
       // PCF_V167: a peça/cadastro da máquina espera a visita dela ter desfecho na caixa (a ordem de sempre) — antes de abrir a transação
       if (CX_ESPERA[r0.action] && marcas[g] && marcas[g].length) {
         const livre = cx ? await cxLiberou(db, cx, marcas[g]) : false;
