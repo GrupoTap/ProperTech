@@ -53863,7 +53863,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   function calado(action, opts) { try { return !!(opts && opts.fundo) || _PCF_ACOES_FUNDO[action] === 1; } catch (e) { return false; } }
 
   // devolve { d } (o banco respondeu) ou { fora: motivo } (a chamada de antes resolve)
-  async function banco(action, body, opts) {
+  async function gravarNoBanco(action, body, opts) {
     var tok = null, r, txt = '', d = null;
     try { tok = await _pcfSupaToken(); } catch (e) { tok = null; }
     if (!tok) return { fora: 'sem crachá' };
@@ -53907,7 +53907,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (action === 'localClienteSalvar' && !body.client_uid && body.tarefa_id) { body = Object.assign({}, body, { client_uid: String(body.tarefa_id) }); args[1] = body; }
     if (semRede() || Date.now() < X.pausa) { X.n.gas++; X.ultimo[action] = 'gas'; return antes(this, args); }
     var r = null;
-    try { r = await banco(action, body, opts); } catch (e) { nota(e, 'banco'); r = { fora: 'erro' }; }
+    try { r = await gravarNoBanco(action, body, opts); } catch (e) { nota(e, 'banco'); r = { fora: 'erro' }; }
     if (!r.d) { X.n.gas++; X.ultimo[action] = 'gas: ' + r.fora; return antes(this, args); }
     var d = r.d;
     if (d.status !== 'ok' && !(opts && Array.isArray(opts.aceitarStatus) && opts.aceitarStatus.indexOf(d.status) >= 0)) {
