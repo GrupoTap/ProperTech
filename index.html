@@ -53510,8 +53510,8 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     liberarTarefa: { op: 'liberar', rpc: 'pc_tarefa_posse', campos: COMUM },
     registrarAbertura: { op: 'abrir', rpc: 'pc_tarefa_posse', campos: COMUM }
   };
-  var vez = {}, minhas = X.minhas = {};      // #1063: a última ida ao banco de cada OS · as tarefas que esta pessoa acabou de assumir
-  X.chavePosse = 'pcf_vNOVO1063';
+  var vez = {}, previsto = {}, minhas = X.minhas = {};      // #1063: a última ida ao banco de cada OS · as tarefas que esta pessoa acabou de assumir
+  X.chavePosse = 'pcf_vNOVO1063'; X.pausas = {}; X.esperaGas = 10000;
   var ORDEM = { assumirTarefa: 1, liberarTarefa: 1, registrarAbertura: 1, updateTarefaStatus: 1, resolverDecisao: 1 }, indo = {};   // o que ainda está indo ao Apps Script, por OS
   var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
 
@@ -53556,7 +53556,9 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   // → a resposta do banco, ou null = siga pelo caminho de antes
   async function noDireto(o, p) {
     var r = null, d = null, ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    function fora(motivo, pausa) { X.ultimo = motivo; if (pausa) X.pausa = Date.now() + pausa; return null; }
+    // #1063: soDela = o que faltou é só desta operação (a função dela, a chave dela no banco): as outras continuam diretas
+    function fora(motivo, pausa, soDela) { X.ultimo = motivo; if (pausa && soDela) X.pausas[o.op] = Date.now() + pausa; else if (pausa) X.pausa = Date.now() + pausa; return null; }
+    if (Date.now() < (X.pausas[o.op] || 0)) return null;
     var corpo = { op: o.op, origem: 'campo' };
     o.campos.forEach(function (k) { if (k !== 'status' && p[k] !== undefined) corpo[k] = p[k]; });
     try {
@@ -53570,10 +53572,12 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     } catch (e) { return fora('sem resposta do banco', 90000); }
     if (r.demorou) { try { if (ctl) ctl.abort(); } catch (e) {} return fora('demorou', 90000); }     // sem rede até o banco: não faz cada toque esperar
     if (r.fora) return fora(r.fora);
-    if (!r.ok) return fora('HTTP ' + r.http, r.http === 404 ? 1800000 : r.http >= 500 ? 90000 : 300000);
+    if (!r.ok) return fora('HTTP ' + r.http, r.http === 404 ? 1800000 : r.http >= 500 ? 90000 : 300000, !!o.rpc && r.http < 500);
     try { d = JSON.parse(r.txt); } catch (e) { d = null; }
     if (!d || !d.status) return fora('resposta vazia');
     X.ultimo = d.status + (d.motivo ? ': ' + d.motivo : '');
+    if (d.motivo === 'gas_no_meio') return fora(X.ultimo);                                         // #1063: o Apps Script está no meio de uma ação nesta OS: vai por ele
+    if (d.motivo === 'parte') return fora(X.ultimo, 300000, true);                                 // #1063: só esta está desligada no banco
     if (d.status === 'desligada') return fora(X.ultimo, d.motivo === 'usuario' || d.motivo === 'tamanho' ? 0 : 300000);
     if (d.status !== 'ok' && (!d.error || /^Sistema ocupado/.test(d.error))) return null;            // o Apps Script sabe destravar o banco atrasado
     return d;
@@ -53605,9 +53609,12 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (j.copia === false) return;                                                                 // #1063: nada mudou, nada a levar
     var posseira = !!OP[action].rpc;
     if (posseira) { action = 'updateTarefaStatus'; p = { os_id: p.os_id, tarefa_id: p.tarefa_id, usuario: p.usuario }; }      // #1063: só a cópia
+    var ct = p.os_id + '|' + p.tarefa_id;
+    if (j.os_fechada !== undefined) previsto[ct] = j.os_fechada;                                    // #1063: a cópia do assumir pode levar também a conclusão que veio logo atrás
     X.voo++; guarda(480000);
     X.fila = X.fila.then(function () { return posta.call(window, action, Object.assign({}, p, { direto: true }), 0, null, { fundo: true, timeoutMs: 60000 }); }).then(function (r) {
       var fechou = r ? r.os_fechada : undefined, muda = false;
+      if (fechou !== undefined && previsto[ct] !== undefined) { j = Object.assign({}, j, { os_fechada: previsto[ct] }); delete previsto[ct]; }      // #1063
       if (r && posseira) r.atrasada = false;                                                       // #1063: esse aviso é da conclusão; aqui a tarefa segue aberta mesmo
       if (j.os_fechada !== undefined && fechou !== undefined && fechou !== j.os_fechada) {
         muda = true; avisar(fechou ? '✅ A OS foi encerrada.' : '⚠ A OS NÃO foi encerrada: ainda há tarefa aberta.');
@@ -53621,35 +53628,55 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     }).catch(function () {}).then(function () { X.voo--; });
   }
 
+  // o assumir só grava a abertura de quem estava pendente: tarefa antiga em andamento sem a data ainda precisa do abrir
+  function temAbertura(p, r) {
+    if (r.tarefa && r.tarefa.Data_abertura) return true;
+    try { return String(_pfOsId || '') === String(p.os_id) && (_pfTarefas || []).some(function (x) { return String(x.Tarefa_ID) === String(p.tarefa_id) && !!x.Data_abertura; }); } catch (e) { return false; }
+  }
   // #1063: a tarefa que esta pessoa assumiu há menos de 10 min (o assumir gravou a abertura e quem iniciou)
   function anotarMinha(action, p, r) {
     var c = p.os_id + '|' + p.tarefa_id;
-    if (action === 'assumirTarefa' && r && r.status === 'ok') minhas[c] = { usuario: p.usuario, ate: Date.now() + 600000 };
+    if (action === 'assumirTarefa' && r && r.status === 'ok' && temAbertura(p, r)) minhas[c] = { usuario: p.usuario, ate: Date.now() + 600000 };
     else if (action !== 'registrarAbertura') delete minhas[c];
   }
   function jaAberta(p) { var m = minhas[p.os_id + '|' + p.tarefa_id]; return !!m && m.usuario === p.usuario && m.ate > Date.now(); }
-  // #1063: uma de cada vez por OS. Só a ida ao banco segura a próxima (no máximo o prazo dela); a que segue pelo Apps Script fica anotada em `indo`
+  // #1063: outra ação DESTA TAREFA ainda na fila do aparelho (um assumir que ouviu "Sistema ocupado")? O toque de agora entra na fila atrás dela: passando na
+  // frente, a fila reporia depois a trava que a pessoa acabou de soltar. Quem chama já guarda na fila o que não foi; a própria fila manda na ordem dela
+  function filaDaTarefa(action, p) {
+    try {
+      var l = pgpGetPending(), aqui = _pgpSyncFlushBusy ? l.findIndex(function (x) { return x.action === action && x.body && x.body.os_id === p.os_id && x.body.tarefa_id === p.tarefa_id; }) : -1;
+      return (aqui < 0 ? l : l.slice(0, aqui)).some(function (x) { return Object.prototype.hasOwnProperty.call(ORDEM, x.action) && x.body && String(x.body.os_id) === String(p.os_id) && String(x.body.tarefa_id) === String(p.tarefa_id); });
+    } catch (e) { return false; }
+  }
+  // #1063: uma de cada vez por OS. A ida ao banco segura a próxima (no máximo o prazo dela); a que caiu para o Apps Script fica anotada em `indo` e a segura
+  // até responder, no máximo X.esperaGas: o tempo de chegar lá primeiro (de lá em diante a trava do Apps Script põe as duas em ordem)
   async function naVez(action, body, o, os) {
-    var anterior = vez[os], soltar, minha = vez[os] = new Promise(function (ok) { soltar = ok; }), j = null;
+    var anterior = vez[os], soltar, minha = vez[os] = new Promise(function (ok) { soltar = ok; }), j = null, caiu = false, feita = function () { if (vez[os] === minha) delete vez[os]; soltar(); };
     try {
       if (anterior) await anterior;
       if (o && o.op === 'abrir' && jaAberta(body)) return { status: 'ok', direto: true, copia: false, changed: false, os_id: body.os_id, tarefa_id: body.tarefa_id, local: true };
       if (o && !semRede() && !(Date.now() < X.pausa) && !indo[os] && !atras(action, body) && noBanco()) {
         try { j = await noDireto(o, body); } catch (e) { nota(e, 'banco'); j = null; }
       }
-      if (!j) indo[os] = (indo[os] || 0) + 1;
-      return j;
-    } finally { if (vez[os] === minha) delete vez[os]; soltar(); }
+      if (!j) { indo[os] = (indo[os] || 0) + 1; caiu = true; }
+      return j || { gas: feita };
+    } finally { if (caiu) setTimeout(feita, X.esperaGas); else feita(); }
   }
 
   // ⚠ SOBRESCREVE pgpPostJson
   window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
     if (!Object.prototype.hasOwnProperty.call(ORDEM, action) || !body || !ligado()) return posta.apply(this, arguments);
-    var o = op(action, body), os = String(body.os_id || ''), j = await naVez(action, body, o, os);      // #1063: na vez
-    if (!j) {
+    var o = op(action, body), os = String(body.os_id || '');
+    if (o && posse() && filaDaTarefa(action, body)) {                                              // #1063
+      var ef = new Error('Há um passo desta tarefa esperando para subir.'); ef.pf167Espera = true;
+      setTimeout(function () { try { pgpFlushPending(); } catch (e) {} }, 1500);
+      throw ef;
+    }
+    var j = await naVez(action, body, o, os);                                                      // #1063: na vez
+    if (j.gas) {
       if (o) X.n.antes++;
       try { var r = await (o ? antes(this, arguments) : posta.apply(this, arguments)); anotarMinha(action, body, r); return r; }
-      finally { if (!--indo[os]) delete indo[os]; }
+      finally { if (!--indo[os]) delete indo[os]; j.gas(); }
     }
     if (j.local) return j;                                                                         // #1063: já aberta por quem assumiu
     if (j.status !== 'ok') try { PCL.aposEscrita(action, { status: j.status }); } catch (e) { nota(e, 'recusa'); }      // #1063: a próxima leitura vai ao banco e mostra de quem é a tarefa
