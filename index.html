@@ -2049,12 +2049,19 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   Linhas mudadas so no bloco PF166 (declaradas la). Chave de volta so do PDF: localStorage pcf_pdf_cm = 'off'.
 -->
 <!--
-  PCF_VNOVO1064 · CONCLUIR E DECIDIR TAREFA DIRETO NO BANCO · SQL TAREFA_CAMPO (roda ANTES) · o Apps Script nao muda.
+  PCF_V188 · CONCLUIR E DECIDIR TAREFA DIRETO NO BANCO · SQL TAREFA_CAMPO (roda ANTES) · o Apps Script nao muda.
   ProperCare-backlog#1064 (parte 2 da #1059). O Concluir tarefa e o Sim/Nao deixam de esperar o Apps Script: o banco grava e responde na hora,
   com a regua do tecnico, o checklist, as fotos e as horas; a copia na planilha e os efeitos (fechar a OS, sinos, tempo) seguem com ele, por
   tras da tela. Vale com sinal, pela fila do aparelho e com o app fechado (sw.js). Banco sem resposta ou desligado = a chamada de
   antes. Bloco X1064 no fim do body; 1 linha mudada no ENVREG_V1 (a copia conta com nome proprio, para medir).
-  Chave de volta: localStorage pcf_vNOVO1064 = 'off'.
+  Chave de volta: localStorage pcf_v188 = 'off'.
+-->
+<!--
+  PCF_V189 · CHEGADA, SAIDA E PONTO DO CLIENTE GRAVADOS DIRETO NO BANCO · SQL PRESENCA_BANCO (roda ANTES) · GAS (a copia e a ponte).
+  ProperCare-backlog#1066 (parte 4 da #1059). O Cheguei, o Sai, o inicio e o ponto do cliente no mapa deixam de esperar o Apps Script: vao
+  direto ao banco, com o cracha do PIN, pelas mesmas regras e com a mesma resposta. Vale com sinal e pela fila do aparelho; o mesmo toque
+  reenviado nao dobra. O sino do escritorio segue com o Apps Script, avisado por tras da tela. Banco sem resposta, sem o SQL ou ainda nao
+  ligado = a chamada de antes. Bloco X1066 no fim do body; nenhuma linha antiga mudada. Chave de volta: localStorage pcf_v189 = 'off'.
 -->
 <!--
   PCF_VNOVO1063 · ASSUMIR, LIBERAR E ABRIR TAREFA DIRETO NO BANCO · SQL TAREFA_POSSE (roda ANTES) · o Apps Script nao muda.
@@ -2062,10 +2069,10 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   responde na hora. Dois tecnicos na mesma tarefa: o segundo recebe a recusa com o nome de quem esta com ela. A abertura do formulario nao sai de
   novo quando a pessoa acabou de assumir. Vale com sinal, pela fila do aparelho e com o app fechado (sw.js). Banco sem resposta ou desligado = a
   chamada de antes. As tres entram no bloco X1064 (o do concluir): linhas novas e mudadas marcadas com #1063.
-  Chave de volta so destas tres: localStorage pcf_vNOVO1063 = 'off' (a pcf_vNOVO1064 desliga as cinco).
+  Chave de volta so destas tres: localStorage pcf_vNOVO1063 = 'off' (a pcf_v188 desliga as cinco).
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V187</title>
-<meta name="app-build" content="PCF_V187" data-date="2026-12-30">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V189</title>
+<meta name="app-build" content="PCF_V189" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -2172,7 +2179,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
         if (s.length > 6000) s = s.slice(0, 4000) + ' ' + s.slice(-2000);
         var m = s.match(/"action"\s*:\s*"([A-Za-z0-9_]{1,60})"/) || s.match(/(?:^|&)action=([A-Za-z0-9_]{1,60})/);
         if (m) r.acao = m[1];
-        if (/^(updateTarefaStatus|resolverDecisao)$/.test(r.acao || '') && /"direto"\s*:\s*true/.test(s)) r.acao += ':copia';   // PCF_VNOVO1064 (#1064): a ida de segundo plano, que ninguém espera — linha nova
+        if (/^(updateTarefaStatus|resolverDecisao)$/.test(r.acao || '') && /"direto"\s*:\s*true/.test(s)) r.acao += ':copia';   // PCF_V188 (#1064): a ida de segundo plano, que ninguém espera — linha nova
         var ks = ['visit_id', 'visitId', 'form_uid', 'os_id', 'osId'];
         for (var i = 0; i < ks.length && !r.ref; i++) {
           var mr = s.match(new RegExp('"' + ks[i] + '"\\s*:\\s*"([^"\\\\]{1,80})"'));
@@ -53833,10 +53840,10 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF V187 ████ -->
-<!-- ████ INICIO PCF VNOVO1064 · ⚡ CONCLUIR E DECIDIR SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1064 (e #1063: assumir, liberar e abrir) ████ -->
+<!-- ████ INICIO PCF V188 · ⚡ CONCLUIR E DECIDIR SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1064 (e #1063: assumir, liberar e abrir) ████ -->
 <script id="x1064Js">
 /* ═══════════════════════════════════════════════════════════════════════════════════
-   PCF VNOVO1064 — ProperCare-backlog#1064 (parte 2 da #1059) · SQL TAREFA_CAMPO (roda ANTES). O Apps Script não muda (é o da #1025).
+   PCF V188 — ProperCare-backlog#1064 (parte 2 da #1059) · SQL TAREFA_CAMPO (roda ANTES). O Apps Script não muda (é o da #1025).
    Embrulha por FORA o pgpPostJson: concluir tarefa (updateTarefaStatus "completo") e responder decisão (resolverDecisao) respondem direto do
    banco. As telas não mudam. Vale para o toque e para a fila do aparelho (pgpFlushPending); com o app fechado, o sw.js faz o mesmo.
    1 · o banco grava e responde (pc_tarefa_gravar, origem "campo"), com a régua do técnico e as mesmas recusas: tarefa de outra pessoa, do
@@ -53848,7 +53855,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
    ⚠ O SQL roda ANTES: a função já existe no ar (é a do PCM) e, sem este SQL, ela ignora a origem e o checklist de quem também usa o PCM.
    "Sistema ocupado" do Apps Script não é veredito: a conclusão fica na fila do aparelho (até 2 h) em vez de ir para "Conferir".
    A sentinela da leitura compara o banco com a planilha: enquanto a cópia não termina ela espera (a marca fica no aparelho: vale depois do F5).
-   Chave de volta: pcf_vNOVO1064 = off (localStorage), na hora. No banco (PCM e PCF juntos): select public.pc_tarefa_tela(false).
+   Chave de volta: pcf_v188 = off (localStorage), na hora. No banco (PCM e PCF juntos): select public.pc_tarefa_tela(false).
    ───────────────────────────────────────────────────────────────────────────────────
    PCF VNOVO1063 — ProperCare-backlog#1063 (parte 1 da #1059) · SQL TAREFA_POSSE (roda ANTES). Assumir, liberar e abrir formulário entram aqui:
    mesma conversa com o banco, por outra função (pc_tarefa_posse). O que é só delas:
@@ -53861,7 +53868,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 (function () {
   'use strict';
   if (window.X1064 || typeof window.pgpPostJson !== 'function' || typeof PCL === 'undefined') return;
-  var X = window.X1064 = { versao: 'PCF VNOVO1064', chave: 'pcf_vNOVO1064', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0, recusa: 0 }, erros: [], fila: Promise.resolve() };
+  var X = window.X1064 = { versao: 'PCF V188', chave: 'pcf_v188', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0, recusa: 0 }, erros: [], fila: Promise.resolve() };
   var COMUM = ['os_id', 'tarefa_id', 'usuario'];
   var OP = {
     updateTarefaStatus: { op: 'concluir', campos: COMUM.concat('status', 'observacao', 'respostas_json', 'hora_inicio_estimada', 'hora_fim_estimada') },
@@ -54078,6 +54085,108 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   try { if (_pcfPcCfg) { _pcfPcCfg = false; _pcfPcConfigurar(); } } catch (e) { nota(e, 'conferência'); }     // já configurado na abertura: de novo, com a espera
 })();
 </script>
-<!-- ████ FIM PCF VNOVO1064 ████ -->
+<!-- ████ FIM PCF V188 ████ -->
+<!-- ████ INICIO PCF V189 · 📍 CHEGADA, SAÍDA E PONTO DO CLIENTE GRAVADOS DIRETO NO BANCO · ProperCare-backlog#1066 ████ -->
+<script id="x1066Js">
+/* ═══════════════════════════════════════════════════════════════════════════════════
+   PCF V189 — ProperCare-backlog#1066 (parte 4 da #1059) · SQL PRESENCA_BANCO (roda ANTES) · GAS desta issue (a cópia e a ponte).
+   Embrulha por FORA o pgpPostJson: presencaRegistrar (saída, chegada, início e "saí do cliente") e localClienteSalvar (o ponto do cliente
+   no mapa) vão direto ao banco (rpc pc_prs_gravar, com o crachá do PIN), que aplica as MESMAS regras e devolve a MESMA resposta do Apps
+   Script (provado lado a lado na bancada). Vale para o toque com sinal (_pf108Enviar) e para a fila do aparelho (pgpFlushPending): os dois
+   passam pelo pgpPostJson. O corpo é o de sempre; quem chegou é o dono do crachá.
+   O MESMO TOQUE NÃO DOBRA: o client_uid vai nos dois caminhos e o banco reconhece o reenvio (o ponto do mapa passa a levar o dele).
+   O SINO DO ESCRITÓRIO: quem toca é o Apps Script. Depois da chegada gravada, o PCF o avisa por trás da tela reenviando a mesma chegada
+   (o banco responde "já tenho"); se o aviso não sair, o sino toca em até 5 min pelo acionador.
+   RECUSA do banco (tipo, OS, ponto já marcado, GPS ruim…) = a mesma mensagem de antes, sem ir ao Apps Script.
+   QUALQUER dúvida (sem o SQL, ainda não ligado, chave desligada no banco, sem crachá, banco fora, prazo) ⇒ a chamada de antes, igual: o
+   Apps Script recebe e repassa ao mesmo banco.
+   BANCO E APPS SCRIPT OCUPADOS ao mesmo tempo ("tente de novo em instantes"): não é veredito, o toque fica na fila do aparelho e sobe depois.
+   Chave de volta: X1066.chave = off (localStorage), na hora, sem recarregar. No banco: public.prs_estado.tela = false.
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.X1066) return;
+  if (typeof window.pgpPostJson !== 'function') return;
+  var CFG = { prazo: 12000, pausa: 300000, pausaSemSql: 1800000, aviso: 20000 };
+  var X = window.X1066 = { versao: 'PCF V189', chave: 'pcf_v189', cfg: CFG, erros: [], n: { banco: 0, gas: 0, recusa: 0, aviso: 0 }, ultimo: {}, pausa: 0 };
+  var AC = { presencaRegistrar: 1, localClienteSalvar: 1 };
+  // só os campos das duas actions vão ao banco (a mesma lista da ponte do Apps Script)
+  var CAMPOS = ['os_id', 'tipo', 'origem', 'client_uid', 'tarefa_id', 'lat', 'lng', 'precisao_m', 'hora_aparelho', 'hora_gps', 'hora_evento', 'enviado_em', 'herdada_de', 'obs',
+    'usuario_id', 'usuario', 'usuario_nome', 'responsavel', 'tecnico_nome', 'criado_por', 'entidade_id', 'fonte', 'obs_acesso', 'raio_m', 'distancia_gps_m'];
+  var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
+
+  function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
+  function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
+  X.ligado = ligado;
+  // aparelho sem AbortSignal.timeout também tem prazo: conexão que abre e não responde não segura a fila
+  function comPrazo(p, ms) { var h; return Promise.race([p, new Promise(function (_, rej) { h = setTimeout(function () { rej(new Error('prazo do banco')); }, ms); })]).finally(function () { clearTimeout(h); }); }
+  function sinal(ms) { return typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined; }
+  function semRede() { try { if (navigator.onLine === false) return true; return typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada(); } catch (e) { return false; } }
+  // ninguém espera pela chegada (a tela já respondeu); pelo ponto do mapa, sim ("Salvando…")
+  function calado(action, opts) { try { return !!(opts && opts.fundo) || _PCF_ACOES_FUNDO[action] === 1; } catch (e) { return false; } }
+
+  // devolve { d } (o banco respondeu) ou { fora: motivo } (a chamada de antes resolve)
+  async function gravarNoBanco(action, body, opts) {
+    var tok = null, r, txt = '', d = null;
+    try { tok = await _pcfSupaToken(); } catch (e) { tok = null; }
+    if (!tok) return { fora: 'sem crachá' };
+    var p = { action: action };
+    CAMPOS.forEach(function (k) { if (body[k] !== undefined) p[k] = body[k]; });
+    var ms = Math.min((opts && opts.timeoutMs) || CFG.prazo, CFG.prazo);
+    try {
+      await comPrazo((async function () {
+        r = await _pcfFetchFundo_(calado(action, opts), PCF_SUPA_URL + '/rest/v1/rpc/pc_prs_gravar', { method: 'POST', signal: sinal(ms),
+          headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p }) });
+        txt = await r.text();
+      })(), ms + 500);
+    } catch (e) { return { fora: 'sem resposta do banco' }; }
+    try { d = JSON.parse(txt); } catch (e) { d = null; }
+    if (r.status === 404) { X.pausa = Date.now() + CFG.pausaSemSql; return { fora: 'o banco ainda não tem a função' }; }
+    if (!r.ok || !d || typeof d !== 'object') return { fora: 'HTTP ' + r.status };
+    if (d.status === 'nao_graduado' || d.status === 'desligado') { X.pausa = Date.now() + CFG.pausa; return { fora: d.status }; }
+    if (d.status === 'outra_pessoa') return { fora: 'toque de outra pessoa' };                              // celular passado adiante: o Apps Script grava quem tocou
+    if (d.status === 'error' && /^OS não encontrada/.test(String(d.error || ''))) return { fora: 'OS ainda não está no banco' };     // OS nova: o Apps Script sabe
+    return { d: d };
+  }
+  // o Apps Script copia a linha para a planilha e toca o sino: a mesma chegada, de novo, por trás (o banco não dobra)
+  function avisar(action, body) {
+    try {
+      X.n.aviso++;
+      Promise.resolve(posta.call(window, action, body, 0, null, { fundo: true, timeoutMs: CFG.aviso })).catch(function (e) { nota(e, 'aviso'); });
+    } catch (e) { nota(e, 'aviso'); }
+  }
+
+  // a chamada de antes. "Servidor ocupado" não é veredito: sem a marca de permanente, o toque fica na fila do aparelho em vez de ser apagado
+  async function antes(eu, args) {
+    try { return await posta.apply(eu, args); }
+    catch (e) { if (e && e.permanent && /servidor ocupado|tente de novo em instantes/i.test(String(e.message || ''))) { e.permanent = false; e.pf167Espera = true; } throw e; }
+  }
+
+  // ⚠ SOBRESCREVE pgpPostJson
+  window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
+    if (!AC[action] || !body || !ligado()) return posta.apply(this, arguments);
+    var args = Array.prototype.slice.call(arguments);
+    body = args[1] = Object.assign({}, body, { enviado_em: new Date().toISOString() });      // a cada envio: dá o atraso da entrega pelo mesmo relógio do toque
+    if (action === 'localClienteSalvar' && !body.client_uid && body.tarefa_id) { body = Object.assign({}, body, { client_uid: String(body.tarefa_id) }); args[1] = body; }
+    if (semRede() || Date.now() < X.pausa) { X.n.gas++; X.ultimo[action] = 'gas'; return antes(this, args); }
+    var r = null;
+    try { r = await gravarNoBanco(action, body, opts); } catch (e) { nota(e, 'banco'); r = { fora: 'erro' }; }
+    if (!r.d) { X.n.gas++; X.ultimo[action] = 'gas: ' + r.fora; return antes(this, args); }
+    var d = r.d;
+    if (d.status !== 'ok' && !(opts && Array.isArray(opts.aceitarStatus) && opts.aceitarStatus.indexOf(d.status) >= 0)) {
+      X.n.recusa++; X.ultimo[action] = 'recusa';
+      var e2 = new Error(d.error || d.message || ('Falha em ' + action));      // o mesmo veredito do pgpPostJson: não adianta repetir
+      e2.permanent = true; e2.serverStatus = d.status || ''; e2.motivo = d.motivo || '';
+      throw e2;
+    }
+    X.n.banco++; X.ultimo[action] = 'banco';
+    if (d.status === 'ok' && action === 'presencaRegistrar' && String(body.tipo || '').toUpperCase() === 'CHEGADA' && !d.duplicate && d.origem !== 'herdada') avisar(action, body);
+    return d;
+  };
+  window.pgpPostJson.__x1066 = true;
+  try { Object.keys(posta).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = posta[k]; }); } catch (e) {}
+})();
+</script>
+<!-- ████ FIM PCF V189 ████ -->
 </body>
 </html>
