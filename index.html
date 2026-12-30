@@ -53840,7 +53840,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 (function () {
   'use strict';
   if (window.X1067 || typeof window.pgpPostJson !== 'function') return;
-  var X = window.X1067 = { versao: 'PCF VNOVO1067', chave: 'pcf_vNOVO1067', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], fila: Promise.resolve(), os: {}, esperaCopia: 20000 };
+  var X = window.X1067 = { versao: 'PCF VNOVO1067', chave: 'pcf_vNOVO1067', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], fila: Promise.resolve(), os: {}, esperaCopia: 20000, denovo: 3000 };
   var CAMPOS = ['cliente', 'machine_id', 'serial', 'tag', 'usuario', 'data_ref'];
   var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
 
@@ -53904,7 +53904,8 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
         // o pedido direto, atrasado, chegou enquanto o Apps Script abria a mesma OS: ele não cria a segunda, e a OS está no banco
         if (!/^Sistema ocupado/.test(String((e && e.message) || ''))) throw e;
         try { j = await noDireto(body, uid); } catch (x) { nota(x, 'banco'); }
-        if (!j) throw e;
+        // era a OS de outro cliente que estava a caminho da planilha: na segunda ida ela já chegou
+        if (!j) { await espera(X.denovo); return await posta.call(this, action, Object.assign({}, body, { client_uid: uid }), retries, onRetry, opts); }
       }
     }
     if (j.status !== 'ok') {
