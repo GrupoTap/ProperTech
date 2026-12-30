@@ -2079,14 +2079,14 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   Bloco X1067 no fim do body; uma linha nova no PF166 (a foto confirma depois de a OS nova chegar a planilha, no maximo 20 s). Chave de volta: localStorage pcf_v191 = 'off'.
 -->
 <!--
-  PCF_VNOVO1067 · O CADASTRO DO CAMPO DIRETO NO BANCO · SQL CADASTRO_CAMPO (roda ANTES) · o Apps Script nao muda.
+  PCF_V192 · O CADASTRO DO CAMPO DIRETO NO BANCO · SQL CADASTRO_CAMPO (roda ANTES) · o Apps Script nao muda.
   ProperCare-backlog#1067 (2a entrega; parte 6 da #1059). O cadastro rapido de maquina, as pecas da inspecao e os dados do cliente gravam direto no
   banco, com as regras de la; a planilha recebe por tras da tela, pela mesma ida que o PCM usa. O que gera pedido de correcao de cadastro segue pelo
   Apps Script. Cliente novo na 1a foto nasce no banco e a OS dele tambem. Bloco X1067C no fim do body; no bloco X1067, a pergunta ao banco virou peca
-  comum e ganhou a linha do cliente novo. Chave de volta: localStorage pcf_vNOVO1067_cadastro = 'off'.
+  comum e ganhou a linha do cliente novo. Chave de volta: localStorage pcf_v192_cadastro = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V191</title>
-<meta name="app-build" content="PCF_V191" data-date="2026-12-30">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V192</title>
+<meta name="app-build" content="PCF_V192" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -54310,10 +54310,10 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF V191 ████ -->
-<!-- ████ INICIO PCF VNOVO1067 · ⚡ O CADASTRO DO CAMPO DIRETO NO BANCO · ProperCare-backlog#1067 ████ -->
+<!-- ████ INICIO PCF V192 · ⚡ O CADASTRO DO CAMPO DIRETO NO BANCO · ProperCare-backlog#1067 ████ -->
 <script id="x1067cJs">
 /* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   PCF VNOVO1067 — ProperCare-backlog#1067 (2ª entrega; parte 6 da #1059) · SQL CADASTRO_CAMPO (roda ANTES). O Apps Script não muda.
+   PCF V192 — ProperCare-backlog#1067 (2ª entrega; parte 6 da #1059) · SQL CADASTRO_CAMPO (roda ANTES). O Apps Script não muda.
    Embrulha por FORA o pgpPostJson, em três ações: saveMachine (cadastro rápido), updateMachineParts (peças da inspeção) e saveClient (dados do cliente).
    Vale para o envio direto e para a fila que a página drena; com o app fechado, o service worker segue pelo Apps Script (e copia antes, se faltou).
    1 · o banco grava com as regras de lá (pc_campo_maquina, pc_campo_pecas, pc_campo_cliente) e responde;
@@ -54321,13 +54321,13 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
    3 · o que gera pedido de correção (dado diferente do cadastro) responde "desligada" e vai pelo Apps Script; se a planilha ainda não tem o cliente, puxa antes, e se não
        conseguir o pedido espera na fila, por duas voltas;
    4 · cliente novo na 1ª foto: nasce no banco, só com o nome, e a OS dele em seguida (chamado pelo bloco de cima).
-   Chave de volta: pcf_vNOVO1067_cadastro = off (localStorage), na hora. No banco: a linha campo_direto = false em cadastro_config.
+   Chave de volta: pcf_v192_cadastro = off (localStorage), na hora. No banco: a linha campo_direto = false em cadastro_config.
    ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   var X = window.X1067;
   if (window.X1067C || !X || !X.pergunta || typeof window.pgpPostJson !== 'function') return;
-  var C = window.X1067C = { versao: 'PCF VNOVO1067', chave: 'pcf_vNOVO1067_cadastro', pausa: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], sujo: false, cli: false, maq: {}, junta: 1500, esperaVisita: 25000, esperaOS: 15000, voltas: {} };
+  var C = window.X1067C = { versao: 'PCF V192', chave: 'pcf_v192_cadastro', pausa: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], sujo: false, cli: false, maq: {}, junta: 1500, esperaVisita: 25000, esperaOS: 15000, voltas: {} };
   var RPC = { saveMachine: 'pc_campo_maquina', updateMachineParts: 'pc_campo_pecas', saveClient: 'pc_campo_cliente' };
   var posta = window.pgpPostJson, relogio = null, indo = null, indoCli = false, indoMaq = {}, MARCA = 'cfg::cad1067';
 

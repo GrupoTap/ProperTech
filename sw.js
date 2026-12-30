@@ -9,7 +9,7 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v188';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
+const CACHE = CACHE_BASE + 'v189';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
 // antes: 'v169'  // 03/12/2026 — par do PCF_V167 (📥 o Concluir grava na caixa do banco: Recebido na hora — ProperCare-backlog#386). Sem bump, o celular serve o V166 do cache.
 // antes: 'v168'  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
 // antes: 'v167'  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
@@ -110,7 +110,7 @@ const CACHE = CACHE_BASE + 'v188';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V188 ↔  propertech-v185  (30/12 — ⚡ concluir e decidir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1064)
 //        PCF_V189 ↔  propertech-v186  (29/12 — 📍 chegada, saída e ponto do cliente gravados direto no banco — ProperCare-backlog#1066)
 //        PCF_V190 ↔  propertech-v187  (30/12 — ⚡ assumir, liberar e abrir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1063)
-//        PCF_VNOVO1067 ↔  propertech-vNOVO1067  (30/12 — ⚡ cliente, máquina e peças do campo direto no banco — ProperCare-backlog#1067)
+//        PCF_V192 ↔  propertech-v189  (30/12 — ⚡ cliente, máquina e peças do campo direto no banco — ProperCare-backlog#1067)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)
@@ -582,7 +582,7 @@ async function drenarDados(cfg, t0, placar) {
       const r = await rq(db.transaction('photos', 'readonly').objectStore('photos').get(k));
       if (r) recs.push([k, r]);
     }
-    // PCF_VNOVO1067: o app fechou antes de a planilha receber o cadastro que o banco gravou ⇒ copia antes; sem copiar, os dados do cliente esperam
+    // PCF_V192: o app fechou antes de a planilha receber o cadastro que o banco gravou ⇒ copia antes; sem copiar, os dados do cliente esperam
     let cadAtrasado = false;
     const cad = recs.length ? await rq(db.transaction('photos', 'readonly').objectStore('photos').get('cfg::cad1067')) : null;
     if (cad && Date.now() - cad.em < 3600000) {
@@ -600,7 +600,7 @@ async function drenarDados(cfg, t0, placar) {
       if (Date.now() - t0 > ORCAMENTO_MS) { placar.sobrou = true; break; }
       const g = grupo(r0);
       if (travados['*'] || travados[g]) continue;
-      if (cadAtrasado && r0.action === 'saveClient') { placar.adiado = true; continue; }   // PCF_VNOVO1067: só ele espera; a visita não
+      if (cadAtrasado && r0.action === 'saveClient') { placar.adiado = true; continue; }   // PCF_V192: só ele espera; a visita não
       // PCF_V167: a peça/cadastro da máquina espera a visita dela ter desfecho na caixa (a ordem de sempre) — antes de abrir a transação
       if (CX_ESPERA[r0.action] && marcas[g] && marcas[g].length) {
         const livre = cx ? await cxLiberou(db, cx, marcas[g]) : false;
