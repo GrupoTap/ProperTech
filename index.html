@@ -2072,14 +2072,14 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   Chave de volta so destas tres: localStorage pcf_v190 = 'off' (a pcf_v188 desliga as cinco).
 -->
 <!--
-  PCF_VNOVO1067 · A OS DE INSPECAO DA COLETA AVULSA DIRETO NO BANCO · SQL INSPECAO_DIRETO (roda ANTES) · o Apps Script nao muda.
+  PCF_V191 · A OS DE INSPECAO DA COLETA AVULSA DIRETO NO BANCO · SQL INSPECAO_DIRETO (roda ANTES) · o Apps Script nao muda.
   ProperCare-backlog#1067 (1a entrega; parte 6 da #1059). Na primeira foto da inspecao sem OS o app abre (ou acha) a OS do dia daquele cliente: era
   uma ida ao Apps Script que segurava a foto por 20 s ou mais. Agora o banco responde na hora; a planilha recebe por tras da tela. Vale na coleta e
   na fila de fotos guardada sem sinal (pelo dia da coleta). Banco sem resposta, desligado ou cliente sem cadastro = a chamada de antes.
-  Bloco X1067 no fim do body; uma linha nova no PF166 (a foto confirma depois de a OS nova chegar a planilha, no maximo 20 s). Chave de volta: localStorage pcf_vNOVO1067 = 'off'.
+  Bloco X1067 no fim do body; uma linha nova no PF166 (a foto confirma depois de a OS nova chegar a planilha, no maximo 20 s). Chave de volta: localStorage pcf_v191 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V190</title>
-<meta name="app-build" content="PCF_V190" data-date="2026-12-30">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V191</title>
+<meta name="app-build" content="PCF_V191" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -50671,7 +50671,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
         return fora(e, up.erro);
       }
       marcar(e, function (x) { x.cmSubiu = 1; return x; });
-      if (window.X1067) await X1067.naPlanilha(b.os_id);      // PCF_VNOVO1067 (#1067) — linha nova: a OS recém-nascida chega à planilha antes da foto
+      if (window.X1067) await X1067.naPlanilha(b.os_id);      // PCF_V191 (#1067) — linha nova: a OS recém-nascida chega à planilha antes da foto
       var cf = await rpc('pc_coleta_midia_confirmar', { p: { uid: b.cm_uid, quem: 'pagina', vis: visivel() } }, tok);
       if (cf.rede) return adiar(e, cf.erro);
       if (!cf.ok) return fora(e, 'confirmar: ' + cf.erro);
@@ -54196,10 +54196,10 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF V189 ████ -->
-<!-- ████ INICIO PCF VNOVO1067 · ⚡ A OS DE INSPEÇÃO SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1067 ████ -->
+<!-- ████ INICIO PCF V191 · ⚡ A OS DE INSPEÇÃO SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1067 ████ -->
 <script id="x1067Js">
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   PCF VNOVO1067 — ProperCare-backlog#1067 (1ª entrega; parte 6 da #1059) · SQL INSPECAO_DIRETO (roda ANTES). O Apps Script não muda.
+   PCF V191 — ProperCare-backlog#1067 (1ª entrega; parte 6 da #1059) · SQL INSPECAO_DIRETO (roda ANTES). O Apps Script não muda.
    Embrulha por FORA o pgpPostJson, só na ação abrirOSInspecao: a coleta avulsa (pgpGarantirOSInspecaoAvulsa) e as filas de fotos.
    1 · o banco acha a OS de inspeção do cliente aberta no dia, põe a máquina nela, ou cria a OS (pc_inspecao_abrir), e responde;
    2 · se gravou, uma ida ao Apps Script em segundo plano (saveOS com direto: true) só copia na planilha: ele não decide de novo. Perdeu-se? A
@@ -54207,12 +54207,12 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
    3 · a foto espera a OS nova chegar à planilha antes de se confirmar (por trás da tela, até 20 s); pelo Apps Script, leva o número da OS;
    4 · sem crachá, interruptor desligado, banco fora, cliente sem cadastro: a chamada de antes, com o MESMO identificador. Se o banco tinha
        gravado e só a resposta se perdeu, o Apps Script copia primeiro e acha a mesma OS.
-   Chave de volta: pcf_vNOVO1067 = off (localStorage), na hora. No banco (com o criar e editar OS do PCM): select public.pc_os_tela(false).
+   Chave de volta: pcf_v191 = off (localStorage), na hora. No banco (com o criar e editar OS do PCM): select public.pc_os_tela(false).
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   if (window.X1067 || typeof window.pgpPostJson !== 'function') return;
-  var X = window.X1067 = { versao: 'PCF VNOVO1067', chave: 'pcf_vNOVO1067', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], fila: Promise.resolve(), os: {}, esperaCopia: 20000, denovo: 3000 };
+  var X = window.X1067 = { versao: 'PCF V191', chave: 'pcf_v191', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], fila: Promise.resolve(), os: {}, esperaCopia: 20000, denovo: 3000 };
   var CAMPOS = ['cliente', 'machine_id', 'serial', 'tag', 'usuario', 'data_ref'];
   var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
 
@@ -54296,6 +54296,6 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   window.pgpPostJson.__x1067 = true;
 })();
 </script>
-<!-- ████ FIM PCF VNOVO1067 ████ -->
+<!-- ████ FIM PCF V191 ████ -->
 </body>
 </html>
