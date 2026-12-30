@@ -2045,7 +2045,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   PCF_VNOVO1064 · CONCLUIR E DECIDIR TAREFA DIRETO NO BANCO · SQL TAREFA_CAMPO (roda ANTES) · o Apps Script nao muda.
   ProperCare-backlog#1064 (parte 2 da #1059). O Concluir tarefa e o Sim/Nao deixam de esperar o Apps Script: o banco grava e responde na hora,
   com a regua do tecnico, o checklist, as fotos e as horas; a copia na planilha e os efeitos (fechar a OS, sinos, tempo) seguem com ele, por
-  tras da tela. Vale com sinal, pela fila do aparelho e com o app fechado (sw.js). Banco sem resposta, sem o SQL ou desligado = a chamada de
+  tras da tela. Vale com sinal, pela fila do aparelho e com o app fechado (sw.js). Banco sem resposta ou desligado = a chamada de
   antes. Bloco X1064 no fim do body; 1 linha mudada no ENVREG_V1 (a copia conta com nome proprio, para medir).
   Chave de volta: localStorage pcf_vNOVO1064 = 'off'.
 -->
@@ -53474,8 +53474,9 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
        escritório, de formulário, bloqueada. As respostas do checklist, as fotos e as horas vão junto;
    2 · a MESMA ação vai ao Apps Script em segundo plano, marcada (direto: true): ele só copia na planilha e roda os efeitos (fechar a OS, sinos,
        tempo da tarefa), sem decidir de novo. Perdeu-se? A próxima ação dele que grava tarefas, ou o acionador de 5 min, faz o mesmo;
-   3 · sem crachá, sem o SQL, interruptor desligado, banco fora, a lista vindo da planilha, ou assumir/liberar/abrir desta OS ainda indo ao
+   3 · sem crachá, interruptor desligado, banco fora, a lista vindo da planilha, ou assumir/liberar/abrir desta OS ainda indo ao
        Apps Script: a chamada de antes, com o mesmo pedido (repetir não grava duas vezes).
+   ⚠ O SQL roda ANTES: a função já existe no ar (é a do PCM) e, sem este SQL, ela ignora a origem e o checklist de quem também usa o PCM.
    "Sistema ocupado" do Apps Script não é veredito: a conclusão fica na fila do aparelho (até 2 h) em vez de ir para "Conferir".
    A sentinela da leitura compara o banco com a planilha: enquanto a cópia não termina ela espera (a marca fica no aparelho: vale depois do F5).
    Chave de volta: pcf_vNOVO1064 = off (localStorage), na hora. No banco (PCM e PCF juntos): select public.pc_tarefa_tela(false).
@@ -53495,7 +53496,11 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
   function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
   function espera(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
-  function guarda(ms) { try { if (ms) localStorage.setItem(X.chave + '_copia', String(Date.now() + ms)); else localStorage.removeItem(X.chave + '_copia'); } catch (e) {} }
+  var marca = '';       // só apaga a marca que esta aba pôs: outra aba pode estar copiando
+  function guarda(ms) {
+    var k = X.chave + '_copia';
+    try { if (ms) localStorage.setItem(k, marca = String(Date.now() + ms)); else if (localStorage.getItem(k) === marca) localStorage.removeItem(k); } catch (e) {}
+  }
   function guardada() { try { return Number(localStorage.getItem(X.chave + '_copia') || 0) > Date.now(); } catch (e) { return false; } }
   // o app fechado também grava direto (sw.js): a marca dele fica no IndexedDB
   async function guardadaSw() { try { return Number(await pgpIdbGet('cfg::td_copia') || 0) > Date.now(); } catch (e) { return false; } }
@@ -53549,20 +53554,26 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (d.status !== 'ok' && (!d.error || /^Sistema ocupado/.test(d.error))) return null;            // o Apps Script sabe destravar o banco atrasado
     return d;
   }
-  // há quanto tempo esta tarefa só ouve "Sistema ocupado"? (ou apaga a conta, com fim)
+  // há quanto tempo esta tarefa só ouve "Sistema ocupado"? (ou apaga a conta, com fim). 30 min sem tentar: a conta recomeça
   function ocupadaHa(p, fim) {
     try {
       var k = X.chave + '_ocupado', m = JSON.parse(localStorage.getItem(k) || '{}'), c = p.os_id + '|' + p.tarefa_id, ag = Date.now();
       if (fim && !m[c]) return 0;
-      if (fim) delete m[c]; else m[c] = m[c] || ag;
+      if (fim) delete m[c]; else m[c] = { de: m[c] && ag - m[c].ate < 1800000 ? m[c].de : ag, ate: ag };
       localStorage.setItem(k, JSON.stringify(m));
-      return fim ? 0 : ag - m[c];
+      return fim ? 0 : ag - m[c].de;
     } catch (e) { return 0; }
   }
   // a chamada de antes. "Sistema ocupado" não é veredito: a conclusão fica na fila do aparelho; passou de 2 h ocupado, vai para "Conferir", como antes
   async function antes(eu, args) {
     try { var r = await posta.apply(eu, args); ocupadaHa(args[1], true); return r; }
-    catch (e) { if (e && e.permanent && /^Sistema ocupado/.test(String(e.message || '')) && ocupadaHa(args[1]) < 7200000) { e.permanent = false; e.serverStatus = ''; e.pf167Espera = true; } throw e; }
+    catch (e) {
+      if (e && e.permanent) {
+        if (/^Sistema ocupado/.test(String(e.message || '')) && ocupadaHa(args[1]) < 7200000) { e.permanent = false; e.serverStatus = ''; e.pf167Espera = true; }
+        else ocupadaHa(args[1], true);      // veredito: a conta acaba aqui
+      }
+      throw e;
+    }
   }
   // a cópia na planilha e os efeitos, uma ida por vez, sem ninguém esperando
   function avisar(t, tipo) { try { if (typeof pfToast === 'function') pfToast(t, tipo); } catch (e) {} }

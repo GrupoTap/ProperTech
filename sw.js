@@ -931,15 +931,16 @@ async function tdGravar(c, rec) {
   if (r.d.status !== 'ok' && (!r.d.error || /^Sistema ocupado/.test(r.d.error))) return null;   // desligada, ou o banco atrasado (o Apps Script sabe destravar)
   return { ok: r.d.status === 'ok', d: r.d, http: 200 };
 }
+let tdAntes = 0;                                                  // a marca que havia: de outra OS cuja cópia não foi
 async function tdMarca(ate) {
   const db = await idbAbrir('proper_pcf_idb', 'photos');
   if (!db) return;
-  try { const st = db.transaction('photos', 'readwrite').objectStore('photos'); await rq(ate ? st.put(ate, 'cfg::td_copia') : st.delete('cfg::td_copia')); }
+  try { const st = db.transaction('photos', 'readwrite').objectStore('photos'); tdAntes = Number(await rq(st.get('cfg::td_copia'))) || 0; await rq(ate > Date.now() ? st.put(ate, 'cfg::td_copia') : st.delete('cfg::td_copia')); }
   catch (e) {} finally { try { db.close(); } catch (e) {} }
 }
-// feita = foi pelo caminho antigo, que já deixou a planilha em dia
+// feita = foi pelo caminho antigo, que já deixou a planilha em dia: volta a marca que havia
 async function tdCopiar(cfg, rec, t0, feita) {
-  if (feita) { await tdMarca(0); return; }
+  if (feita) { await tdMarca(tdAntes); return; }
   if (Date.now() - t0 > ORCAMENTO_MS) return;                     // sem tempo: o acionador copia
   try {
     const r = await postarGas(cfg.url, Object.assign({}, rec.body || {}, { action: rec.action, key: cfg.key, direto: true }), 60000);
