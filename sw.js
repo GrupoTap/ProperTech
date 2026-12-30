@@ -9,7 +9,7 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v181';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
+const CACHE = CACHE_BASE + 'v183';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
 // antes: 'v169'  // 03/12/2026 — par do PCF_V167 (📥 o Concluir grava na caixa do banco: Recebido na hora — ProperCare-backlog#386). Sem bump, o celular serve o V166 do cache.
 // antes: 'v168'  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
 // antes: 'v167'  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
@@ -105,6 +105,7 @@ const CACHE = CACHE_BASE + 'v181';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V182 ↔  propertech-v179  (24/12 — 🔒 o jsPDF de reserva do cdnjs só roda se for a versão conferida — ProperCare-backlog#362)
 //        PCF_V183 ↔  propertech-v180  (26/12 — 🗂 o visual antigo sai: só o de cartões — ProperCare-backlog#309)
 //        PCF_V184 ↔  propertech-v181  (28/12 — 🤫 "aguardando o servidor" só para quem está esperando — ProperCare-backlog#1062)
+//        PCF_V185 ↔  propertech-v182  (29/12 — 📄 o PDF da coleta sobe direto ao depósito coleta-pdf, sem esperar o Apps Script — ProperCare-backlog#387)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)
@@ -673,8 +674,16 @@ function cmBlob(b64, mime) {
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   return new Blob([u8], { type: mime });
 }
+// propertech-v182 (ProperCare-backlog#387): o PDF da coleta (corpo com `cm_pdf`) usa a MESMA bomba — o corpo do salvarPdfDrive sem o PDF,
+// no depósito que o banco disser (coleta-pdf). A régua é a da página (bloco PF166 do PCF); recusa ⇒ `cm_fora` e o drenarPcf manda ao Apps Script.
+// A lista de campos é a FX_CAMPOS_PDF (o PDF dos formulários, mais abaixo): uma só. A foto vai na frente do PDF (drenarCm).
 function cmMeta(b) {
   const m = {};
+  if (b && b.cm_pdf) {   // propertech-v182 (#387) — linhas novas
+    m.acao = 'salvarPdfDrive';
+    FX_CAMPOS_PDF.forEach((k) => { if (b[k] !== undefined && b[k] !== null && b[k] !== '') m[k] = String(b[k]).slice(0, 300); });
+    return m;
+  }
   ['clientName', 'os_id', 'id_os', 'osNumero', 'maquina_id', 'maquina_label', 'mime', 'fileName', 'attachmentType', 'caption',
    'entityType', 'entityId', 'createdBy', 'client_uid', 'tipo_visita'].forEach((k) => {
     if (b[k] !== undefined && b[k] !== null && b[k] !== '') m[k] = String(b[k]).slice(0, 300);
@@ -695,7 +704,8 @@ async function cmEnviarUm(c, b, b64, vis, ate) {
     let r, d = null;
     try {
       const ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(teto(120000)) : undefined;
-      r = await fetch(c.url + '/storage/v1/object/coleta-midia/' + String(rv.d.path), { method: 'POST', signal: ctl,
+      const dep = (b.cm_pdf && rv.d.bucket === 'coleta-pdf') ? 'coleta-pdf' : 'coleta-midia';   // propertech-v182 (#387): o depósito que o banco disse — linha nova
+      r = await fetch(c.url + '/storage/v1/object/' + dep + '/' + String(rv.d.path), { method: 'POST', signal: ctl,   // propertech-v182 — linha mudada
         headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': mime, 'x-upsert': 'false' }, body: cmBlob(b64, mime) });
       const t = await r.text(); try { d = JSON.parse(t); } catch (e) {}
     } catch (e) { return { rede: true, erro: 'rede' }; }
@@ -718,6 +728,10 @@ async function drenarCm(c, t0, placar) {
   try {
     const chaves = await rq(db.transaction('photos', 'readonly').objectStore('photos')
       .getAllKeys(IDBKeyRange.bound('dqi::', 'dqi::￿')));
+    // propertech-v182 (#387): a foto vai na frente do PDF (arquivo grande não segura as fotos atrás dele) — linhas novas
+    const _pdfK = {};
+    for (const k of chaves) { try { const r0 = await rq(db.transaction('photos', 'readonly').objectStore('photos').get(k)); if (r0 && r0.body && r0.body.cm_pdf) _pdfK[k] = 1; } catch (e) {} }
+    chaves.sort((a, b) => (_pdfK[a] ? 1 : 0) - (_pdfK[b] ? 1 : 0));
     let jan = null;
     try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
     for (const k of chaves) {
@@ -733,6 +747,9 @@ async function drenarCm(c, t0, placar) {
       const b = rec.body;
       const tipo = String(b.tipo_visita || b.tipoVisita || rec.tipoVisita || '').toLowerCase();
       if (!b.os_id && !b.id_os && (!tipo || tipo.indexOf('insp') >= 0) && (b.clientName || b.cliente)) continue;   // a OS de inspeção é com a página (V78/A5)
+      // propertech-v182 (#387) — linhas novas: a chave do PDF desligada no aparelho ⇒ o drenarPcf manda ao Apps Script; sem tempo para um arquivo grande ⇒ fica
+      if (b.cm_pdf && c.pdf === false) { rec.cm_fora = 'chave do PDF desligada no aparelho'; await rq(st.put(rec, k)); continue; }
+      if (b.cm_pdf && t0 + ORCAMENTO_MS * 0.6 - Date.now() < 45000) { placar.sobrou = true; continue; }
       rec.lease_por = 'sw'; rec.lease_ate = Date.now() + LEASE_MS;
       await rq(st.put(rec, k));
       const b64 = rec.blobKey ? await rq(db.transaction('photos', 'readonly').objectStore('photos').get(rec.blobKey)) : null;
@@ -755,6 +772,58 @@ async function drenarCm(c, t0, placar) {
         await rq(st.put(atual, k));
       }
       if (res.rede) { placar.falhaRede = true; break; }   // sem rede: para e deixa o navegador tentar de novo
+    }
+  } finally { try { db.close(); } catch (e) {} }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// PCF_V186 / propertech-v183 (29/12/2026) — O PEDIDO DO PDF DA COLETA TAMBÉM SAI COM O APP FECHADO. ProperCare-backlog#387 (parte 4).
+// O ✅ Concluir guarda o pedido em `srel::<uid>` (bloco PFREL da página); depois que as fotos dele subiram, o SW o manda à Edge Function
+// `coleta-pdf`, que monta o PDF e grava no depósito. O SW não monta PDF: recusa ⇒ `fora` no registro e a página monta quando abrir.
+// Mesma trava ('proper-rel') e mesmo corpo da página (PFREL.pedido): as fotos vão só com a identidade.
+// ════════════════════════════════════════════════════════════════════════════
+async function drenarRel(c, t0, placar) {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return;
+  const loja = (m) => db.transaction('photos', m).objectStore('photos');
+  try {
+    const ks = await rq(loja('readonly').getAllKeys(IDBKeyRange.bound('srel::', 'srel::￿')));
+    if (!ks.length) return;
+    const naFila = {}, antes = {};   // foto ainda no aparelho, ou um PDF anterior da mesma máquina ⇒ o pedido espera (na OS vale o último a chegar)
+    const mesma = (b) => b.maquina_id && ['os_id', 'maquina_id', 'fileName', 'categoria'].map((x) => String(b[x] || '')).join('|');
+    for (const k of await rq(loja('readonly').getAllKeys(IDBKeyRange.bound('dqi::', 'dqi::￿')))) {
+      const d = await rq(loja('readonly').get(k)); if (d && d.body && d.body.cm_uid) { naFila[d.body.cm_uid] = 1; if (d.body.cm_pdf && mesma(d.body)) antes[mesma(d.body)] = d.body.cm_uid; }
+    }
+    let jan = null;
+    try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
+    for (const k of ks) {
+      const resta = t0 + ORCAMENTO_MS - Date.now();
+      if (resta < 45000) { placar.sobrou = true; break; }
+      const reg = await rq(loja('readonly').get(k));
+      if (!reg || reg.fora || reg.sub !== String(c.sub || '')) continue;                    // é com a página
+      if (reg.lease && reg.lease > Date.now()) { placar.adiado = true; continue; }          // a página está mandando este
+      const ant = mesma(reg.item) && antes[mesma(reg.item)];
+      if (reg.uids.some((u) => naFila[u]) || (ant && ant !== reg.uid)) continue;   // a foto que ficou é com a página (ou o envio dela já pediu nova volta): repetir aqui seria um laço
+      reg.lease = Date.now() + LEASE_MS + 20000;
+      await rq(loja('readwrite').put(reg, k));
+      const meta = { acao: 'salvarPdfDrive' };
+      FX_CAMPOS_PDF.forEach((f) => { const v = reg.item[f]; if (v !== undefined && v !== null && v !== '') meta[f] = String(v).slice(0, 300); });
+      const fotos = reg.dados.fotos.map((f, i) => Object.assign({}, f, { dataUrl: undefined, uid: reg.uids[i] }));
+      let r = null, d = null;
+      try {
+        r = await fetch(c.url + '/functions/v1/coleta-pdf', { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(resta - 5000) : undefined,
+          headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid: reg.uid, desenho: reg.desenho, agora: reg.ts, quem: 'sw', vis: jan > 0, meta, dados: Object.assign({}, reg.dados, { fotos }) }) });
+        d = await r.json().catch(() => null);
+      } catch (e) { r = null; }
+      if (d && d.ok === true) { await rq(loja('readwrite').delete(k)); placar.n++; continue; }
+      if (!(await rq(loja('readonly').get(k)))) continue;   // a página trocou este pedido por um mais novo
+      delete reg.lease;
+      if (self.navigator.onLine !== false) reg.tent = Math.min((reg.tent || 0) + 1, 7);   // a página decide a última
+      if (r && r.status < 500 && !(d && d.passa)) reg.fora = String((d && d.motivo) || ('HTTP ' + r.status)).slice(0, 160);
+      else { reg.sw_erro = r ? String((d && d.motivo) || ('HTTP ' + r.status)) : 'rede'; placar.falhaRede = true; }
+      await rq(loja('readwrite').put(reg, k));
+      if (!r && self.navigator.onLine === false) break;
     }
   } finally { try { db.close(); } catch (e) {} }
 }
@@ -963,6 +1032,10 @@ async function drenarTudo() {
   }
   const b = await comLock('proper-dq', () => drenarPcf(cfg, t0, placar));
   if (b && b.pulou) placar.adiado = true;
+  if (cs) {   // propertech-v183 (#387): por último, o pedido do PDF (as fotos dele já subiram) — linhas novas
+    try { const rl = await comLock('proper-rel', () => drenarRel(cs, t0, placar)); if (rl && rl.pulou) placar.adiado = true; }
+    catch (e) { placar.falhaRede = true; }
+  }
   if (placar.n) {
     try {
       const cs = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
