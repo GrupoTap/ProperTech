@@ -9,7 +9,7 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v182';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
+const CACHE = CACHE_BASE + 'v183';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
 // antes: 'v169'  // 03/12/2026 — par do PCF_V167 (📥 o Concluir grava na caixa do banco: Recebido na hora — ProperCare-backlog#386). Sem bump, o celular serve o V166 do cache.
 // antes: 'v168'  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
 // antes: 'v167'  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
@@ -776,6 +776,58 @@ async function drenarCm(c, t0, placar) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
+// PCF_V186 / propertech-v183 (29/12/2026) — O PEDIDO DO PDF DA COLETA TAMBÉM SAI COM O APP FECHADO. ProperCare-backlog#387 (parte 4).
+// O ✅ Concluir guarda o pedido em `srel::<uid>` (bloco PFREL da página); depois que as fotos dele subiram, o SW o manda à Edge Function
+// `coleta-pdf`, que monta o PDF e grava no depósito. O SW não monta PDF: recusa ⇒ `fora` no registro e a página monta quando abrir.
+// Mesma trava ('proper-rel') e mesmo corpo da página (PFREL.pedido): as fotos vão só com a identidade.
+// ════════════════════════════════════════════════════════════════════════════
+async function drenarRel(c, t0, placar) {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return;
+  const loja = (m) => db.transaction('photos', m).objectStore('photos');
+  try {
+    const ks = await rq(loja('readonly').getAllKeys(IDBKeyRange.bound('srel::', 'srel::￿')));
+    if (!ks.length) return;
+    const naFila = {}, antes = {};   // foto ainda no aparelho, ou um PDF anterior da mesma máquina ⇒ o pedido espera (na OS vale o último a chegar)
+    const mesma = (b) => b.maquina_id && ['os_id', 'maquina_id', 'fileName', 'categoria'].map((x) => String(b[x] || '')).join('|');
+    for (const k of await rq(loja('readonly').getAllKeys(IDBKeyRange.bound('dqi::', 'dqi::￿')))) {
+      const d = await rq(loja('readonly').get(k)); if (d && d.body && d.body.cm_uid) { naFila[d.body.cm_uid] = 1; if (d.body.cm_pdf && mesma(d.body)) antes[mesma(d.body)] = d.body.cm_uid; }
+    }
+    let jan = null;
+    try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
+    for (const k of ks) {
+      const resta = t0 + ORCAMENTO_MS - Date.now();
+      if (resta < 45000) { placar.sobrou = true; break; }
+      const reg = await rq(loja('readonly').get(k));
+      if (!reg || reg.fora || reg.sub !== String(c.sub || '')) continue;                    // é com a página
+      if (reg.lease && reg.lease > Date.now()) { placar.adiado = true; continue; }          // a página está mandando este
+      const ant = mesma(reg.item) && antes[mesma(reg.item)];
+      if (reg.uids.some((u) => naFila[u]) || (ant && ant !== reg.uid)) continue;   // a foto que ficou é com a página (ou o envio dela já pediu nova volta): repetir aqui seria um laço
+      reg.lease = Date.now() + LEASE_MS + 20000;
+      await rq(loja('readwrite').put(reg, k));
+      const meta = { acao: 'salvarPdfDrive' };
+      FX_CAMPOS_PDF.forEach((f) => { const v = reg.item[f]; if (v !== undefined && v !== null && v !== '') meta[f] = String(v).slice(0, 300); });
+      const fotos = reg.dados.fotos.map((f, i) => Object.assign({}, f, { dataUrl: undefined, uid: reg.uids[i] }));
+      let r = null, d = null;
+      try {
+        r = await fetch(c.url + '/functions/v1/coleta-pdf', { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(resta - 5000) : undefined,
+          headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid: reg.uid, desenho: reg.desenho, agora: reg.ts, quem: 'sw', vis: jan > 0, meta, dados: Object.assign({}, reg.dados, { fotos }) }) });
+        d = await r.json().catch(() => null);
+      } catch (e) { r = null; }
+      if (d && d.ok === true) { await rq(loja('readwrite').delete(k)); placar.n++; continue; }
+      if (!(await rq(loja('readonly').get(k)))) continue;   // a página trocou este pedido por um mais novo
+      delete reg.lease;
+      if (self.navigator.onLine !== false) reg.tent = Math.min((reg.tent || 0) + 1, 7);   // a página decide a última
+      if (r && r.status < 500 && !(d && d.passa)) reg.fora = String((d && d.motivo) || ('HTTP ' + r.status)).slice(0, 160);
+      else { reg.sw_erro = r ? String((d && d.motivo) || ('HTTP ' + r.status)) : 'rede'; placar.falhaRede = true; }
+      await rq(loja('readwrite').put(reg, k));
+      if (!r && self.navigator.onLine === false) break;
+    }
+  } finally { try { db.close(); } catch (e) {} }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
 // PCF_V167 / propertech-v169 (03/12/2026) — A VISITA VAI PARA A CAIXA DO BANCO TAMBÉM COM O APP FECHADO. ProperCare-backlog#386 (P3 da #382).
 // O drenarDados manda savePreventiva / saveVisit para a caixa coleta_envio (rpc pc_coleta_enviar, quem 'sw' e se havia tela visível — o
 // comprovante do 2º plano fica no BANCO) em vez do Apps Script; o banco responde na hora e o GAS aplica. Feito ⇒ `sqd::` como sempre +
@@ -979,6 +1031,10 @@ async function drenarTudo() {
   }
   const b = await comLock('proper-dq', () => drenarPcf(cfg, t0, placar));
   if (b && b.pulou) placar.adiado = true;
+  if (cs) {   // propertech-v183 (#387): por último, o pedido do PDF (as fotos dele já subiram) — linhas novas
+    try { const rl = await comLock('proper-rel', () => drenarRel(cs, t0, placar)); if (rl && rl.pulou) placar.adiado = true; }
+    catch (e) { placar.falhaRede = true; }
+  }
   if (placar.n) {
     try {
       const cs = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
