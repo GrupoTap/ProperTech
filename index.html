@@ -2049,15 +2049,15 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   Linhas mudadas so no bloco PF166 (declaradas la). Chave de volta so do PDF: localStorage pcf_pdf_cm = 'off'.
 -->
 <!--
-  PCF_VNOVO1064 · CONCLUIR E DECIDIR TAREFA DIRETO NO BANCO · SQL TAREFA_CAMPO (roda ANTES) · o Apps Script nao muda.
+  PCF_V188 · CONCLUIR E DECIDIR TAREFA DIRETO NO BANCO · SQL TAREFA_CAMPO (roda ANTES) · o Apps Script nao muda.
   ProperCare-backlog#1064 (parte 2 da #1059). O Concluir tarefa e o Sim/Nao deixam de esperar o Apps Script: o banco grava e responde na hora,
   com a regua do tecnico, o checklist, as fotos e as horas; a copia na planilha e os efeitos (fechar a OS, sinos, tempo) seguem com ele, por
   tras da tela. Vale com sinal, pela fila do aparelho e com o app fechado (sw.js). Banco sem resposta ou desligado = a chamada de
   antes. Bloco X1064 no fim do body; 1 linha mudada no ENVREG_V1 (a copia conta com nome proprio, para medir).
-  Chave de volta: localStorage pcf_vNOVO1064 = 'off'.
+  Chave de volta: localStorage pcf_v188 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V187</title>
-<meta name="app-build" content="PCF_V187" data-date="2026-12-30">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V188</title>
+<meta name="app-build" content="PCF_V188" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -2164,7 +2164,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
         if (s.length > 6000) s = s.slice(0, 4000) + ' ' + s.slice(-2000);
         var m = s.match(/"action"\s*:\s*"([A-Za-z0-9_]{1,60})"/) || s.match(/(?:^|&)action=([A-Za-z0-9_]{1,60})/);
         if (m) r.acao = m[1];
-        if (/^(updateTarefaStatus|resolverDecisao)$/.test(r.acao || '') && /"direto"\s*:\s*true/.test(s)) r.acao += ':copia';   // PCF_VNOVO1064 (#1064): a ida de segundo plano, que ninguém espera — linha nova
+        if (/^(updateTarefaStatus|resolverDecisao)$/.test(r.acao || '') && /"direto"\s*:\s*true/.test(s)) r.acao += ':copia';   // PCF_V188 (#1064): a ida de segundo plano, que ninguém espera — linha nova
         var ks = ['visit_id', 'visitId', 'form_uid', 'os_id', 'osId'];
         for (var i = 0; i < ks.length && !r.ref; i++) {
           var mr = s.match(new RegExp('"' + ks[i] + '"\\s*:\\s*"([^"\\\\]{1,80})"'));
@@ -53825,10 +53825,10 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF V187 ████ -->
-<!-- ████ INICIO PCF VNOVO1064 · ⚡ CONCLUIR E DECIDIR SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1064 ████ -->
+<!-- ████ INICIO PCF V188 · ⚡ CONCLUIR E DECIDIR SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1064 ████ -->
 <script id="x1064Js">
 /* ═══════════════════════════════════════════════════════════════════════════════════
-   PCF VNOVO1064 — ProperCare-backlog#1064 (parte 2 da #1059) · SQL TAREFA_CAMPO (roda ANTES). O Apps Script não muda (é o da #1025).
+   PCF V188 — ProperCare-backlog#1064 (parte 2 da #1059) · SQL TAREFA_CAMPO (roda ANTES). O Apps Script não muda (é o da #1025).
    Embrulha por FORA o pgpPostJson: concluir tarefa (updateTarefaStatus "completo") e responder decisão (resolverDecisao) respondem direto do
    banco. As telas não mudam. Vale para o toque e para a fila do aparelho (pgpFlushPending); com o app fechado, o sw.js faz o mesmo.
    1 · o banco grava e responde (pc_tarefa_gravar, origem "campo"), com a régua do técnico e as mesmas recusas: tarefa de outra pessoa, do
@@ -53840,12 +53840,12 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
    ⚠ O SQL roda ANTES: a função já existe no ar (é a do PCM) e, sem este SQL, ela ignora a origem e o checklist de quem também usa o PCM.
    "Sistema ocupado" do Apps Script não é veredito: a conclusão fica na fila do aparelho (até 2 h) em vez de ir para "Conferir".
    A sentinela da leitura compara o banco com a planilha: enquanto a cópia não termina ela espera (a marca fica no aparelho: vale depois do F5).
-   Chave de volta: pcf_vNOVO1064 = off (localStorage), na hora. No banco (PCM e PCF juntos): select public.pc_tarefa_tela(false).
+   Chave de volta: pcf_v188 = off (localStorage), na hora. No banco (PCM e PCF juntos): select public.pc_tarefa_tela(false).
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   if (window.X1064 || typeof window.pgpPostJson !== 'function' || typeof PCL === 'undefined') return;
-  var X = window.X1064 = { versao: 'PCF VNOVO1064', chave: 'pcf_vNOVO1064', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0, recusa: 0 }, erros: [], fila: Promise.resolve() };
+  var X = window.X1064 = { versao: 'PCF V188', chave: 'pcf_v188', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0, recusa: 0 }, erros: [], fila: Promise.resolve() };
   var COMUM = ['os_id', 'tarefa_id', 'usuario'];
   var OP = {
     updateTarefaStatus: { op: 'concluir', campos: COMUM.concat('status', 'observacao', 'respostas_json', 'hora_inicio_estimada', 'hora_fim_estimada') },
@@ -53998,6 +53998,6 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   try { if (_pcfPcCfg) { _pcfPcCfg = false; _pcfPcConfigurar(); } } catch (e) { nota(e, 'conferência'); }     // já configurado na abertura: de novo, com a espera
 })();
 </script>
-<!-- ████ FIM PCF VNOVO1064 ████ -->
+<!-- ████ FIM PCF V188 ████ -->
 </body>
 </html>
