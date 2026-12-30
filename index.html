@@ -2055,6 +2055,13 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   na fila de fotos guardada sem sinal (pelo dia da coleta). Banco sem resposta, desligado ou cliente sem cadastro = a chamada de antes.
   Bloco X1067 no fim do body; uma linha nova no PF166 (a foto confirma depois de a OS nova chegar a planilha, no maximo 20 s). Chave de volta: localStorage pcf_vNOVO1067 = 'off'.
 -->
+<!--
+  PCF_VNOVO1067 · O CADASTRO DO CAMPO DIRETO NO BANCO · SQL CADASTRO_CAMPO (roda ANTES) · o Apps Script nao muda.
+  ProperCare-backlog#1067 (2a entrega; parte 6 da #1059). O cadastro rapido de maquina, as pecas da inspecao e os dados do cliente gravam direto no
+  banco, com as regras de la; a planilha recebe por tras da tela, pela mesma ida que o PCM usa. O que gera pedido de correcao de cadastro segue pelo
+  Apps Script. Cliente novo na 1a foto nasce no banco e a OS dele tambem. Bloco X1067C no fim do body; no bloco X1067, a pergunta ao banco virou peca
+  comum e ganhou a linha do cliente novo. Chave de volta: localStorage pcf_vNOVO1067_cadastro = 'off'.
+-->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V187</title>
 <meta name="app-build" content="PCF_V187" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
@@ -53854,30 +53861,34 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   }
   X.estado = function () { return { ligado: ligado(), pausado_ate: X.pausa > Date.now() ? new Date(X.pausa) : null, copias_em_voo: X.voo, conta: X.n, ultimo: X.ultimo }; };
 
-  // → a resposta do banco, ou null = siga pelo caminho de antes
-  async function noDireto(p, uid) {
-    var r = null, d = null, ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    function fora(motivo, pausa) { X.ultimo = motivo; if (pausa) X.pausa = Date.now() + pausa; return null; }
+  function noDireto(p, uid) {
     var corpo = { client_uid: uid };
     CAMPOS.forEach(function (k) { if (p[k] !== undefined && p[k] !== null) corpo[k] = String(p[k]); });
+    return X.pergunta('pc_inspecao_abrir', corpo, X).then(function (d) { return !d || d.status !== 'ok' || d.id_os ? d : null; });
+  }
+  // → a resposta do banco, ou null = siga pelo caminho de antes. "e" guarda o último motivo e a pausa de quem pergunta (esta entrega, ou o cadastro)
+  X.pergunta = async function (rpc, corpo, e) {
+    var r = null, d = null, ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    function fora(motivo, pausa) { e.ultimo = motivo; if (pausa) e.pausa = Date.now() + pausa; return null; }
+    e.resposta = null;
     try {
       r = await Promise.race([(async function () {
         var tok = await _pcfSupaToken();
         if (!tok) return { fora: 'sem crachá' };
-        var q = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/pc_inspecao_abrir', { method: 'POST', signal: ctl ? ctl.signal : undefined,
+        var q = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/' + rpc, { method: 'POST', signal: ctl ? ctl.signal : undefined,
           headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: corpo }) });
         return { http: q.status, ok: q.ok, txt: await q.text() };
       })(), espera(X.prazo).then(function () { return { demorou: true }; })]);
-    } catch (e) { return fora('sem resposta do banco', 90000); }
+    } catch (er) { return fora('sem resposta do banco', 90000); }
     if (r.demorou) { try { if (ctl) ctl.abort(); } catch (e) {} return fora('demorou', 90000); }     // sem rede até o banco: não faz cada foto esperar
     if (r.fora) return fora(r.fora);
     if (!r.ok) return fora('HTTP ' + r.http, r.http === 404 ? 1800000 : r.http >= 500 ? 90000 : 300000);
     try { d = JSON.parse(r.txt); } catch (e) { d = null; }
     if (!d || !d.status) return fora('resposta vazia');
-    X.ultimo = d.status + (d.motivo ? ': ' + d.motivo : '');
-    if (d.status === 'desligada') return fora(X.ultimo, /^(interruptor|m5|copia_parada|presa)$/.test(d.motivo) ? 300000 : 0);      // o resto é só deste pedido
-    return d.status !== 'ok' || d.id_os ? d : null;
-  }
+    e.resposta = d; e.ultimo = d.status + (d.motivo ? ': ' + d.motivo : '');
+    if (d.status === 'desligada') return fora(e.ultimo, /^(interruptor|m5|copia_parada|presa|nao_graduado)$/.test(d.motivo) ? 300000 : 0);      // o resto é só deste pedido
+    return d;
+  };
   // a cópia na planilha, uma ida por vez, sem ninguém esperando
   function copiar(j, uid) {
     X.voo++;
@@ -53897,6 +53908,8 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (action !== 'abrirOSInspecao' || !body || !ligado()) return posta.apply(this, arguments);
     var uid = novoId(), j = null;
     if (!semRede() && Date.now() >= X.pausa) { try { j = await noDireto(body, uid); } catch (e) { nota(e, 'banco'); j = null; } }
+    // cliente que ainda não tem cadastro: nasce no banco, só com o nome, e a OS dele em seguida (2ª entrega, bloco do cadastro)
+    if (!j && X.ultimo === 'desligada: cliente_novo' && window.X1067C) { try { if (await X1067C.clienteNovo(body.cliente)) { j = await noDireto(body, uid); if (!j) await X1067C.puxa(); } } catch (e) { nota(e, 'cliente novo'); } }
     if (!j) {
       X.n.antes++;
       try { return await posta.call(this, action, Object.assign({}, body, { client_uid: uid }), retries, onRetry, opts); }
@@ -53922,6 +53935,87 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   };
   try { Object.keys(posta).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = posta[k]; }); } catch (e) {}
   window.pgpPostJson.__x1067 = true;
+})();
+</script>
+<!-- ████ FIM PCF VNOVO1067 ████ -->
+<!-- ████ INICIO PCF VNOVO1067 · ⚡ O CADASTRO DO CAMPO DIRETO NO BANCO · ProperCare-backlog#1067 ████ -->
+<script id="x1067cJs">
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   PCF VNOVO1067 — ProperCare-backlog#1067 (2ª entrega; parte 6 da #1059) · SQL CADASTRO_CAMPO (roda ANTES). O Apps Script não muda.
+   Embrulha por FORA o pgpPostJson, em três ações: saveMachine (cadastro rápido), updateMachineParts (peças da inspeção) e saveClient (dados do cliente).
+   Vale para o envio direto e para a fila que a página drena; com o app fechado, o service worker segue pelo Apps Script.
+   1 · o banco grava com as regras de lá (pc_campo_maquina, pc_campo_pecas, pc_campo_cliente) e responde;
+   2 · se gravou, uma ida ao Apps Script em segundo plano (puxarClientesNovos, a mesma do PCM) copia na planilha. Perdeu-se? O acionador de 5 min faz o mesmo;
+   3 · o que gera pedido de correção (dado diferente do cadastro) responde "desligada" e vai pelo Apps Script; se a planilha ainda não tem o cliente, puxa antes;
+   4 · cliente novo na 1ª foto: nasce no banco, só com o nome, e a OS dele em seguida (chamado pelo bloco de cima).
+   Chave de volta: pcf_vNOVO1067_cadastro = off (localStorage), na hora. No banco: a linha campo_direto = false em cadastro_config.
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var X = window.X1067;
+  if (window.X1067C || !X || !X.pergunta || typeof window.pgpPostJson !== 'function') return;
+  var C = window.X1067C = { versao: 'PCF VNOVO1067', chave: 'pcf_vNOVO1067_cadastro', pausa: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], sujo: false, junta: 1500 };
+  var RPC = { saveMachine: 'pc_campo_maquina', updateMachineParts: 'pc_campo_pecas', saveClient: 'pc_campo_cliente' };
+  var posta = window.pgpPostJson, relogio = null, indo = null;
+
+  function nota(e, onde) { try { C.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (C.erros.length > 40) C.erros.shift(); } catch (x) {} }
+  function podeDireto() {
+    try { if (localStorage.getItem(C.chave) === 'off') return false; } catch (e) {}
+    try { if (navigator.onLine === false || (typeof pgpRedeBloqueada === 'function' && pgpRedeBloqueada())) return false; } catch (e) {}
+    return Date.now() >= C.pausa;
+  }
+  C.estado = function () { return { pausado_ate: C.pausa > Date.now() ? new Date(C.pausa) : null, falta_copiar: C.sujo, conta: C.n, ultimo: C.ultimo }; };
+
+  // a planilha recebe o que o banco gravou: uma ida por vez, sem ninguém esperando. As peças de quatro máquinas viram uma ida só
+  function puxa() {
+    clearTimeout(relogio); relogio = null;
+    if (indo) return indo.then(function () { return C.sujo ? puxa() : null; });
+    C.sujo = false;
+    indo = posta.call(window, 'puxarClientesNovos', {}, 0, null, { fundo: true, timeoutMs: 60000 }).catch(function (e) { C.sujo = true; nota(e, 'cópia'); }).then(function () { indo = null; });
+    return indo;
+  }
+  function puxaDepois() { C.sujo = true; clearTimeout(relogio); relogio = setTimeout(puxa, C.junta); }
+  C.puxa = puxa;
+
+  // → a resposta do banco, ou null = siga pelo Apps Script
+  async function noBanco(action, body, e) {      // "e" é só deste pedido: dois ao mesmo tempo não se misturam
+    var p = Object.assign({}, body);
+    if (action === 'saveMachine') { p = { machine: Object.assign({}, body.machine) }; delete p.machine.photos; delete p.machine.parts; }
+    delete p.pf144_direto;
+    var d = await X.pergunta(RPC[action], p, e);
+    C.ultimo = e.ultimo; if (e.pausa) C.pausa = e.pausa;
+    // sem resposta, ele pode ter gravado: a planilha confere antes de o Apps Script decidir sobre o mesmo cliente
+    if (/^(sem resposta|demorou)/.test(e.ultimo)) C.sujo = true;
+    if (!d || d.status !== 'ok') return null;
+    C.n.direto++;
+    try { if (d.mudou && typeof PCL !== 'undefined') PCL.aposEscrita(action, { status: 'ok', espelho: { ok: true, abas: [], ms: 0 } }); } catch (er) { nota(er, 'depois'); }
+    if (d.mudou) puxaDepois();
+    return d;
+  }
+  // a 1ª foto de um cliente que não tem cadastro. Nome com " · " traz o tipo da OS junto: quem separa é o Apps Script
+  C.clienteNovo = async function (nome) {
+    nome = String(nome || '').trim();
+    if (!nome || nome.indexOf(' · ') >= 0 || !podeDireto()) return false;
+    return !!(await noBanco('saveClient', { client: { nome: nome, origem: 'campo_inspecao' } }, {}));
+  };
+
+  // ⚠ SOBRESCREVE pgpPostJson
+  window.pgpPostJson = async function (action, body) {
+    if (!body || !(RPC[action] || action === 'abrirOSInspecao')) return posta.apply(this, arguments);
+    var d = null, e = {};
+    if (RPC[action] && podeDireto()) { try { d = await noBanco(action, body, e); } catch (er) { nota(er, 'banco'); } }
+    if (!d) {
+      if (RPC[action]) C.n.antes++;
+      // o Apps Script lê a planilha: o cliente que só o banco tem precisa estar lá antes, senão ele cria o segundo
+      if (action === 'saveClient' && (C.sujo || (e.resposta && e.resposta.puxar))) await puxa();
+      return posta.apply(this, arguments);
+    }
+    // o aviso do cadastro na tela, que o embrulho de dentro (PF144) daria com a resposta do Apps Script
+    try { if (d.v178 && body.origem === 'campo_ins' && window.PF144 && typeof PF144.avisar === 'function') PF144.avisar(d.v178); } catch (er) { nota(er, 'aviso'); }
+    return d;
+  };
+  try { Object.keys(posta).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = posta[k]; }); } catch (e) {}
+  window.pgpPostJson.__x1067c = true;
 })();
 </script>
 <!-- ████ FIM PCF VNOVO1067 ████ -->
