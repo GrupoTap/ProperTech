@@ -2049,6 +2049,14 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   antes. Bloco X1064 no fim do body; 1 linha mudada no ENVREG_V1 (a copia conta com nome proprio, para medir).
   Chave de volta: localStorage pcf_vNOVO1064 = 'off'.
 -->
+<!--
+  PCF_VNOVO1063 · ASSUMIR, LIBERAR E ABRIR TAREFA DIRETO NO BANCO · SQL TAREFA_POSSE (roda ANTES) · o Apps Script nao muda.
+  ProperCare-backlog#1063 (parte 1 da #1059). O toque em Assumir, "Assumir e abrir" e Liberar deixa de esperar o Apps Script: o banco grava e
+  responde na hora. Dois tecnicos na mesma tarefa: o segundo recebe a recusa com o nome de quem esta com ela. A abertura do formulario nao sai de
+  novo quando a pessoa acabou de assumir. Vale com sinal, pela fila do aparelho e com o app fechado (sw.js). Banco sem resposta ou desligado = a
+  chamada de antes. As tres entram no bloco X1064 (o do concluir): linhas novas e mudadas marcadas com #1063.
+  Chave de volta so destas tres: localStorage pcf_vNOVO1063 = 'off' (a pcf_vNOVO1064 desliga as cinco).
+-->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V186</title>
 <meta name="app-build" content="PCF_V186" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
@@ -53464,7 +53472,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V186 (PFREL) ████ -->
-<!-- ████ INICIO PCF VNOVO1064 · ⚡ CONCLUIR E DECIDIR SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1064 ████ -->
+<!-- ████ INICIO PCF VNOVO1064 · ⚡ CONCLUIR E DECIDIR SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1064 (e #1063: assumir, liberar e abrir) ████ -->
 <script id="x1064Js">
 /* ═══════════════════════════════════════════════════════════════════════════════════
    PCF VNOVO1064 — ProperCare-backlog#1064 (parte 2 da #1059) · SQL TAREFA_CAMPO (roda ANTES). O Apps Script não muda (é o da #1025).
@@ -53480,6 +53488,14 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
    "Sistema ocupado" do Apps Script não é veredito: a conclusão fica na fila do aparelho (até 2 h) em vez de ir para "Conferir".
    A sentinela da leitura compara o banco com a planilha: enquanto a cópia não termina ela espera (a marca fica no aparelho: vale depois do F5).
    Chave de volta: pcf_vNOVO1064 = off (localStorage), na hora. No banco (PCM e PCF juntos): select public.pc_tarefa_tela(false).
+   ───────────────────────────────────────────────────────────────────────────────────
+   PCF VNOVO1063 — ProperCare-backlog#1063 (parte 1 da #1059) · SQL TAREFA_POSSE (roda ANTES). Assumir, liberar e abrir formulário entram aqui:
+   mesma conversa com o banco, por outra função (pc_tarefa_posse). O que é só delas:
+   · a segunda ida ao Apps Script é a cópia do updateTarefaStatus (direto: true, sem status): ele leva à planilha tudo o que o banco guardou desta
+     OS e passa a OS aberta para em andamento. O assumirTarefa/liberarTarefa de lá decidiria de novo, sobre a planilha;
+   · uma ação desta OS por vez no banco: Concluir logo depois de Assumir espera o Assumir responder;
+   · abrir a tarefa que esta pessoa acabou de assumir não sai do aparelho: o assumir já gravou a abertura.
+   Chave de volta só delas: pcf_vNOVO1063 = off. No banco, uma por uma: m55_virada (assumir, liberar, abrir).
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -53488,13 +53504,20 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   var COMUM = ['os_id', 'tarefa_id', 'usuario'];
   var OP = {
     updateTarefaStatus: { op: 'concluir', campos: COMUM.concat('status', 'observacao', 'respostas_json', 'hora_inicio_estimada', 'hora_fim_estimada') },
-    resolverDecisao: { op: 'decidir', campos: COMUM.concat('valor') }
+    resolverDecisao: { op: 'decidir', campos: COMUM.concat('valor') },
+    // #1063
+    assumirTarefa: { op: 'assumir', rpc: 'pc_tarefa_posse', campos: COMUM.concat('forcar') },
+    liberarTarefa: { op: 'liberar', rpc: 'pc_tarefa_posse', campos: COMUM },
+    registrarAbertura: { op: 'abrir', rpc: 'pc_tarefa_posse', campos: COMUM }
   };
+  var vez = {}, minhas = X.minhas = {};      // #1063: a última ida ao banco de cada OS · as tarefas que esta pessoa acabou de assumir
+  X.chavePosse = 'pcf_vNOVO1063';
   var ORDEM = { assumirTarefa: 1, liberarTarefa: 1, registrarAbertura: 1, updateTarefaStatus: 1, resolverDecisao: 1 }, indo = {};   // o que ainda está indo ao Apps Script, por OS
   var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
 
   function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
   function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
+  function posse() { try { return localStorage.getItem(X.chavePosse) !== 'off'; } catch (e) { return true; } }      // #1063
   function espera(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   var marca = '';       // só apaga a marca que esta aba pôs: outra aba pode estar copiando
   function guarda(ms) {
@@ -53510,15 +53533,16 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     try { return !(Number(localStorage.getItem('pc_janela_ate') || 0) > Date.now()) && _pcfPcConfigurar() && PCL.disponivel() && PCL.atende('POST', 'getPipelineByOS', { os_id: 'x' }); }
     catch (e) { return false; }
   }
-  X.estado = function () { return { ligado: ligado(), leitura_no_banco: noBanco(), pausado_ate: X.pausa > Date.now() ? new Date(X.pausa) : null, copias_em_voo: X.voo, conta: X.n, ultimo: X.ultimo }; };
+  X.estado = function () { return { ligado: ligado(), posse: posse(), leitura_no_banco: noBanco(), pausado_ate: X.pausa > Date.now() ? new Date(X.pausa) : null, copias_em_voo: X.voo, conta: X.n, ultimo: X.ultimo }; };
   // o service worker não vê o localStorage: a chave de volta vai para onde ele lê
-  function contarSw() { try { pgpIdbSet('cfg::td', { ligado: ligado(), ts: Date.now() }).catch(function (e) { nota(e, 'cfg sw'); }); } catch (e) { nota(e, 'cfg sw'); } }
+  function contarSw() { try { pgpIdbSet('cfg::td', { ligado: ligado(), posse: posse(), ts: Date.now() }).catch(function (e) { nota(e, 'cfg sw'); }); } catch (e) { nota(e, 'cfg sw'); } }
   contarSw();
   document.addEventListener('visibilitychange', contarSw);
 
   function op(action, p) {
     var o = Object.prototype.hasOwnProperty.call(OP, action) ? OP[action] : null;
     if (!o || !p || p.direto || (o.op === 'concluir' && p.status !== 'completo')) return null;
+    if (o.rpc && !posse()) return null;                                                            // #1063
     // campo a mais é outra gravação: segue pelo caminho de antes
     return Object.keys(p).every(function (k) { return o.campos.indexOf(k) >= 0; }) ? o : null;
   }
@@ -53539,7 +53563,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
       r = await Promise.race([(async function () {
         var tok = await _pcfSupaToken();
         if (!tok) return { fora: 'sem crachá' };
-        var q = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/pc_tarefa_gravar', { method: 'POST', signal: ctl ? ctl.signal : undefined,
+        var q = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/' + (o.rpc || 'pc_tarefa_gravar'), { method: 'POST', signal: ctl ? ctl.signal : undefined,
           headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: corpo }) });
         return { http: q.status, ok: q.ok, txt: await q.text() };
       })(), espera(X.prazo).then(function () { return { demorou: true }; })]);
@@ -53578,9 +53602,13 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   // a cópia na planilha e os efeitos, uma ida por vez, sem ninguém esperando
   function avisar(t, tipo) { try { if (typeof pfToast === 'function') pfToast(t, tipo); } catch (e) {} }
   function copiar(action, p, j) {
+    if (j.copia === false) return;                                                                 // #1063: nada mudou, nada a levar
+    var posseira = !!OP[action].rpc;
+    if (posseira) { action = 'updateTarefaStatus'; p = { os_id: p.os_id, tarefa_id: p.tarefa_id, usuario: p.usuario }; }      // #1063: só a cópia
     X.voo++; guarda(480000);
     X.fila = X.fila.then(function () { return posta.call(window, action, Object.assign({}, p, { direto: true }), 0, null, { fundo: true, timeoutMs: 60000 }); }).then(function (r) {
       var fechou = r ? r.os_fechada : undefined, muda = false;
+      if (r && posseira) r.atrasada = false;                                                       // #1063: esse aviso é da conclusão; aqui a tarefa segue aberta mesmo
       if (j.os_fechada !== undefined && fechou !== undefined && fechou !== j.os_fechada) {
         muda = true; avisar(fechou ? '✅ A OS foi encerrada.' : '⚠ A OS NÃO foi encerrada: ainda há tarefa aberta.');
       }
@@ -53593,19 +53621,38 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     }).catch(function () {}).then(function () { X.voo--; });
   }
 
+  // #1063: a tarefa que esta pessoa assumiu há menos de 10 min (o assumir gravou a abertura e quem iniciou)
+  function anotarMinha(action, p, r) {
+    var c = p.os_id + '|' + p.tarefa_id;
+    if (action === 'assumirTarefa' && r && r.status === 'ok') minhas[c] = { usuario: p.usuario, ate: Date.now() + 600000 };
+    else if (action !== 'registrarAbertura') delete minhas[c];
+  }
+  function jaAberta(p) { var m = minhas[p.os_id + '|' + p.tarefa_id]; return !!m && m.usuario === p.usuario && m.ate > Date.now(); }
+  // #1063: uma de cada vez por OS. Só a ida ao banco segura a próxima (no máximo o prazo dela); a que segue pelo Apps Script fica anotada em `indo`
+  async function naVez(action, body, o, os) {
+    var anterior = vez[os], soltar, minha = vez[os] = new Promise(function (ok) { soltar = ok; }), j = null;
+    try {
+      if (anterior) await anterior;
+      if (o && o.op === 'abrir' && jaAberta(body)) return { status: 'ok', direto: true, copia: false, changed: false, os_id: body.os_id, tarefa_id: body.tarefa_id, local: true };
+      if (o && !semRede() && !(Date.now() < X.pausa) && !indo[os] && !atras(action, body) && noBanco()) {
+        try { j = await noDireto(o, body); } catch (e) { nota(e, 'banco'); j = null; }
+      }
+      if (!j) indo[os] = (indo[os] || 0) + 1;
+      return j;
+    } finally { if (vez[os] === minha) delete vez[os]; soltar(); }
+  }
+
   // ⚠ SOBRESCREVE pgpPostJson
   window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
     if (!Object.prototype.hasOwnProperty.call(ORDEM, action) || !body || !ligado()) return posta.apply(this, arguments);
-    var o = op(action, body), os = String(body.os_id || ''), j = null;
-    if (o && !semRede() && !(Date.now() < X.pausa) && !indo[os] && !atras(action, body) && noBanco()) {
-      try { j = await noDireto(o, body); } catch (e) { nota(e, 'banco'); j = null; }
-    }
+    var o = op(action, body), os = String(body.os_id || ''), j = await naVez(action, body, o, os);      // #1063: na vez
     if (!j) {
       if (o) X.n.antes++;
-      indo[os] = (indo[os] || 0) + 1;
-      try { return await (o ? antes(this, arguments) : posta.apply(this, arguments)); }
+      try { var r = await (o ? antes(this, arguments) : posta.apply(this, arguments)); anotarMinha(action, body, r); return r; }
       finally { if (!--indo[os]) delete indo[os]; }
     }
+    if (j.local) return j;                                                                         // #1063: já aberta por quem assumiu
+    if (j.status !== 'ok') try { PCL.aposEscrita(action, { status: j.status }); } catch (e) { nota(e, 'recusa'); }      // #1063: a próxima leitura vai ao banco e mostra de quem é a tarefa
     if (j.status !== 'ok') {
       if (opts && Array.isArray(opts.aceitarStatus) && opts.aceitarStatus.indexOf(j.status) >= 0) return j;
       X.n.recusa++;
@@ -53613,7 +53660,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
       er.permanent = true; er.serverStatus = j.status;
       throw er;
     }
-    X.n.direto++; ocupadaHa(body, true);
+    X.n.direto++; ocupadaHa(body, true); anotarMinha(action, body, j);
     try { PCL.aposEscrita(action, { status: 'ok', espelho: { ok: true, abas: [], ms: 0 } }); } catch (e) { nota(e, 'depois'); }
     copiar(action, Object.assign({}, body), j);
     return j;

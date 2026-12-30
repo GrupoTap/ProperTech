@@ -106,6 +106,7 @@ const CACHE = CACHE_BASE + 'v183';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V184 ↔  propertech-v181  (28/12 — 🤫 "aguardando o servidor" só para quem está esperando — ProperCare-backlog#1062)
 //        PCF_V185 ↔  propertech-v182  (29/12 — 📄 o PDF da coleta sobe direto ao depósito coleta-pdf, sem esperar o Apps Script — ProperCare-backlog#387)
 //        PCF_VNOVO1064 ↔  propertech-vNOVO1064  (30/12 — ⚡ concluir e decidir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1064)
+//        PCF_VNOVO1063 ↔  propertech-vNOVO1063  (30/12 — ⚡ assumir, liberar e abrir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1063)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)
@@ -620,7 +621,7 @@ async function drenarDados(cfg, t0, placar) {
         await rq(st.put({ id: rec.id, ts: rec.ts, action: rec.action, quando: Date.now() }, 'sqd::' + rec.h));
         await rq(st.delete(k));
         placar.n++;
-        if (td && tdServe(rec)) await tdCopiar(cfg, rec, t0, !_td);   // propertech-vNOVO1064 (#1064): a planilha e os efeitos, com o Apps Script
+        if (td && tdServe(rec)) await tdCopiar(cfg, rec, t0, !_td || _td.d.copia === false);   // propertech-vNOVO1064 (#1064): a planilha e os efeitos, com o Apps Script
       } else {
         const atual = await rq(st.get(k));
         if (atual) {
@@ -905,6 +906,11 @@ async function cxEnviar(c, rec, vis) {
 // Enquanto a cópia não é feita, a marca cfg::td_copia avisa a página: a conferência diária da leitura espera (vale 8 min).
 // ════════════════════════════════════════════════════════════════════════════
 const TD_OPS = { updateTarefaStatus: 'concluir', resolverDecisao: 'decidir' };
+// propertech-vNOVO1063 (#1063): assumir, liberar e abrir, por outra função do banco (pc_tarefa_posse). Só com a página nova já aberta uma vez e a chave
+// dela ligada (cfg::td.posse). A segunda ida é a cópia do updateTarefaStatus sem status: o Apps Script leva à planilha o que o banco guardou, sem decidir
+const TD_POSSE = { assumirTarefa: 'assumir', liberarTarefa: 'liberar', registrarAbertura: 'abrir' };
+let tdPosse = false;
+function tdEhPosse(rec) { return tdPosse && Object.prototype.hasOwnProperty.call(TD_POSSE, rec.action); }
 const TD_CAMPOS = ['os_id', 'tarefa_id', 'usuario', 'status', 'observacao', 'respostas_json', 'hora_inicio_estimada', 'hora_fim_estimada', 'valor'];
 async function tdCfgLer() {
   const db = await idbAbrir('proper_pcf_idb', 'photos');
@@ -912,21 +918,24 @@ async function tdCfgLer() {
   let c = null, x = null;
   try { const st = db.transaction('photos', 'readonly').objectStore('photos'); c = await rq(st.get('cfg::supa')); x = await rq(st.get('cfg::td')); }
   catch (e) { c = null; } finally { try { db.close(); } catch (e) {} }
+  tdPosse = !!(x && x.ligado === true && x.posse === true);       // #1063
   if (!x || x.ligado !== true || !c || !c.url || !c.anon || !c.tok) return null;   // a página desta versão ainda não abriu, ou a chave está desligada
   return (c.exp || 0) - Date.now() / 1000 > 120 ? c : null;       // crachá vencido: o SW não renova — caminho antigo
 }
 function tdServe(rec) {
   const b = rec.body || {};
+  if (tdEhPosse(rec)) return Object.keys(b).every((k) => k === 'os_id' || k === 'tarefa_id' || k === 'usuario' || (k === 'forcar' && rec.action === 'assumirTarefa'));   // #1063
   if (!Object.prototype.hasOwnProperty.call(TD_OPS, rec.action) || (rec.action === 'updateTarefaStatus' && b.status !== 'completo')) return false;
   return Object.keys(b).every((k) => TD_CAMPOS.indexOf(k) >= 0);   // campo a mais é outra gravação
 }
 function tdOcupado(rec, res) { return tdServe(rec) && /^Sistema ocupado/.test(String((res && res.d && res.d.error) || '')); }
 // → { ok, d, http } (o banco respondeu) ou null (o caminho antigo cuida)
 async function tdGravar(c, rec) {
-  const p = { op: TD_OPS[rec.action], origem: 'campo' }, b = rec.body || {};
+  const p = { op: TD_OPS[rec.action] || TD_POSSE[rec.action], origem: 'campo' }, b = rec.body || {};
+  if (b.forcar !== undefined) p.forcar = b.forcar;                // #1063
   TD_CAMPOS.forEach((k) => { if (k !== 'status' && b[k] !== undefined) p[k] = b[k]; });
   await tdMarca(Date.now() + 480000);
-  const r = await cmRpc(c, 'pc_tarefa_gravar', { p }, 15000);
+  const r = await cmRpc(c, tdEhPosse(rec) ? 'pc_tarefa_posse' : 'pc_tarefa_gravar', { p }, 15000);
   if (!r.ok || !r.d || !r.d.status) return null;
   if (r.d.status !== 'ok' && (!r.d.error || /^Sistema ocupado/.test(r.d.error))) return null;   // desligada, ou o banco atrasado (o Apps Script sabe destravar)
   return { ok: r.d.status === 'ok', d: r.d, http: 200 };
@@ -943,7 +952,8 @@ async function tdCopiar(cfg, rec, t0, feita) {
   if (feita) { await tdMarca(tdAntes); return; }
   if (Date.now() - t0 > ORCAMENTO_MS) return;                     // sem tempo: o acionador copia
   try {
-    const r = await postarGas(cfg.url, Object.assign({}, rec.body || {}, { action: rec.action, key: cfg.key, direto: true }), 60000);
+    const b = rec.body || {}, posse = tdEhPosse(rec);             // #1063: das três, só a cópia
+    const r = await postarGas(cfg.url, Object.assign({}, posse ? { os_id: b.os_id, tarefa_id: b.tarefa_id, usuario: b.usuario } : b, { action: posse ? 'updateTarefaStatus' : rec.action, key: cfg.key, direto: true }), 60000);
     if (r && r.ok) await tdMarca(0);
   } catch (e) {}
 }
