@@ -106,6 +106,7 @@ const CACHE = CACHE_BASE + 'v184';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V183 ↔  propertech-v180  (26/12 — 🗂 o visual antigo sai: só o de cartões — ProperCare-backlog#309)
 //        PCF_V184 ↔  propertech-v181  (28/12 — 🤫 "aguardando o servidor" só para quem está esperando — ProperCare-backlog#1062)
 //        PCF_V185 ↔  propertech-v182  (29/12 — 📄 o PDF da coleta sobe direto ao depósito coleta-pdf, sem esperar o Apps Script — ProperCare-backlog#387)
+//        PCF_VNOVO1067 ↔  propertech-vNOVO1067  (30/12 — ⚡ a OS de inspeção da coleta avulsa direto no banco — ProperCare-backlog#1067)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)

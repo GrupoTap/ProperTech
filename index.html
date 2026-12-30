@@ -2048,6 +2048,13 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   Sem OS, sem cracha, recusa do banco ou chave desligada: o envio de sempre, com o mesmo pdf_uid (nunca vira dois no Drive).
   Linhas mudadas so no bloco PF166 (declaradas la). Chave de volta so do PDF: localStorage pcf_pdf_cm = 'off'.
 -->
+<!--
+  PCF_VNOVO1067 · A OS DE INSPECAO DA COLETA AVULSA DIRETO NO BANCO · SQL INSPECAO_DIRETO (roda ANTES) · o Apps Script nao muda.
+  ProperCare-backlog#1067 (1a entrega; parte 6 da #1059). Na primeira foto da inspecao sem OS o app abre (ou acha) a OS do dia daquele cliente: era
+  uma ida ao Apps Script que segurava a foto por 20 s ou mais. Agora o banco responde na hora; a planilha recebe por tras da tela. Vale na coleta e
+  na fila de fotos guardada sem sinal (pelo dia da coleta). Banco sem resposta, desligado ou cliente sem cadastro = a chamada de antes.
+  Bloco X1067 no fim do body; nenhuma linha antiga mudada. Chave de volta: localStorage pcf_vNOVO1067 = 'off'.
+-->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V187</title>
 <meta name="app-build" content="PCF_V187" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
@@ -53816,5 +53823,98 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF V187 ████ -->
+<!-- ████ INICIO PCF VNOVO1067 · ⚡ A OS DE INSPEÇÃO SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1067 ████ -->
+<script id="x1067Js">
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   PCF VNOVO1067 — ProperCare-backlog#1067 (1ª entrega; parte 6 da #1059) · SQL INSPECAO_DIRETO (roda ANTES). O Apps Script não muda.
+   Embrulha por FORA o pgpPostJson, só na ação abrirOSInspecao: a coleta avulsa (pgpGarantirOSInspecaoAvulsa) e as filas de fotos.
+   1 · o banco acha a OS de inspeção do cliente aberta no dia, põe a máquina nela, ou cria a OS (pc_inspecao_abrir), e responde;
+   2 · se gravou, uma ida ao Apps Script em segundo plano (saveOS com direto: true) só copia na planilha: ele não decide de novo. Perdeu-se? A
+       próxima ação dele que grava OS, a coleta quando chega, ou o acionador de 5 min faz o mesmo;
+   3 · sem crachá, interruptor desligado, banco fora, cliente sem cadastro: a chamada de antes, com o MESMO identificador. Se o banco tinha
+       gravado e só a resposta se perdeu, o Apps Script copia primeiro e acha a mesma OS.
+   Chave de volta: pcf_vNOVO1067 = off (localStorage), na hora. No banco (com o criar e editar OS do PCM): select public.pc_os_tela(false).
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.X1067 || typeof window.pgpPostJson !== 'function') return;
+  var X = window.X1067 = { versao: 'PCF VNOVO1067', chave: 'pcf_vNOVO1067', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], fila: Promise.resolve() };
+  var CAMPOS = ['cliente', 'machine_id', 'serial', 'tag', 'usuario', 'data_ref'];
+  var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
+
+  function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
+  function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
+  function espera(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function semRede() { try { return navigator.onLine === false || (typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada()); } catch (e) { return false; } }
+  function novoId() {
+    try { if (crypto.randomUUID) return 'INSPCF-' + crypto.randomUUID(); } catch (e) {}
+    return 'INSPCF-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+  }
+  X.estado = function () { return { ligado: ligado(), pausado_ate: X.pausa > Date.now() ? new Date(X.pausa) : null, copias_em_voo: X.voo, conta: X.n, ultimo: X.ultimo }; };
+
+  // → a resposta do banco, ou null = siga pelo caminho de antes
+  async function noDireto(p, uid) {
+    var r = null, d = null, ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    function fora(motivo, pausa) { X.ultimo = motivo; if (pausa) X.pausa = Date.now() + pausa; return null; }
+    var corpo = { client_uid: uid };
+    CAMPOS.forEach(function (k) { if (p[k] !== undefined && p[k] !== null) corpo[k] = String(p[k]); });
+    try {
+      r = await Promise.race([(async function () {
+        var tok = await _pcfSupaToken();
+        if (!tok) return { fora: 'sem crachá' };
+        var q = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/pc_inspecao_abrir', { method: 'POST', signal: ctl ? ctl.signal : undefined,
+          headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: corpo }) });
+        return { http: q.status, ok: q.ok, txt: await q.text() };
+      })(), espera(X.prazo).then(function () { return { demorou: true }; })]);
+    } catch (e) { return fora('sem resposta do banco', 90000); }
+    if (r.demorou) { try { if (ctl) ctl.abort(); } catch (e) {} return fora('demorou', 90000); }     // sem rede até o banco: não faz cada foto esperar
+    if (r.fora) return fora(r.fora);
+    if (!r.ok) return fora('HTTP ' + r.http, r.http === 404 ? 1800000 : r.http >= 500 ? 90000 : 300000);
+    try { d = JSON.parse(r.txt); } catch (e) { d = null; }
+    if (!d || !d.status) return fora('resposta vazia');
+    X.ultimo = d.status + (d.motivo ? ': ' + d.motivo : '');
+    if (d.status === 'desligada') return fora(X.ultimo, /^(interruptor|m5|copia_parada|presa)$/.test(d.motivo) ? 300000 : 0);      // o resto é só deste pedido
+    return d.status !== 'ok' || d.id_os ? d : null;
+  }
+  // a cópia na planilha, uma ida por vez, sem ninguém esperando
+  function copiar(j, uid) {
+    X.voo++;
+    X.fila = X.fila.then(function () {
+      return posta.call(window, 'saveOS', { direto: true, id_os: j.id_os, client_uid: uid }, 0, null, { fundo: true, timeoutMs: 60000 });
+    }).catch(function (e) { nota(e, 'cópia'); }).then(function () { X.voo--; });      // o acionador do Apps Script refaz em até 5 min
+  }
+
+  // ⚠ SOBRESCREVE pgpPostJson
+  window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
+    if (action !== 'abrirOSInspecao' || !body || !ligado()) return posta.apply(this, arguments);
+    var uid = novoId(), j = null;
+    if (!semRede() && Date.now() >= X.pausa) { try { j = await noDireto(body, uid); } catch (e) { nota(e, 'banco'); j = null; } }
+    if (!j) {
+      X.n.antes++;
+      try { return await posta.call(this, action, Object.assign({}, body, { client_uid: uid }), retries, onRetry, opts); }
+      catch (e) {
+        // o pedido direto, atrasado, chegou enquanto o Apps Script abria a mesma OS: ele não cria a segunda, e a OS está no banco
+        if (!/^Sistema ocupado/.test(String((e && e.message) || ''))) throw e;
+        try { j = await noDireto(body, uid); } catch (x) { nota(x, 'banco'); }
+        if (!j) throw e;
+      }
+    }
+    if (j.status !== 'ok') {
+      var er = new Error(j.error || 'Falha em abrirOSInspecao');      // o mesmo veredito do pgpPostJson: não adianta repetir
+      er.permanent = true; er.serverStatus = j.status;
+      throw er;
+    }
+    X.n.direto++;
+    // o que os embrulhos de dentro fariam com a resposta: a OS que o próprio app abriu não tranca o cadastro (PF144)
+    try { if (j.ins_pcf !== false && window.PF144 && typeof PF144.marcarIns === 'function') PF144.marcarIns(j.id_os); } catch (e) { nota(e, 'ins'); }
+    try { if (j.copia && typeof PCL !== 'undefined') PCL.aposEscrita(action, { status: 'ok', espelho: { ok: true, abas: [], ms: 0 } }); } catch (e) { nota(e, 'depois'); }
+    if (j.copia) copiar(j, uid);
+    return j;
+  };
+  try { Object.keys(posta).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = posta[k]; }); } catch (e) {}
+  window.pgpPostJson.__x1067 = true;
+})();
+</script>
+<!-- ████ FIM PCF VNOVO1067 ████ -->
 </body>
 </html>
