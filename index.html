@@ -2018,11 +2018,11 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   so muda de lugar; payload igual. Bloco PF172 no fim do body; nenhuma linha antiga mudada.
 -->
 <!--
-  PCF_VNOVO1065 · A COLETA, AS FOTOS E A CONFERENCIA DO FORMULARIO VEM DO BANCO · SQL PCF_LEITURAS_BANCO · sem GAS. ProperCare-backlog#1065
+  PCF_V187 · A COLETA, AS FOTOS E A CONFERENCIA DO FORMULARIO VEM DO BANCO · SQL PCF_LEITURAS_BANCO · sem GAS. ProperCare-backlog#1065
   Reabrir a coleta, as fotos da visita, as fotos anteriores e a pergunta "a tarefa ja concluiu?" deixam de esperar o Apps Script: a
   lista vem do banco e a miniatura do aparelho ou da copia no Supabase. Foto e assinatura que so existem no Drive vem dele, por tras da
   tela, e deixam copia. Banco sem resposta em dia = a chamada de antes. Bloco X1065 no fim do body; nenhuma linha antiga mudada.
-  Chave de volta: localStorage pcf_vNOVO1065 = 'off'.
+  Chave de volta: localStorage pcf_v187 = 'off'.
 -->
 <!--
   PCF_V173 · PERGUNTA DO TIPO NUMERO NO CHECKLIST DA TAREFA · 09/12/2026 · par sw propertech-v175 · sem SQL, sem GAS.
@@ -2048,8 +2048,8 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   Sem OS, sem cracha, recusa do banco ou chave desligada: o envio de sempre, com o mesmo pdf_uid (nunca vira dois no Drive).
   Linhas mudadas so no bloco PF166 (declaradas la). Chave de volta so do PDF: localStorage pcf_pdf_cm = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V186</title>
-<meta name="app-build" content="PCF_V186" data-date="2026-12-30">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V187</title>
+<meta name="app-build" content="PCF_V187" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -53462,10 +53462,10 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V186 (PFREL) ████ -->
-<!-- ████ INICIO PCF VNOVO1065 · ⚡ A COLETA, AS FOTOS E A CONFERÊNCIA DO FORMULÁRIO VÊM DO BANCO · ProperCare-backlog#1065 ████ -->
+<!-- ████ INICIO PCF V187 · ⚡ A COLETA, AS FOTOS E A CONFERÊNCIA DO FORMULÁRIO VÊM DO BANCO · ProperCare-backlog#1065 ████ -->
 <script id="x1065Js">
 /* ═══════════════════════════════════════════════════════════════════════════════════
-   PCF VNOVO1065 — ProperCare-backlog#1065 (parte 3 da #1059) · SQL PCF_LEITURAS_BANCO · zero GAS.
+   PCF V187 — ProperCare-backlog#1065 (parte 3 da #1059) · SQL PCF_LEITURAS_BANCO · zero GAS.
    Embrulha por FORA o pgpPostJson e o pfGet: cinco leituras que só o Apps Script sabia responder perguntam antes ao banco, que devolve
    o MESMO formato (provado campo a campo na bancada):
      getPreventivaDaOS → pc_pcf_coleta · getFotosDaVisita (miniatura), getFotosItensMaquina e getFotosMaquina → pc_pcf_fotos ·
@@ -53482,7 +53482,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   if (window.X1065) return;
   if (typeof window.pgpPostJson !== 'function' || typeof window.pfGet !== 'function') return;
   var CFG = { prazo: 6000, copia: 4000, envio: 60000, assina: 40000, filaMax: 24, menor: 120, repetir: 600000 };
-  var X = window.X1065 = { versao: 'PCF VNOVO1065', chave: 'pcf_vNOVO1065', cfg: CFG, erros: [], n: { banco: 0, gas: 0, copia: 0, guardou: 0 }, ultimo: {}, pausa: 0, pausaCopia: 0, semGuardar: 0 };
+  var X = window.X1065 = { versao: 'PCF V187', chave: 'pcf_v187', cfg: CFG, erros: [], n: { banco: 0, gas: 0, copia: 0, guardou: 0 }, ultimo: {}, pausa: 0, pausaCopia: 0, semGuardar: 0 };
   var posta = window.pgpPostJson, pega = window.pfGet;      // as chamadas de antes, com os embrulhos que elas já têm
   var vindo = Object.create(null), copias = Object.create(null), imagens = Object.create(null), fila = [], andando = false, quem = null;
 
@@ -53815,6 +53815,6 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   });
 })();
 </script>
-<!-- ████ FIM PCF VNOVO1065 ████ -->
+<!-- ████ FIM PCF V187 ████ -->
 </body>
 </html>
