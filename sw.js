@@ -620,7 +620,7 @@ async function drenarDados(cfg, t0, placar) {
         await rq(st.put({ id: rec.id, ts: rec.ts, action: rec.action, quando: Date.now() }, 'sqd::' + rec.h));
         await rq(st.delete(k));
         placar.n++;
-        if (_td) await tdCopiar(cfg, rec, t0);   // propertech-vNOVO1064 (#1064): a planilha e os efeitos, com o Apps Script
+        if (td && tdServe(rec)) await tdCopiar(cfg, rec, t0, !_td);   // propertech-vNOVO1064 (#1064): a planilha e os efeitos, com o Apps Script
       } else {
         const atual = await rq(st.get(k));
         if (atual) {
@@ -630,7 +630,8 @@ async function drenarDados(cfg, t0, placar) {
           if (recusa) { atual.sw_tentativas = (atual.sw_tentativas || 0) + 1; if (atual.sw_tentativas >= 3) atual.sw_recusado = true; }
           await rq(st.put(atual, k));
         }
-        const recusou = !!(res && res.d && res.d.status && res.d.status !== 'ok') && !tdOcupado(rec, res);   // propertech-vNOVO1064 (#1064) — linha mudada
+        const recusou = !!(res && res.d && res.d.status && res.d.status !== 'ok');
+        if (tdOcupado(rec, res)) placar.adiado = true;           // propertech-vNOVO1064 (#1064): só esta OS espera, e o navegador chama de novo — linha nova
         if (!recusou || g === '*') break;                        // rede/HTTP: para tudo · recusa sem máquina conhecida: para tudo
         travados[g] = 1;                                         // recusa: só a mesma máquina espera; as outras seguem
       }
@@ -900,7 +901,8 @@ async function cxEnviar(c, rec, vis) {
 // pc_tarefa_gravar (origem "campo") e saem da fila na hora; a mesma ação vai em seguida ao Apps Script com direto: true, que só copia na
 // planilha e roda os efeitos (não foi? O acionador dele faz em até 5 min). Sem crachá válido (cfg::supa), chave desligada (cfg::td, gravada
 // pela página), pedido de outra pessoa, banco fora ou ocupado ⇒ o caminho antigo, com o mesmo pedido. Recusa do banco = a recusa de sempre.
-// "Sistema ocupado" não é recusa: o item fica na fila sem gastar as 3 vezes.
+// "Sistema ocupado" não é recusa: o item fica na fila sem gastar as 3 vezes, e as outras OS seguem.
+// Enquanto a cópia não é feita, a marca cfg::td_copia avisa a página: a conferência diária da leitura espera (vale 8 min).
 // ════════════════════════════════════════════════════════════════════════════
 const TD_OPS = { updateTarefaStatus: 'concluir', resolverDecisao: 'decidir' };
 const TD_CAMPOS = ['os_id', 'tarefa_id', 'usuario', 'status', 'observacao', 'respostas_json', 'hora_inicio_estimada', 'hora_fim_estimada', 'valor'];
@@ -923,14 +925,26 @@ function tdOcupado(rec, res) { return tdServe(rec) && /^Sistema ocupado/.test(St
 async function tdGravar(c, rec) {
   const p = { op: TD_OPS[rec.action], origem: 'campo' }, b = rec.body || {};
   TD_CAMPOS.forEach((k) => { if (k !== 'status' && b[k] !== undefined) p[k] = b[k]; });
+  await tdMarca(Date.now() + 480000);
   const r = await cmRpc(c, 'pc_tarefa_gravar', { p }, 15000);
-  if (!r.ok || !r.d || !r.d.status || r.d.status === 'desligada') return null;
-  if (r.d.status !== 'ok' && (!r.d.error || /^Sistema ocupado/.test(r.d.error))) return null;   // o Apps Script sabe destravar o banco atrasado
+  if (!r.ok || !r.d || !r.d.status) return null;
+  if (r.d.status !== 'ok' && (!r.d.error || /^Sistema ocupado/.test(r.d.error))) return null;   // desligada, ou o banco atrasado (o Apps Script sabe destravar)
   return { ok: r.d.status === 'ok', d: r.d, http: 200 };
 }
-async function tdCopiar(cfg, rec, t0) {
+async function tdMarca(ate) {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return;
+  try { const st = db.transaction('photos', 'readwrite').objectStore('photos'); await rq(ate ? st.put(ate, 'cfg::td_copia') : st.delete('cfg::td_copia')); }
+  catch (e) {} finally { try { db.close(); } catch (e) {} }
+}
+// feita = foi pelo caminho antigo, que já deixou a planilha em dia
+async function tdCopiar(cfg, rec, t0, feita) {
+  if (feita) { await tdMarca(0); return; }
   if (Date.now() - t0 > ORCAMENTO_MS) return;                     // sem tempo: o acionador copia
-  try { await postarGas(cfg.url, Object.assign({}, rec.body || {}, { action: rec.action, key: cfg.key, direto: true }), 60000); } catch (e) {}
+  try {
+    const r = await postarGas(cfg.url, Object.assign({}, rec.body || {}, { action: rec.action, key: cfg.key, direto: true }), 60000);
+    if (r && r.ok) await tdMarca(0);
+  } catch (e) {}
 }
 
 // ════════════════════════════════════════════════════════════════════════════

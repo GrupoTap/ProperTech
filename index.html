@@ -53476,7 +53476,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
        tempo da tarefa), sem decidir de novo. Perdeu-se? A próxima ação dele que grava tarefas, ou o acionador de 5 min, faz o mesmo;
    3 · sem crachá, sem o SQL, interruptor desligado, banco fora, a lista vindo da planilha, ou assumir/liberar/abrir desta OS ainda indo ao
        Apps Script: a chamada de antes, com o mesmo pedido (repetir não grava duas vezes).
-   "Sistema ocupado" do Apps Script não é veredito: a conclusão fica na fila do aparelho em vez de ir para "Conferir".
+   "Sistema ocupado" do Apps Script não é veredito: a conclusão fica na fila do aparelho (até 2 h) em vez de ir para "Conferir".
    A sentinela da leitura compara o banco com a planilha: enquanto a cópia não termina ela espera (a marca fica no aparelho: vale depois do F5).
    Chave de volta: pcf_vNOVO1064 = off (localStorage), na hora. No banco (PCM e PCF juntos): select public.pc_tarefa_tela(false).
    ═══════════════════════════════════════════════════════════════════════════════════ */
@@ -53497,6 +53497,8 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   function espera(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   function guarda(ms) { try { if (ms) localStorage.setItem(X.chave + '_copia', String(Date.now() + ms)); else localStorage.removeItem(X.chave + '_copia'); } catch (e) {} }
   function guardada() { try { return Number(localStorage.getItem(X.chave + '_copia') || 0) > Date.now(); } catch (e) { return false; } }
+  // o app fechado também grava direto (sw.js): a marca dele fica no IndexedDB
+  async function guardadaSw() { try { return Number(await pgpIdbGet('cfg::td_copia') || 0) > Date.now(); } catch (e) { return false; } }
   function semRede() { try { return navigator.onLine === false || (typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada()); } catch (e) { return false; } }
   // a tarefa está sendo lida do banco? Lendo da planilha (a janela depois de escrita incluída), a tela não veria o que acabou de gravar
   function noBanco() {
@@ -53514,6 +53516,13 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (!o || !p || p.direto || (o.op === 'concluir' && p.status !== 'completo')) return null;
     // campo a mais é outra gravação: segue pelo caminho de antes
     return Object.keys(p).every(function (k) { return o.campos.indexOf(k) >= 0; }) ? o : null;
+  }
+  // outra ação desta OS ainda na fila do aparelho, na frente desta (um assumir sem sinal, por exemplo)? A ordem é a da fila: não passa na frente
+  function atras(action, p) {
+    try {
+      var l = pgpGetPending(), eu = l.findIndex(function (x) { return x.action === action && x.body && x.body.os_id === p.os_id && x.body.tarefa_id === p.tarefa_id; });
+      return (eu < 0 ? l : l.slice(0, eu)).some(function (x) { return Object.prototype.hasOwnProperty.call(ORDEM, x.action) && String((x.body || {}).os_id || '') === String(p.os_id); });
+    } catch (e) { return true; }
   }
   // → a resposta do banco, ou null = siga pelo caminho de antes
   async function noDireto(o, p) {
@@ -53540,10 +53549,20 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (d.status !== 'ok' && (!d.error || /^Sistema ocupado/.test(d.error))) return null;            // o Apps Script sabe destravar o banco atrasado
     return d;
   }
-  // a chamada de antes. "Sistema ocupado" não é veredito: a conclusão fica na fila do aparelho
+  // há quanto tempo esta tarefa só ouve "Sistema ocupado"? (ou apaga a conta, com fim)
+  function ocupadaHa(p, fim) {
+    try {
+      var k = X.chave + '_ocupado', m = JSON.parse(localStorage.getItem(k) || '{}'), c = p.os_id + '|' + p.tarefa_id, ag = Date.now();
+      if (fim && !m[c]) return 0;
+      if (fim) delete m[c]; else m[c] = m[c] || ag;
+      localStorage.setItem(k, JSON.stringify(m));
+      return fim ? 0 : ag - m[c];
+    } catch (e) { return 0; }
+  }
+  // a chamada de antes. "Sistema ocupado" não é veredito: a conclusão fica na fila do aparelho; passou de 2 h ocupado, vai para "Conferir", como antes
   async function antes(eu, args) {
-    try { return await posta.apply(eu, args); }
-    catch (e) { if (e && e.permanent && /^Sistema ocupado/.test(String(e.message || ''))) { e.permanent = false; e.serverStatus = ''; e.pf167Espera = true; } throw e; }
+    try { var r = await posta.apply(eu, args); ocupadaHa(args[1], true); return r; }
+    catch (e) { if (e && e.permanent && /^Sistema ocupado/.test(String(e.message || '')) && ocupadaHa(args[1]) < 7200000) { e.permanent = false; e.serverStatus = ''; e.pf167Espera = true; } throw e; }
   }
   // a cópia na planilha e os efeitos, uma ida por vez, sem ninguém esperando
   function avisar(t, tipo) { try { if (typeof pfToast === 'function') pfToast(t, tipo); } catch (e) {} }
@@ -53567,7 +53586,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
     if (!Object.prototype.hasOwnProperty.call(ORDEM, action) || !body || !ligado()) return posta.apply(this, arguments);
     var o = op(action, body), os = String(body.os_id || ''), j = null;
-    if (o && !semRede() && !(Date.now() < X.pausa) && !indo[os] && noBanco()) {
+    if (o && !semRede() && !(Date.now() < X.pausa) && !indo[os] && !atras(action, body) && noBanco()) {
       try { j = await noDireto(o, body); } catch (e) { nota(e, 'banco'); j = null; }
     }
     if (!j) {
@@ -53583,7 +53602,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
       er.permanent = true; er.serverStatus = j.status;
       throw er;
     }
-    X.n.direto++;
+    X.n.direto++; ocupadaHa(body, true);
     try { PCL.aposEscrita(action, { status: 'ok', espelho: { ok: true, abas: [], ms: 0 } }); } catch (e) { nota(e, 'depois'); }
     copiar(action, Object.assign({}, body), j);
     return j;
@@ -53599,9 +53618,9 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     if (typeof gas !== 'function') return conf0.apply(this, arguments);
     return conf0.call(this, Object.assign({}, cfg, { gas: async function () {
       if (X.voo) await Promise.race([X.fila, espera(60000)]);
-      if (X.voo || guardada()) return { status: 'adiada' };
+      if (X.voo || guardada() || await guardadaSw()) return { status: 'adiada' };
       var n = X.n.direto, r = await gas.apply(this, arguments);
-      return X.n.direto !== n ? { status: 'adiada' } : r;      // gravou direto no meio da conferência: ela não vale
+      return X.n.direto !== n || await guardadaSw() ? { status: 'adiada' } : r;      // gravou direto no meio da conferência: ela não vale
     } }));
   };
   try { if (_pcfPcCfg) { _pcfPcCfg = false; _pcfPcConfigurar(); } } catch (e) { nota(e, 'conferência'); }     // já configurado na abertura: de novo, com a espera
