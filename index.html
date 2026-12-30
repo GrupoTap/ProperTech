@@ -2064,15 +2064,15 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   ligado = a chamada de antes. Bloco X1066 no fim do body; nenhuma linha antiga mudada. Chave de volta: localStorage pcf_v189 = 'off'.
 -->
 <!--
-  PCF_VNOVO1063 · ASSUMIR, LIBERAR E ABRIR TAREFA DIRETO NO BANCO · SQL TAREFA_POSSE (roda ANTES) · o Apps Script nao muda.
+  PCF_V190 · ASSUMIR, LIBERAR E ABRIR TAREFA DIRETO NO BANCO · SQL TAREFA_POSSE (roda ANTES) · o Apps Script nao muda.
   ProperCare-backlog#1063 (parte 1 da #1059). O toque em Assumir, "Assumir e abrir" e Liberar deixa de esperar o Apps Script: o banco grava e
   responde na hora. Dois tecnicos na mesma tarefa: o segundo recebe a recusa com o nome de quem esta com ela. A abertura do formulario nao sai de
   novo quando a pessoa acabou de assumir. Vale com sinal, pela fila do aparelho e com o app fechado (sw.js). Banco sem resposta ou desligado = a
   chamada de antes. As tres entram no bloco X1064 (o do concluir): linhas novas e mudadas marcadas com #1063.
-  Chave de volta so destas tres: localStorage pcf_vNOVO1063 = 'off' (a pcf_v188 desliga as cinco).
+  Chave de volta so destas tres: localStorage pcf_v190 = 'off' (a pcf_v188 desliga as cinco).
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V189</title>
-<meta name="app-build" content="PCF_V189" data-date="2026-12-30">
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V190</title>
+<meta name="app-build" content="PCF_V190" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -12478,7 +12478,7 @@ async function pgpFlushPending(){
       // serializa execuções do mesmo usuário — por ~9 minutos. A passada já
       // ABORTA quando a rede cai (V77/G2c); o teto é o que garante que ela
       // chegue nesse teste em segundos, não em minutos.
-      await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000, daFila: true });   // PCF_VNOVO1063: quem chama é a fila
+      await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000, daFila: true });   // PCF_V190: quem chama é a fila
       sent++;
       // V102 (item 6a) — o item que estava "na fila" passa a dizer REGISTRADA.
       // Sem isto o flush subia em silêncio e a tela continuava mostrando ⏳
@@ -24684,7 +24684,7 @@ window.pgpFlushPending = async function () {
       if (_g121 && (_p121Trav[_g121] || _p121Trav['*'])) continue;   // PCF_V121: a mesma máquina espera a da frente
       if (item.emVoo && Date.now() - item.emVoo < 180000) { if (_g121) _p121Trav[_g121] = 1; continue; }     // o envio direto está cuidando dele
       try {
-        await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000, daFila: true });   // PCF_VNOVO1063: quem chama é a fila
+        await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000, daFila: true });   // PCF_V190: quem chama é a fila
         sent++;
         // (auditoria 26/09) se, durante o envio, o pgpQueueRequest trocou este item
         // por uma versão MAIS NOVA (mesma assinatura, outro ts), a nova fica na fila.
@@ -49252,7 +49252,7 @@ html.pf161 #pfOverlay.pf161-os #pf161Nao.pf161-vis:active{background:#fef2f2}
   function at(el, k, v) { if (!el) return; if (v == null) { if (el.hasAttribute(k)) el.removeAttribute(k); } else if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
   function html(el, h) { if (el && el.__pf161 !== h) { el.innerHTML = h; el.__pf161 = h; } }
   var S = PF161.S = { aberto: {}, ocupado: {} };
-  PF161.cfg = { espera: 12000 };   // PCF_VNOVO1063 (era 3 s): pelo caminho lento também abre sozinho, se a pessoa continua nesta OS
+  PF161.cfg = { espera: 12000 };   // PCF_V190 (era 3 s): pelo caminho lento também abre sozinho, se a pessoa continua nesta OS
 
   function osTela() {
     var ov = $('pfOverlay'), pip = $('pfScreenPipeline');
@@ -53857,13 +53857,13 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
    A sentinela da leitura compara o banco com a planilha: enquanto a cópia não termina ela espera (a marca fica no aparelho: vale depois do F5).
    Chave de volta: pcf_v188 = off (localStorage), na hora. No banco (PCM e PCF juntos): select public.pc_tarefa_tela(false).
    ───────────────────────────────────────────────────────────────────────────────────
-   PCF VNOVO1063 — ProperCare-backlog#1063 (parte 1 da #1059) · SQL TAREFA_POSSE (roda ANTES). Assumir, liberar e abrir formulário entram aqui:
+   PCF V190 — ProperCare-backlog#1063 (parte 1 da #1059) · SQL TAREFA_POSSE (roda ANTES). Assumir, liberar e abrir formulário entram aqui:
    mesma conversa com o banco, por outra função (pc_tarefa_posse). O que é só delas:
    · a segunda ida ao Apps Script é a cópia do updateTarefaStatus (direto: true, sem status): ele leva à planilha tudo o que o banco guardou desta
      OS e passa a OS aberta para em andamento. O assumirTarefa/liberarTarefa de lá decidiria de novo, sobre a planilha;
    · uma ação desta OS por vez no banco: Concluir logo depois de Assumir espera o Assumir responder;
    · abrir a tarefa que esta pessoa acabou de assumir não sai do aparelho: o assumir já gravou a abertura.
-   Chave de volta só delas: pcf_vNOVO1063 = off. No banco, uma por uma: m55_virada (assumir, liberar, abrir).
+   Chave de volta só delas: pcf_v190 = off. No banco, uma por uma: m55_virada (assumir, liberar, abrir).
    ═══════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -53879,7 +53879,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     registrarAbertura: { op: 'abrir', rpc: 'pc_tarefa_posse', campos: COMUM }
   };
   var vez = {}, previsto = {}, minhas = X.minhas = {};      // #1063: a última ida ao banco de cada OS · as tarefas que esta pessoa acabou de assumir
-  X.chavePosse = 'pcf_vNOVO1063'; X.pausas = {}; X.esperaGas = 10000;
+  X.chavePosse = 'pcf_v190'; X.pausas = {}; X.esperaGas = 10000;
   var ORDEM = { assumirTarefa: 1, liberarTarefa: 1, registrarAbertura: 1, updateTarefaStatus: 1, resolverDecisao: 1 }, indo = {};   // o que ainda está indo ao Apps Script, por OS
   var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
 
