@@ -9,7 +9,7 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v187';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
+const CACHE = CACHE_BASE + 'v188';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
 // antes: 'v169'  // 03/12/2026 — par do PCF_V167 (📥 o Concluir grava na caixa do banco: Recebido na hora — ProperCare-backlog#386). Sem bump, o celular serve o V166 do cache.
 // antes: 'v168'  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
 // antes: 'v167'  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
@@ -106,6 +106,7 @@ const CACHE = CACHE_BASE + 'v187';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V183 ↔  propertech-v180  (26/12 — 🗂 o visual antigo sai: só o de cartões — ProperCare-backlog#309)
 //        PCF_V184 ↔  propertech-v181  (28/12 — 🤫 "aguardando o servidor" só para quem está esperando — ProperCare-backlog#1062)
 //        PCF_V185 ↔  propertech-v182  (29/12 — 📄 o PDF da coleta sobe direto ao depósito coleta-pdf, sem esperar o Apps Script — ProperCare-backlog#387)
+//        PCF_V191 ↔  propertech-v188  (30/12 — ⚡ a OS de inspeção da coleta avulsa direto no banco — ProperCare-backlog#1067)
 //        PCF_V188 ↔  propertech-v185  (30/12 — ⚡ concluir e decidir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1064)
 //        PCF_V189 ↔  propertech-v186  (29/12 — 📍 chegada, saída e ponto do cliente gravados direto no banco — ProperCare-backlog#1066)
 //        PCF_V190 ↔  propertech-v187  (30/12 — ⚡ assumir, liberar e abrir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1063)
