@@ -583,9 +583,10 @@ async function drenarDados(cfg, t0, placar) {
     const cad = recs.length ? await rq(db.transaction('photos', 'readonly').objectStore('photos').get('cfg::cad1067')) : null;
     if (cad && Date.now() - cad.em < 3600000) {
       let rp = null; try { rp = await postarGas(cfg.url, { action: 'puxarClientesNovos', key: cfg.key }, 60000); } catch (e) {}
-      const ruim = (x) => !!x && (x.erros || x.restam > 0);
-      if (rp && rp.ok && rp.d && !ruim(rp.d.cadastro) && !ruim(rp.d.maquinas)) await rq(db.transaction('photos', 'readwrite').objectStore('photos').delete('cfg::cad1067'));
-      else cadAtrasado = true;
+      if (rp && rp.ok) {      // a página pode ter gravado outra marca no meio: essa fica
+        const st = db.transaction('photos', 'readwrite').objectStore('photos'), agora = await rq(st.get('cfg::cad1067'));
+        if (agora && agora.em === cad.em) await rq(st.delete('cfg::cad1067'));
+      } else cadAtrasado = true;
     }
     const travados = {};
     const grupo = (r) => { const b = r.body || {}, m = b.machine || {};
@@ -595,7 +596,7 @@ async function drenarDados(cfg, t0, placar) {
       if (Date.now() - t0 > ORCAMENTO_MS) { placar.sobrou = true; break; }
       const g = grupo(r0);
       if (travados['*'] || travados[g]) continue;
-      if (cadAtrasado && r0.action === 'saveClient') { travados[g] = 1; placar.adiado = true; continue; }   // PCF_VNOVO1067
+      if (cadAtrasado && r0.action === 'saveClient') { placar.adiado = true; continue; }   // PCF_VNOVO1067: só ele espera; a visita não
       // PCF_V167: a peça/cadastro da máquina espera a visita dela ter desfecho na caixa (a ordem de sempre) — antes de abrir a transação
       if (CX_ESPERA[r0.action] && marcas[g] && marcas[g].length) {
         const livre = cx ? await cxLiberou(db, cx, marcas[g]) : false;

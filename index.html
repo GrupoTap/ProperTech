@@ -53947,7 +53947,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
    1 · o banco grava com as regras de lá (pc_campo_maquina, pc_campo_pecas, pc_campo_cliente) e responde;
    2 · se gravou, uma ida ao Apps Script em segundo plano (puxarClientesNovos, a mesma do PCM) copia na planilha. Perdeu-se? O acionador de 5 min faz o mesmo;
    3 · o que gera pedido de correção (dado diferente do cadastro) responde "desligada" e vai pelo Apps Script; se a planilha ainda não tem o cliente, puxa antes, e se não
-       conseguir o pedido espera na fila;
+       conseguir o pedido espera na fila, por duas voltas;
    4 · cliente novo na 1ª foto: nasce no banco, só com o nome, e a OS dele em seguida (chamado pelo bloco de cima).
    Chave de volta: pcf_vNOVO1067_cadastro = off (localStorage), na hora. No banco: a linha campo_direto = false em cadastro_config.
    ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
@@ -53955,40 +53955,43 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   'use strict';
   var X = window.X1067;
   if (window.X1067C || !X || !X.pergunta || typeof window.pgpPostJson !== 'function') return;
-  var C = window.X1067C = { versao: 'PCF VNOVO1067', chave: 'pcf_vNOVO1067_cadastro', pausa: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], sujo: false, cli: false, maq: {}, junta: 1500, esperaVisita: 25000 };
+  var C = window.X1067C = { versao: 'PCF VNOVO1067', chave: 'pcf_vNOVO1067_cadastro', pausa: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], sujo: false, cli: false, maq: {}, junta: 1500, esperaVisita: 25000, esperaOS: 15000, voltas: {} };
   var RPC = { saveMachine: 'pc_campo_maquina', updateMachineParts: 'pc_campo_pecas', saveClient: 'pc_campo_cliente' };
-  var posta = window.pgpPostJson, relogio = null, indo = null, MARCA = 'cfg::cad1067';
+  var posta = window.pgpPostJson, relogio = null, indo = null, indoCli = false, indoMaq = {}, MARCA = 'cfg::cad1067';
 
   function nota(e, onde) { try { C.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (C.erros.length > 40) C.erros.shift(); } catch (x) {} }
+  function ligado() { try { return localStorage.getItem(C.chave) !== 'off'; } catch (e) { return true; } }
   function podeDireto() {
-    try { if (localStorage.getItem(C.chave) === 'off') return false; } catch (e) {}
+    if (!ligado()) return false;
     try { if (navigator.onLine === false || (typeof pgpRedeBloqueada === 'function' && pgpRedeBloqueada())) return false; } catch (e) {}
     return Date.now() >= C.pausa;
   }
   C.estado = function () { return { pausado_ate: C.pausa > Date.now() ? new Date(C.pausa) : null, falta_copiar: C.sujo, conta: C.n, ultimo: C.ultimo }; };
 
   // O que falta copiar também fica no aparelho: fechou o app antes da cópia, o service worker (ou a próxima abertura) copia primeiro.
-  // C.cli = cliente gravado, ou talvez gravado (a resposta se perdeu); C.maq = as máquinas gravadas
+  // C.cli = cliente gravado, ou talvez gravado (a resposta se perdeu); C.maq = as máquinas gravadas. O que está NO AR ainda falta (indoCli, indoMaq)
   function falta(cli, maq) {
     C.sujo = true; if (cli) C.cli = true; if (maq) C.maq[maq] = 1;
-    try { pgpIdbSet(MARCA, { cli: C.cli, maq: Object.keys(C.maq), em: Date.now() }).catch(function (e) { nota(e, 'marca'); }); } catch (e) { nota(e, 'marca'); }
+    try { pgpIdbSet(MARCA, { cli: C.cli || indoCli, maq: Object.keys(Object.assign({}, indoMaq, C.maq)), em: Date.now() }).catch(function (e) { nota(e, 'marca'); }); } catch (e) { nota(e, 'marca'); }
   }
-  // a planilha recebe o que o banco gravou: uma ida por vez, sem ninguém esperando. As peças de quatro máquinas viram uma ida só. → copiou?
+  function faltaCli() { return C.cli || indoCli; }
+  // a planilha recebe o que o banco gravou: uma ida por vez, sem ninguém esperando. As peças de quatro máquinas viram uma ida só. → o Apps Script respondeu?
+  // (linha com problema, ou de outra pessoa, não conta: quem diz se falta a deste cliente é o banco)
   function puxa() {
     clearTimeout(relogio); relogio = null;
-    if (indo) return indo.then(function (foi) { return C.sujo ? puxa() : foi; });
-    var cli = C.cli, maq = C.maq; C.sujo = false; C.cli = false; C.maq = {};
-    indo = posta.call(window, 'puxarClientesNovos', {}, 0, null, { fundo: true, timeoutMs: 60000 }).then(function (r) {
-      [r && r.cadastro, r && r.maquinas].forEach(function (x) { if (x && (x.erros || x.restam > 0)) throw new Error('a planilha não copiou tudo'); });
+    if (indo) return indo.then(function (foi) { return foi && C.sujo ? puxa() : foi; });
+    indoCli = C.cli; indoMaq = C.maq; C.sujo = false; C.cli = false; C.maq = {};
+    indo = posta.call(window, 'puxarClientesNovos', {}, 0, null, { fundo: true, timeoutMs: 60000 }).then(function () {
       if (!C.sujo) try { pgpIdbDel(MARCA).catch(function () {}); } catch (e) {}
       return true;
-    }).catch(function (e) { C.sujo = true; C.cli = C.cli || cli; Object.assign(C.maq, maq); nota(e, 'cópia'); return false; }).then(function (foi) { indo = null; return foi; });
+    }).catch(function (e) { C.sujo = true; C.cli = C.cli || indoCli; Object.assign(C.maq, indoMaq); nota(e, 'cópia'); return false; })
+      .then(function (foi) { indo = null; indoCli = false; indoMaq = {}; return foi; });
     return indo;
   }
   function puxaDepois() { clearTimeout(relogio); relogio = setTimeout(puxa, C.junta); }
   C.puxa = puxa;
-  // o Apps Script decide pela planilha, e ela está atrasada: o pedido volta para a fila, sem gastar tentativa
-  function atrasada() { var er = new Error('a planilha ainda não recebeu o cadastro do banco: tente de novo em instantes'); er.pf167Espera = true; return er; }
+  // espera a cópia, com prazo. → true = copiou; o resto = não copiou, ou ainda está indo
+  function copiada(ms) { return Promise.race([puxa(), new Promise(function (ok) { setTimeout(ok, ms); })]); }
 
   // → a resposta do banco, ou null = siga pelo Apps Script
   async function noBanco(action, body, e) {      // "e" é só deste pedido: dois ao mesmo tempo não se misturam
@@ -53998,7 +54001,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     var d = await X.pergunta(RPC[action], p, e);
     C.ultimo = e.ultimo; if (e.pausa) C.pausa = e.pausa;
     // sem resposta, ele pode ter gravado: vale como gravado até a cópia (ou o banco) dizer
-    if (/^(sem resposta|demorou)/.test(e.ultimo)) falta(action === 'saveClient', action === 'saveMachine' && p.machine.id);
+    if (/^(sem resposta|demorou|resposta vazia|HTTP 5)/.test(e.ultimo)) falta(action === 'saveClient', action === 'saveMachine' && p.machine.id);
     if (!d || d.status !== 'ok') return null;
     C.n.direto++;
     try { if (d.mudou && typeof PCL !== 'undefined') PCL.aposEscrita(action, { status: 'ok', espelho: { ok: true, abas: [], ms: 0 } }); } catch (er) { nota(er, 'depois'); }
@@ -54006,35 +54009,38 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
     return d;
   }
   // A 1ª foto. "nome": o cliente que o banco não achou (vazio = achou, ou nem respondeu); "deNovo" repete a pergunta da OS. → a OS, ou null = Apps Script.
-  // Nome com " · " traz o tipo da OS junto: quem separa é o Apps Script. Ele só abre depois de a planilha receber o cliente: senão cria o segundo
+  // Nome com " · " traz o tipo da OS junto: quem separa é o Apps Script. Antes dele a planilha recebe o cliente (senão ele cria o segundo), por até 15 s:
+  // a foto e o Concluir não ficam presos
   C.abrir = async function (nome, deNovo) {
     var j = null; nome = String(nome || '').trim();
     try {
-      if (nome && nome.indexOf(' · ') < 0 && podeDireto() && (await noBanco('saveClient', { client: { nome: nome, origem: 'campo_inspecao' } }, {}) || C.cli)) j = await deNovo();
+      if (nome && nome.indexOf(' · ') < 0 && podeDireto() && (await noBanco('saveClient', { client: { nome: nome, origem: 'campo_inspecao' } }, {}) || faltaCli())) j = await deNovo();
     } catch (e) { nota(e, 'cliente novo'); }
-    if (j || !C.cli) return j;
-    if (!(await puxa())) throw atrasada();
-    return await deNovo();
+    return j || !faltaCli() || !(await copiada(C.esperaOS)) ? j : await deNovo();
   };
-  async function espera(p, ms) { return Promise.race([p, new Promise(function (ok) { setTimeout(ok, ms); })]); }
 
   // ⚠ SOBRESCREVE pgpPostJson
   window.pgpPostJson = async function (action, body) {
     // a visita da máquina recém-cadastrada: a planilha recebe a máquina antes, senão o que a visita corrige nela se perde
-    if ((action === 'saveVisit' || action === 'savePreventiva') && body && C.maq[body.machine_id]) await espera(puxa(), C.esperaVisita);
+    if ((action === 'saveVisit' || action === 'savePreventiva') && body && (C.maq[body.machine_id] || indoMaq[body.machine_id])) await copiada(C.esperaVisita);
+    // a OS que vai pelo Apps Script com a 1ª entrega desligada no aparelho
+    if (action === 'abrirOSInspecao' && faltaCli() && !X.estado().ligado) await copiada(C.esperaOS);
     if (!body || !RPC[action]) return posta.apply(this, arguments);
-    var d = null, e = {};
+    var d = null, e = {}, foi = null;
     if (podeDireto()) { try { d = await noBanco(action, body, e); } catch (er) { nota(er, 'banco'); } }
     // o Apps Script lê a planilha: o cliente que só o banco tem precisa estar lá antes. Copiou? O banco responde de novo, agora com a cópia feita
-    if (!d && action === 'saveClient' && (C.cli || (e.resposta && e.resposta.puxar))) {
-      var foi = await puxa();
-      if (foi) { e = {}; try { d = await noBanco(action, body, e); } catch (er) { nota(er, 'banco'); } }
-      if (!foi || (!d && e.resposta && e.resposta.puxar)) {
-        var er = atrasada();
+    if (!d && action === 'saveClient' && ligado() && (faltaCli() || (e.resposta && e.resposta.puxar))) {
+      foi = await copiada(C.esperaVisita);
+      if (foi) { e = {}; try { d = await noBanco(action, body, e); } catch (er) { nota(er, 'banco'); } if (!d && faltaCli()) foi = await copiada(C.esperaVisita); }
+      // sem a cópia, o pedido espera na fila duas voltas, sem gastar tentativa; na terceira segue pelo Apps Script: não prende o resto da fila
+      var k = String((body.client && body.client.nome) || '');
+      if (!d && (!foi || (e.resposta && e.resposta.puxar)) && (C.voltas[k] = (C.voltas[k] || 0) + 1) <= 2) {
+        var er = new Error('a planilha ainda não recebeu o cadastro do banco: tente de novo em instantes'); er.pf167Espera = true;
         // o envio direto não tem quem o guarde (a fila tem): vai para a fila daqui, como o PF144 faz com o que cai no caminho
         try { if (body.pf144_direto) { var b = Object.assign({}, body); delete b.pf144_direto; pgpQueueRequest(action, b); showNotification('⏳ Cadastro do cliente guardado na fila, sobe sozinho.'); } } catch (x) { nota(x, 'fila'); }
         throw er;
       }
+      delete C.voltas[k];
     }
     if (!d) { C.n.antes++; return posta.apply(this, arguments); }
     // o aviso do cadastro na tela, que o embrulho de dentro (PF144) daria com a resposta do Apps Script
@@ -54044,7 +54050,7 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   try { Object.keys(posta).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = posta[k]; }); } catch (e) {}
   window.pgpPostJson.__x1067c = true;
   // o que ficou sem copiar da última vez que o app esteve aberto
-  try { pgpIdbGet(MARCA).then(function (m) { if (m && Date.now() - m.em < 3600000) { C.sujo = true; C.cli = C.cli || !!m.cli; (m.maq || []).forEach(function (k) { C.maq[k] = 1; }); setTimeout(function () { if (C.sujo && podeDireto()) puxa(); }, 8000); } }).catch(function () {}); } catch (e) {}
+  try { pgpIdbGet(MARCA).then(function (m) { if (m && Date.now() - m.em < 3600000) { C.sujo = true; C.cli = C.cli || !!m.cli; (m.maq || []).forEach(function (x) { C.maq[x] = 1; }); setTimeout(function () { if (C.sujo && podeDireto()) puxa(); }, 8000); } }).catch(function () {}); } catch (e) {}
 })();
 </script>
 <!-- ████ FIM PCF VNOVO1067 ████ -->
