@@ -105,6 +105,7 @@ const CACHE = CACHE_BASE + 'v183';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V183 ↔  propertech-v180  (26/12 — 🗂 o visual antigo sai: só o de cartões — ProperCare-backlog#309)
 //        PCF_V184 ↔  propertech-v181  (28/12 — 🤫 "aguardando o servidor" só para quem está esperando — ProperCare-backlog#1062)
 //        PCF_V185 ↔  propertech-v182  (29/12 — 📄 o PDF da coleta sobe direto ao depósito coleta-pdf, sem esperar o Apps Script — ProperCare-backlog#387)
+//        PCF_VNOVO1064 ↔  propertech-vNOVO1064  (30/12 — ⚡ concluir e decidir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1064)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)
@@ -565,6 +566,7 @@ async function drenarDados(cfg, t0, placar) {
   if (!db) return;
   try {
     const cx = await cxCfgLer();                 // PCF_V167: o crachá da caixa de coletas (null = só o caminho antigo)
+    const td = await tdCfgLer();                 // propertech-vNOVO1064 (#1064): o crachá do concluir e decidir direto (null = só o caminho antigo)
     const marcas = await cxMarcas(db);           // PCF_V167: máquina → visitas na caixa ainda sem desfecho
     let jan = null;
     try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
@@ -607,6 +609,8 @@ async function drenarDados(cfg, t0, placar) {
           (placar.cx = placar.cx || []).push(String(rec.body.visit_id));
         }
       }
+      const _td = !res && td && tdServe(rec) ? await tdGravar(td, rec) : null;   // propertech-vNOVO1064 (#1064): concluir e decidir direto no banco — linhas novas
+      if (_td) res = _td;
       if (!res) {
         try { res = await postarGas(cfg.url, Object.assign({}, rec.body || {}, { action: rec.action, key: cfg.key }), 60000); }
         catch (e) { placar.falhaRede = true; }
@@ -616,16 +620,17 @@ async function drenarDados(cfg, t0, placar) {
         await rq(st.put({ id: rec.id, ts: rec.ts, action: rec.action, quando: Date.now() }, 'sqd::' + rec.h));
         await rq(st.delete(k));
         placar.n++;
+        if (_td) await tdCopiar(cfg, rec, t0);   // propertech-vNOVO1064 (#1064): a planilha e os efeitos, com o Apps Script
       } else {
         const atual = await rq(st.get(k));
         if (atual) {
           delete atual.lease_por; delete atual.lease_ate;
           atual.sw_erro = res ? String((res.d && (res.d.error || res.d.message)) || ('HTTP ' + res.http)).slice(0, 160) : 'rede';
-          const recusa = !!(res && res.d && res.d.status && res.d.status !== 'ok');
+          const recusa = !!(res && res.d && res.d.status && res.d.status !== 'ok') && !tdOcupado(rec, res);   // propertech-vNOVO1064 (#1064) — linha mudada
           if (recusa) { atual.sw_tentativas = (atual.sw_tentativas || 0) + 1; if (atual.sw_tentativas >= 3) atual.sw_recusado = true; }
           await rq(st.put(atual, k));
         }
-        const recusou = !!(res && res.d && res.d.status && res.d.status !== 'ok');
+        const recusou = !!(res && res.d && res.d.status && res.d.status !== 'ok') && !tdOcupado(rec, res);   // propertech-vNOVO1064 (#1064) — linha mudada
         if (!recusou || g === '*') break;                        // rede/HTTP: para tudo · recusa sem máquina conhecida: para tudo
         travados[g] = 1;                                         // recusa: só a mesma máquina espera; as outras seguem
       }
@@ -887,6 +892,45 @@ async function cxEnviar(c, rec, vis) {
   if (r.rede || !r.ok) return r;
   if (!r.d || r.d.ok !== true) return { fora: (r.d && r.d.motivo) || 'recusado' };
   return { ok: true, d: r.d };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// PCF_VNOVO1064 / propertech-vNOVO1064 (30/12/2026) — CONCLUIR E DECIDIR DIRETO NO BANCO TAMBÉM COM O APP FECHADO. ProperCare-backlog#1064.
+// O par do bloco X1064 da página: no drenarDados, a conclusão (updateTarefaStatus "completo") e a decisão (resolverDecisao) da fila vão à rpc
+// pc_tarefa_gravar (origem "campo") e saem da fila na hora; a mesma ação vai em seguida ao Apps Script com direto: true, que só copia na
+// planilha e roda os efeitos (não foi? O acionador dele faz em até 5 min). Sem crachá válido (cfg::supa), chave desligada (cfg::td, gravada
+// pela página), pedido de outra pessoa, banco fora ou ocupado ⇒ o caminho antigo, com o mesmo pedido. Recusa do banco = a recusa de sempre.
+// "Sistema ocupado" não é recusa: o item fica na fila sem gastar as 3 vezes.
+// ════════════════════════════════════════════════════════════════════════════
+const TD_OPS = { updateTarefaStatus: 'concluir', resolverDecisao: 'decidir' };
+const TD_CAMPOS = ['os_id', 'tarefa_id', 'usuario', 'status', 'observacao', 'respostas_json', 'hora_inicio_estimada', 'hora_fim_estimada', 'valor'];
+async function tdCfgLer() {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return null;
+  let c = null, x = null;
+  try { const st = db.transaction('photos', 'readonly').objectStore('photos'); c = await rq(st.get('cfg::supa')); x = await rq(st.get('cfg::td')); }
+  catch (e) { c = null; } finally { try { db.close(); } catch (e) {} }
+  if (!x || x.ligado !== true || !c || !c.url || !c.anon || !c.tok) return null;   // a página desta versão ainda não abriu, ou a chave está desligada
+  return (c.exp || 0) - Date.now() / 1000 > 120 ? c : null;       // crachá vencido: o SW não renova — caminho antigo
+}
+function tdServe(rec) {
+  const b = rec.body || {};
+  if (!Object.prototype.hasOwnProperty.call(TD_OPS, rec.action) || (rec.action === 'updateTarefaStatus' && b.status !== 'completo')) return false;
+  return Object.keys(b).every((k) => TD_CAMPOS.indexOf(k) >= 0);   // campo a mais é outra gravação
+}
+function tdOcupado(rec, res) { return tdServe(rec) && /^Sistema ocupado/.test(String((res && res.d && res.d.error) || '')); }
+// → { ok, d, http } (o banco respondeu) ou null (o caminho antigo cuida)
+async function tdGravar(c, rec) {
+  const p = { op: TD_OPS[rec.action], origem: 'campo' }, b = rec.body || {};
+  TD_CAMPOS.forEach((k) => { if (k !== 'status' && b[k] !== undefined) p[k] = b[k]; });
+  const r = await cmRpc(c, 'pc_tarefa_gravar', { p }, 15000);
+  if (!r.ok || !r.d || !r.d.status || r.d.status === 'desligada') return null;
+  if (r.d.status !== 'ok' && (!r.d.error || /^Sistema ocupado/.test(r.d.error))) return null;   // o Apps Script sabe destravar o banco atrasado
+  return { ok: r.d.status === 'ok', d: r.d, http: 200 };
+}
+async function tdCopiar(cfg, rec, t0) {
+  if (Date.now() - t0 > ORCAMENTO_MS) return;                     // sem tempo: o acionador copia
+  try { await postarGas(cfg.url, Object.assign({}, rec.body || {}, { action: rec.action, key: cfg.key, direto: true }), 60000); } catch (e) {}
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -1161,7 +1205,7 @@ postarGas = async function (url, corpo, tetoMs) {
   try {
     pJan = erJanelas().catch(() => null);   // a foto das janelas no começo, sem esperar por ela
     const c = corpo || {};
-    info = { acao: c.action ? String(c.action).slice(0, 60) : null,
+    info = { acao: c.action ? String(c.action).slice(0, 50) + (c.direto === true ? ':copia' : '') : null,   // propertech-vNOVO1064 (#1064): a cópia conta com nome próprio — linha mudada
              ref: String(c.visit_id || c.visitId || c.form_uid || c.os_id || c.osId || '').slice(0, 80) || null,
              bytes: erTamanho(c) };
   } catch (e) {}
