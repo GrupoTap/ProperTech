@@ -106,6 +106,7 @@ const CACHE = CACHE_BASE + 'v188';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V183 ↔  propertech-v180  (26/12 — 🗂 o visual antigo sai: só o de cartões — ProperCare-backlog#309)
 //        PCF_V184 ↔  propertech-v181  (28/12 — 🤫 "aguardando o servidor" só para quem está esperando — ProperCare-backlog#1062)
 //        PCF_V185 ↔  propertech-v182  (29/12 — 📄 o PDF da coleta sobe direto ao depósito coleta-pdf, sem esperar o Apps Script — ProperCare-backlog#387)
+//        PCF_VNOVO1142 ↔  propertech-vNOVO1142  (30/12 — ⛔ parou? diga por quê: parar e retomar a OS pelo celular, também sem sinal — ProperCare-backlog#1142)
 //        PCF_V191 ↔  propertech-v188  (30/12 — ⚡ a OS de inspeção da coleta avulsa direto no banco — ProperCare-backlog#1067)
 //        PCF_V188 ↔  propertech-v185  (30/12 — ⚡ concluir e decidir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1064)
 //        PCF_V189 ↔  propertech-v186  (29/12 — 📍 chegada, saída e ponto do cliente gravados direto no banco — ProperCare-backlog#1066)

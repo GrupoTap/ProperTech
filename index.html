@@ -2078,6 +2078,13 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   na fila de fotos guardada sem sinal (pelo dia da coleta). Banco sem resposta, desligado ou cliente sem cadastro = a chamada de antes.
   Bloco X1067 no fim do body; uma linha nova no PF166 (a foto confirma depois de a OS nova chegar a planilha, no maximo 20 s). Chave de volta: localStorage pcf_v191 = 'off'.
 -->
+<!--
+  PCF_VNOVO1142 · PAROU? DIGA POR QUE: PARAR E RETOMAR A OS PELO CELULAR · SQL PARADA_TECNICO (roda ANTES) · o Apps Script nao muda.
+  ProperCare-backlog#1142. No lugar do "Nao consigo fazer": motivo em um toque, a maquina inteira ou so a etapa, e a OS vai para quem
+  resolve. Sem sinal o toque fica no celular e sobe quando a internet volta. A OS parada sai da "A sua vez", vai para PARADAS e nao pode ser assumida;
+  "Ja da para continuar" retoma. Bloco X1142 no fim do body; linhas do PF129 e do PF161 marcadas com #1142. Sem o SQL, tudo como antes.
+  Chave de volta: localStorage pcf_vNOVO1142 = 'off'.
+-->
 <title>ProperCare Field · PGP Preventivas v36 · build PCF_V191</title>
 <meta name="app-build" content="PCF_V191" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
@@ -38329,6 +38336,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
   function etapa(o) { var e = String((o && o.estagio) || ''); return e && e !== '—' ? e : ''; }
   function rank(o) { try { return _pfRank(o); } catch (e) { return 1; } }
   function bloqueada(o) { try { return _pfEhBloqueada(o); } catch (e) { return false; } }
+  function x1142() { return window.X1142 && X1142.ativo() ? X1142 : null; }      // #1142: a parada da OS; sem ela, o de antes
   function prazoMs(o) { try { return _pfPrazoMs(o); } catch (e) { return Infinity; } }
   function minha(o) { try { return _pfEhMinha(o) || _pfEuExecuto(o); } catch (e) { return false; } }
   function rotulo(o) { return esc(String(o.cliente || '—')) + (o.tipo_os ? ' · ' + esc(String(o.tipo_os)) : ''); }
@@ -38386,7 +38394,8 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
     var p = [];
     if (rank(o) >= 3) p.push('<span class="pf129-p u">URGENTE</span>');
     else if (rank(o) === 2) p.push('<span class="pf129-p a">ALTA</span>');
-    if (bloqueada(o)) p.push('<span class="pf129-p">🚧 TRAVADA</span>');
+    if (bloqueada(o)) p.push(x1142() ? x1142().pilula(o) : '<span class="pf129-p">🚧 TRAVADA</span>');      // #1142
+    else if (x1142()) p.push(x1142().temEtapa(o));      // #1142
     if (o.progresso && o.progresso.total) p.push('<span class="pf129-p">' + o.progresso.concluidas + ' de ' + o.progresso.total + ' tarefas</span>');
     if (extra) p.push(extra);
     return p.length ? '<div class="pf129-pills">' + p.join('') + '</div>' : '';
@@ -38436,6 +38445,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
     var fatos = [localTxt(o), tipo(o), etapa(o) && etapa(o) !== tipo(o) ? 'Etapa: ' + etapa(o) : ''].filter(Boolean).map(function (f) { return '<span class="pf129-f">' + esc(f) + '</span>'; }).join('');
     var pz = ''; try { pz = _pfPrazoTxt(o); } catch (e) {}
     if (pz) fatos += '<span class="pf129-f">📅 ' + esc(pz) + '</span>';
+    if (x1142()) fatos += x1142().temEtapa(o);      // #1142
     var prog = '';
     if (o.progresso && o.progresso.total) {
       var pct = Math.round(o.progresso.concluidas / o.progresso.total * 100);
@@ -38449,7 +38459,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
       '<div class="pf129-fatos">' + fatos + (rank(o) >= 3 ? '<span class="pf129-p u">URGENTE</span>' : '') + '</div>' + prog +
       '<button type="button" class="pf129-btn" onclick="PF129.abrir(\'' + js(o.id_os) + '\')">' + (cont ? 'Continuar esta OS' : 'Abrir a OS') + '</button>' +
       (ext ? '<button type="button" class="pf129-btn sec" onclick="PF129.ir(\'' + js(o.id_os) + '\')">🗺 Ir até o cliente</button>' : '') +
-      '<button type="button" class="pf129-lnk" onclick="PF129.naoConsigo(\'' + js(o.id_os) + '\')">Não consigo fazer</button>' +
+      '<button type="button" class="pf129-lnk" onclick="PF129.naoConsigo(\'' + js(o.id_os) + '\')">' + (x1142() ? '⛔ Parou? Diga por quê' : 'Não consigo fazer') + '</button>' +      // #1142
       '</div>';
   }
   function cartaoSugestao(s, c) {
@@ -38483,7 +38493,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
     var idVez = vez ? String(vez.os.id_os) : '';
     var idsAgu = {}; (c.aguardando || []).forEach(function (o) { idsAgu[String(o.id_os)] = 1; });   // auditoria P7: aparece so em "Aguardando a sua etapa"
     var tira = function (arr) { return arr.filter(function (o) { return String(o.id_os) !== idVez && !bloqueada(o) && !idsAgu[String(o.id_os)]; }); };
-    var html = faixas();
+    var html = (x1142() ? x1142().avisos() : '') + faixas();      // #1142
     if (vez) html += cartaoAgora(vez, c, G);
     else if (c.sugestao.length) html += cartaoSugestao(c.sugestao[0], c);
     var atr = tira(G.atrasadas.itens), hj = tira(G.hoje.itens);
@@ -38498,7 +38508,8 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
       var nAtr = c.aguardando.filter(function (o) { return idsAtr[String(o.id_os)]; }).length;
       html += grupoRecolhido('agu', 'Aguardando a sua etapa' + (nAtr ? ' <b class="pf129-atrn">· ' + nAtr + (nAtr > 1 ? ' atrasadas' : ' atrasada') + '</b>' : ''), c.aguardando);
     }
-    if (c.travadasMinhas.length) {
+    if (x1142()) html += x1142().secao(c.travadasMinhas, function (o) { return maq(o) || tipo(o); }, secao, function (o) { return linha(o, 'trav'); });      // #1142
+    else if (c.travadasMinhas.length) {
       html += secao('TRAVADAS — FORA DA FILA', c.travadasMinhas.length) + c.travadasMinhas.map(function (o) {
         var m = ''; try { m = _pfMotivoBloqueio(o); } catch (e) {}
         return linha(o, 'trav').replace('<div class="pf129-pills">', '<div class="pf129-pills">' + (m ? '<span class="pf129-p r">' + esc(m) + '</span>' : ''));
@@ -38516,7 +38527,7 @@ html.pf129 .pf129-vagas .pf129-nd .pf129-vst{color:#475569}
   var FILTROS = [['ativas', 'Ativas'], ['minhas', 'Só as minhas'], ['oficina', '🏭 Oficina'], ['campo', '🚗 Campo'], ['concluidas', 'Concluídas']];
   function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
   function situacaoPill(o) {
-    if (bloqueada(o)) return '<span class="pf129-p">🚧 TRAVADA</span>';
+    if (bloqueada(o)) return x1142() ? x1142().pilula(o) : '<span class="pf129-p">🚧 TRAVADA</span>';      // #1142
     if (rank(o) >= 3) return '<span class="pf129-p u">URGENTE</span>';
     if (o.situacao === 'atrasada') return '<span class="pf129-p r">ATRASADA</span>';
     if (o.situacao === 'risco') return '<span class="pf129-p a">EM RISCO</span>';
@@ -49399,6 +49410,7 @@ html.pf161 #pfOverlay.pf161-os #pf161Nao.pf161-vis:active{background:#fef2f2}
         else if (st === 'condicional') pl = '❓ Aguarda decisão';
         else if (st === 'bloqueado') pl = '🔒 Depois';
         else if (adm) { pl = '🏢 Escritório'; cls = 'az'; }
+        else if (window.X1142 && X1142.ativo() && X1142.tarefa(osTela(), tid)) { pl = '⛔ Parada'; cls = 'er'; }      // #1142
         else if (age) { ehVez = !vez; vez = true; pl = bL.length ? 'Com você' : (ehVez ? 'Sua vez' : 'A fazer'); cls = bL.length ? 'ok' : (ehVez ? 'vez' : ''); }
         else if (c.querySelector('.pf-btn-breve')) pl = 'Em breve';
         else if (t.Lock_Por) { pl = 'Com outro técnico'; cls = 'am'; }
@@ -49441,6 +49453,7 @@ html.pf161 #pfOverlay.pf161-os #pf161Nao.pf161-vis:active{background:#fef2f2}
   function pintarNao(os) {
     var o = osObj(os), b = $('pf161Nao');
     var pode = !!(o && window.PF129 && typeof PF129.naoConsigo === 'function' && !/conclu|cancel|fatur/i.test(String(o.status || '')));
+    if (window.X1142 && X1142.ativo()) { pode = X1142.podeParar(os); txt(b, '⛔ Parou? Diga por quê'); X1142.pintarOs(); } else txt(b, 'Não consigo fazer esta OS');      // #1142
     tg(b, 'pf161-vis', pode);
   }
 
@@ -54297,5 +54310,323 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF V191 ████ -->
+<!-- ████ INICIO PCF VNOVO1142 · ⛔ PAROU? DIGA POR QUÊ (parar e retomar a OS pelo celular) · ProperCare-backlog#1142 ████ -->
+<style id="x1142Css">
+html.pf161 #pfOverlay.pf161-os #pfScreenPipeline > #x1142Cartao{order:9}
+#x1142Cartao{flex-shrink:0;font-family:Inter,system-ui,sans-serif;color:#0f172a}
+#x1142Cartao .cx{background:#fff;border:2px solid #dc2626;border-radius:16px;padding:14px;margin:0 0 10px}
+#x1142Cartao .cx.pend{border-color:#f59e0b}
+#x1142Cartao .kk{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.8px;color:#fff;background:#b91c1c;border-radius:6px;padding:4px 8px}
+#x1142Cartao .ln{font-size:15.5px;line-height:1.45;margin:9px 0 0;overflow-wrap:anywhere}
+#x1142Cartao .ln + .ln{margin-top:3px}
+#x1142Cartao .ln.vc{color:#b91c1c;font-weight:700}
+#x1142Cartao .ln.gd{color:#92400e;font-weight:700}
+#x1142Cartao .ok{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:13px 0 0;border:0;border-radius:13px;background:#15803d;color:#fff;font:800 16.5px Inter,system-ui,sans-serif;cursor:pointer}
+#x1142Cartao .ok:active{background:#166534}
+#x1142Cartao .nt{font-size:13px;line-height:1.4;color:#475569;text-align:center;margin:10px 4px 0}
+.x1142-lin{display:block;width:100%;box-sizing:border-box;text-align:left;background:#fff;border:1px solid #d9e0ea;border-left:5px solid #dc2626;border-radius:14px;padding:11px 12px;margin-bottom:8px;cursor:pointer;color:#0f172a;font:inherit}
+.x1142-lin.pend{border-left-color:#f59e0b}
+.x1142-lin b.c{display:block;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.x1142-lin .s{display:block;font-size:13.5px;color:#475569;margin-top:2px}
+.x1142-lin .m{display:block;font-size:14.5px;margin-top:5px;overflow-wrap:anywhere}
+.x1142-lin .m i{font-style:normal;font-weight:700;color:#b91c1c}
+.x1142-lin.pend .m i{color:#92400e}
+.x1142-av{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.4;color:#7f1d1d;background:#fef2f2;border:1px solid #fca5a5;border-radius:12px;padding:10px 11px;margin-bottom:10px}
+.x1142-av button{margin-left:auto;flex-shrink:0;min-height:44px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;font:700 13.5px Inter,system-ui,sans-serif;padding:0 12px;color:#0f172a;cursor:pointer}
+#x1142Folha .pf129-bq[aria-pressed="true"]{background:#b45309;border-color:#b45309;color:#fff}
+#x1142Folha label{display:block;font-size:15px;font-weight:700;margin:12px 0 6px}
+#x1142Folha label i{font-style:normal;font-weight:400;color:#475569}
+#x1142Folha textarea{width:100%;box-sizing:border-box;min-height:76px;border:1.5px solid #94a3b8;border-radius:12px;padding:10px 12px;font:400 16px Inter,system-ui,sans-serif;color:#0f172a;background:#fff;resize:vertical}
+#x1142Folha .er{color:#b91c1c;font-size:14.5px;font-weight:700;margin:8px 0 0;min-height:20px}
+#x1142Folha .pf129-btn.or{margin-top:8px}
+#x1142Folha .pf129-lnk{min-height:48px;color:#475569}
+.pf-card[data-x1142] button[onclick*="pfAssumirTarefa("],.pf-card[data-x1142] [data-x1142some]{display:none!important}
+</style>
+<script id="x1142Js">
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   PCF VNOVO1142 — ProperCare-backlog#1142 · SQL PARADA_TECNICO (roda ANTES, depois do SQL PARADA_UNICA). O Apps Script não muda.
+   No lugar do "Não consigo fazer": o técnico diz por que parou e a OS vai para quem resolve; "Já dá para continuar" retoma.
+   1 · o banco diz o que está parado e o que ESTA pessoa pode (pc_parada_campo); a última resposta fica no celular, para abrir sem sinal;
+   2 · o toque grava primeiro no celular, com a hora dele, e sobe em ordem quando há internet; a mesma marca não grava duas vezes. O toque é de quem o
+       deu: se outra pessoa entrar neste celular, ele espera a dona. Só sai do celular quando o banco responde; o "não" dele vira aviso na lista;
+   3 · OS parada sai da "A sua vez" e vai para PARADAS; o Assumir some (o banco também recusa). Concluir e formulário seguem livres;
+   4 · sem o SQL no banco, tudo fica como antes ("Não consigo fazer").
+   As linhas mudadas no PF129 e no PF161 estão marcadas com #1142. Chave de volta: pcf_vNOVO1142 = off (localStorage), na hora.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.X1142 || !window.PF123 || typeof PF123.rpc !== 'function' || !window.PF129) return;
+  var X = window.X1142 = { versao: 'PCF VNOVO1142', chave: 'pcf_vNOVO1142', banco: 'P1142', validade: 86400000, prazo: 15000, cada: 45000, tentativas: 8, voo: 0, lendo: 0, gravou: 0, lido: 0, erros: [], ultimo: '' };
+  var K_LIDO = 'pcf_paradas', K_FILA = 'pcf_paradas_fila', K_AVISO = 'pcf_paradas_avisos';
+
+  function $(id) { return document.getElementById(id); }
+  function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function le(k, v) { try { var j = JSON.parse(localStorage.getItem(k) || 'null'); return j == null ? v : j; } catch (e) { return v; } }
+  function grava(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { nota(e, 'guardar ' + k); return false; } }
+  function eu() { try { return String(_pfMeuId() || ''); } catch (e) { return ''; } }
+  function meuNome() { try { return String(_pfMeuNome() || ''); } catch (e) { return ''; } }
+  function mesmo(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
+  function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
+  function osTela() { try { var p = $('pfScreenPipeline'); return p && p.style.display !== 'none' ? String(_pfOsId || '') : ''; } catch (e) { return ''; } }
+  function osObj(os) { try { return (_pfOsList || []).filter(function (o) { return String(o.id_os) === String(os); })[0] || null; } catch (e) { return null; } }
+  function tarefas(os) { try { return String(_pfOsId || '') === String(os) && Array.isArray(_pfTarefas) ? _pfTarefas : []; } catch (e) { return []; } }
+  function diz(t, erro) { try { pfToast(t, erro ? 'erro' : 'ok'); } catch (e) { nota(e, 'aviso'); } }
+  function novaMarca() {
+    try { if (crypto.randomUUID) return 'PCF-' + crypto.randomUUID(); } catch (e) {}
+    return 'PCF-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+  }
+
+  // ── 1 · o que está parado: a última resposta do banco e, por cima, os toques que ainda estão no celular ─────────────────────────
+  function lido() { var j = le(K_LIDO, null); return j && mesmo(j.usuario, eu()) && Array.isArray(j.motivos) ? j : null; }
+  X.ativo = function () { return ligado() && !!eu() && !!lido(); };
+  function fila() { var f = le(K_FILA, []); return Array.isArray(f) ? f : []; }
+  function minhaFila() { return fila().filter(function (x) { return mesmo(x.usuario, eu()); }); }
+  function vivas() {
+    var j = X.ativo() ? lido() : null; if (!j) return [];
+    var v = Date.now() - (j.em || 0) < X.validade ? j.vivas.slice() : [];      // resposta de ontem não segura a OS de hoje: quem manda é o banco
+    minhaFila().forEach(function (x) {
+      if (x.acao === 'retomar') { v = v.filter(function (p) { return !(x.id ? p.id === x.id : p.uid === x.par_uid); }); return; }
+      if (v.some(function (p) { return p.os === x.os && (p.escopo === 'maquina' || (x.escopo === 'etapa' && p.tarefa_id === x.tarefa_id)); })) return;
+      v.push({ os: x.os, escopo: x.escopo, inteira: x.escopo !== 'etapa', tarefa_id: x.tarefa_id, tarefa: x.tarefa, k: x.motivo, motivo: x.rotulo, obs: x.obs, desde: x.em, por: meuNome(), uid: x.uid, eu: true, retomar: true, pendente: true });
+    });
+    return v;
+  }
+  function daOs(os) { return vivas().filter(function (p) { return String(p.os) === String(os); }); }
+  function minhasEtapas(o) {      // as etapas da vez que são desta pessoa, pelo que a lista sabe: [{id, nome}]
+    var r = {}, l = [];
+    function poe(id, nome) { id = String(id || ''); if (id && !r[id]) { r[id] = 1; l.push({ id: id, nome: String(nome || '') }); } }
+    ((o && o.em_execucao) || []).forEach(function (x) { if (mesmo(x.por, eu()) || mesmo(x.por_nome, meuNome())) poe(x.tarefa_id, x.nome || x.tarefa); });
+    ((o && o.minhas_tarefas) || []).forEach(function (t) { if (t.liberada !== false) poe(t.tarefa_id, t.nome || t.fase); });
+    return l;
+  }
+  X.da = function (os) { return daOs(os); };
+  X.inteira = function (os) { return daOs(os).filter(function (p) { return p.inteira; })[0] || null; };
+  X.tarefa = function (os, tid) { return daOs(os).filter(function (p) { return p.inteira || String(p.tarefa_id || '') === String(tid); })[0] || null; };
+  // fora da fila desta pessoa: a máquina inteira, ou todas as etapas da vez que são dela
+  X.fora = function (o) {
+    var v = o ? daOs(o.id_os) : []; if (!v.length) return null;
+    var m = v.filter(function (p) { return p.inteira; })[0]; if (m) return m;
+    var et = minhasEtapas(o), par = v.filter(function (p) { return et.some(function (e) { return e.id === String(p.tarefa_id || ''); }) || (p.eu && et.length < 2); });
+    return par.length && par.length >= et.length ? par[0] : null;
+  };
+  function ddmm(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[3] + '/' + m[2] : ''; }
+  function diaDe(t) { try { return typeof pcfDiaSP === 'function' ? pcfDiaSP(t) : new Date(t).toISOString().slice(0, 10); } catch (e) { return ''; } }
+  function hojeISO() { try { return typeof pcfHojeISO === 'function' ? pcfHojeISO() : diaDe(new Date()); } catch (e) { return ''; } }
+  function vencida(p) { return !!p.previsao && String(p.previsao) < hojeISO(); }
+  function quandoParou(p) {
+    var t = new Date(p.desde); if (isNaN(t.getTime())) return '';
+    var h = ''; try { h = t.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).replace(':', 'h'); } catch (e) {}
+    return ddmm(diaDe(t)) + (h ? ' às ' + h : '');
+  }
+  function dias(p) { var a = diaDe(new Date(p.desde)), b = hojeISO(); var n = Math.round((Date.parse(b) - Date.parse(a)) / 86400000); return n > 0 ? n : 0; }
+  function curto(p) {      // "Peça · até 25/01"
+    return esc(p.motivo) + ' · ' + (p.pendente ? '<i>guardada no celular</i>' : vencida(p) ? '<i>previsão venceu ' + ddmm(p.previsao) + '</i>' : p.previsao ? 'até ' + ddmm(p.previsao) : 'sem previsão');
+  }
+
+  // ── 2 · a fila: grava no celular, sobe em ordem, só sai com a resposta do banco ─────────────────────────────────────────────────
+  function semRede() { try { return navigator.onLine === false || (typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada()); } catch (e) { return false; } }
+  function tira(uid) { return grava(K_FILA, fila().filter(function (x) { return x.uid !== uid; })); }
+  function muda(uid, f) { grava(K_FILA, fila().map(function (x) { if (x.uid === uid) f(x); return x; })); }
+  function rotuloOs(os) { var o = osObj(os); return o ? (o.cliente || ('OS ' + (o.numero_os || os))) : 'OS ' + os; }
+  function avisa(x, txt) {
+    var l = le(K_AVISO, []); if (!Array.isArray(l)) l = [];
+    l.push({ uid: x.uid, usuario: x.usuario, txt: rotuloOs(x.os) + ': ' + txt }); grava(K_AVISO, l.slice(-10)); diz('⚠ ' + txt, true);
+  }
+  X.entendi = function (uid) { grava(K_AVISO, le(K_AVISO, []).filter(function (a) { return a.uid !== uid; })); pintar(); };
+  function noLido(x, r) {      // a resposta entra na cópia do celular na hora: a parada não pisca entre o envio e a próxima leitura
+    var j = lido(); if (!j) return;
+    if (x.acao === 'retomar') j.vivas = j.vivas.filter(function (p) { return !(x.id ? p.id === x.id : p.uid === x.par_uid) && p.id !== r.id; });
+    else if (r.estado === 'parada' && !j.vivas.some(function (p) { return p.id === r.id; })) {
+      j.vivas.push({ id: r.id, os: x.os, escopo: x.escopo, inteira: x.escopo !== 'etapa', tarefa_id: x.tarefa_id, tarefa: x.tarefa, k: x.motivo, motivo: x.rotulo, obs: x.obs, desde: x.em, por: meuNome(), uid: x.uid, eu: true, retomar: true });
+    }
+    grava(K_LIDO, j);
+  }
+  X.enviar = async function () {
+    if (X.voo || !X.ativo() || semRede()) return;
+    X.voo = 1; var mudou = false;
+    try {
+      for (var x = minhaFila()[0], n = 0; x && n < 50; x = minhaFila()[0], n++) {
+        var r = null, c = { acao: x.acao, usuario: x.usuario, em: x.em, client_uid: x.uid };
+        if (x.acao === 'parar') { c.os = x.os; c.escopo = x.escopo; c.motivo = x.motivo; c.obs = x.obs; if (x.tarefa_id) c.tarefa_id = x.tarefa_id; }
+        else if (x.id) c.id = x.id; else c.par_uid = x.par_uid;
+        muda(x.uid, function (y) { y.tent = (y.tent || 0) + 1; });      // a partir daqui o banco pode ter recebido
+        X.gravou++;
+        try { r = await PF123.rpc('pc_parada_campo', { p: c }, X.prazo, true); }
+        catch (e) {
+          X.ultimo = (e && e.pf123) || 'erro';
+          if (e && e.pf123 === 'recusado' && (x.tent || 0) + 1 >= X.tentativas) { tira(x.uid); avisa(x, 'não consegui registrar ' + (x.acao === 'parar' ? 'a parada' : 'a retomada') + '. Avise o escritório.'); mudou = true; nota(e, 'recusado'); continue; }
+          if (!e || (e.pf123 !== 'rede' && e.pf123 !== 'cracha')) nota(e, 'enviar');
+          break;                                                                // sem sinal, sem crachá ou sem o SQL: fica guardado
+        } finally { X.gravou++; }
+        if (!r || typeof r.ok !== 'boolean') { X.ultimo = 'resposta vazia'; break; }
+        if (!r.ok && r.motivo === 'outro') { X.ultimo = 'outro'; break; }         // o crachá é de outra pessoa: o toque espera a dona
+        X.ultimo = r.ok ? r.estado : 'não: ' + r.motivo; mudou = true;
+        if (r.ok) noLido(x, r);
+        tira(x.uid);
+        if (!r.ok) avisa(x, r.erro || 'o escritório não aceitou.');
+        else if (r.estado === 'parada') diz('⛔ ' + r.texto);
+        else if (r.estado === 'ja_parada') diz('Esta OS já estava parada. ' + r.texto);
+        else if (r.estado === 'retomada') { diz('▶ Retomada. Pode continuar.'); refazTarefas(x.os); }
+      }
+    } catch (e) { nota(e, 'fila'); }
+    finally { X.voo = 0; pintar(); }
+    if (mudou) X.ler(true);
+  };
+  function refazTarefas(os) { try { if (osTela() === String(os)) pfLoadPipeline({ soft: true }); } catch (e) { nota(e, 'tarefas'); } }
+
+  X.ler = async function (ja) {
+    if (!ligado() || !eu() || semRede() || X.lendo || (!ja && Date.now() - X.lido < 15000)) return;
+    X.lendo = 1; var g = X.gravou, quem = eu();
+    try {
+      var r = await PF123.rpc('pc_parada_campo', { p: {} }, X.prazo, true);
+      if (r && r.versao === X.banco && g === X.gravou && !X.voo && mesmo(quem, eu())) {      // uma gravação no meio deixa esta resposta velha: fica a que já está
+        X.lido = Date.now(); grava(K_LIDO, { usuario: quem, em: X.lido, motivos: r.motivos || [], vivas: r.vivas || [] });
+      }
+    } catch (e) {
+      if (e && e.pf123 === 'sem_sql') { try { localStorage.removeItem(K_LIDO); } catch (x) {} X.lido = Date.now() + 600000; }
+      else if (!e || (e.pf123 !== 'rede' && e.pf123 !== 'cracha')) nota(e, 'ler');
+    } finally { X.lendo = 0; pintar(); }
+    if (minhaFila().length) X.enviar();
+  };
+  X.volta = function () { if (!ligado() || !eu()) return; if (minhaFila().length && X.ativo()) X.enviar(); else X.ler(); };
+
+  // ── 3 · parar e retomar ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+  X.minha = function (os) {
+    var o = osObj(os); try { if (o && (_pfEhMinha(o) || _pfEuExecuto(o))) return true; } catch (e) {}
+    return tarefas(os).some(function (t) { return t.Lock_Por && (mesmo(t.Lock_Por, eu()) || mesmo(t.Lock_Por, meuNome())); });
+  };
+  X.podeParar = function (os) { var o = osObj(os); return X.minha(os) && !X.inteira(os) && !(o && /conclu|cancel|fatur/i.test(String(o.status || ''))); };
+  function etapaAlvo(os) {      // {id, nome, outras}: a etapa desta pessoa e se sobra outra para fazer
+    var ts = tarefas(os).filter(function (t) { return /^(pendente|em_andamento|incompleto)$/.test(String(t.Status || 'pendente')); }), o = osObj(os) || {}, a = null;
+    var et = minhasEtapas(o), minha = ts.filter(function (t) { return mesmo(t.Lock_Por, eu()) || mesmo(t.Lock_Por, meuNome()); })[0];
+    if (minha) a = { id: String(minha.Tarefa_ID), nome: minha.Nome || '' };
+    else a = et.filter(function (e) { return !X.tarefa(os, e.id); })[0] || null;
+    if (!a) return null;
+    if (!a.nome) { var t = ts.filter(function (x) { return String(x.Tarefa_ID) === a.id; })[0]; if (t) a.nome = t.Nome || ''; }
+    a.outras = ts.length ? ts.some(function (x) { return String(x.Tarefa_ID) !== a.id; }) : !(o.progresso && o.progresso.total && o.progresso.total - o.progresso.concluidas < 2);
+    return X.tarefa(os, a.id) ? null : a;
+  }
+  X.fechar = function () { var f = $('x1142Folha'); if (f) f.remove(); };
+  X.abrir = function (os) {
+    os = String(os); X.fechar();
+    var o = osObj(os) || {}, et = etapaAlvo(os), k = '', feito = false, ov = document.createElement('div');
+    ov.id = 'x1142Folha'; ov.className = 'pf129-folha-ov';
+    ov.innerHTML = '<div class="pf129-folha pf129-c" role="dialog" aria-modal="true" aria-label="Por que parou?" tabindex="-1" style="outline:none"><span class="pf129-kick" style="background:#b45309">POR QUE PAROU?</span><h3>' + esc(o.cliente || 'Esta OS') + '</h3>' +
+      lido().motivos.map(function (m) { return '<button type="button" class="pf129-bq" aria-pressed="false" data-k="' + esc(m.k) + '">' + esc(m.rotulo) + '</button>'; }).join('') +
+      '<label for="x1142Obs">O que falta? <i id="x1142Opc">(opcional)</i></label><textarea id="x1142Obs" maxlength="300" rows="2"></textarea><p class="er" role="alert"></p>' +
+      '<button type="button" class="pf129-btn or" data-e="maquina">⛔ Parar a máquina inteira</button>' +
+      (et && et.outras ? '<button type="button" class="pf129-btn sec" data-e="etapa">Parar só esta etapa' + (et.nome ? ': ' + esc(et.nome) : '') + '</button>' : '') +
+      '<button type="button" class="pf129-lnk" data-e="">Voltar</button></div>';
+    var er = ov.querySelector('.er');
+    ov.addEventListener('click', function (ev) {
+      if (ev.target === ov) { if (!$('x1142Obs').value.trim()) X.fechar(); return; }      // com texto escrito, o toque fora não apaga nada
+      var b = ev.target.closest('button'); if (!b || feito) return;
+      if (b.hasAttribute('data-k')) {
+        k = b.getAttribute('data-k'); er.textContent = ''; $('x1142Opc').textContent = k === 'outro' ? '(escreva)' : '(opcional)';
+        [].forEach.call(ov.querySelectorAll('[data-k]'), function (z) { z.setAttribute('aria-pressed', z === b ? 'true' : 'false'); }); return;
+      }
+      var e = b.getAttribute('data-e'); if (!e) { X.fechar(); return; }
+      var obs = $('x1142Obs').value.replace(/\s+/g, ' ').trim();
+      if (!k) { er.textContent = 'Toque no motivo da parada.'; try { ov.querySelector('[data-k]').scrollIntoView({ block: 'center' }); } catch (x) {} return; }
+      if (k === 'outro' && obs.length < 3) { er.textContent = 'Em “Outro”, escreva o que falta.'; try { $('x1142Obs').focus(); } catch (x) {} return; }
+      var m = lido().motivos.filter(function (z) { return z.k === k; })[0] || {};
+      var x = { uid: novaMarca(), acao: 'parar', os: os, escopo: e, tarefa_id: et ? et.id : '', tarefa: et ? et.nome : '', motivo: k, rotulo: m.rotulo || k, obs: obs, em: new Date().toISOString(), usuario: eu(), tent: 0 };
+      if (!grava(K_FILA, fila().concat([x]))) { er.textContent = 'O celular está sem espaço para guardar. Libere espaço e toque de novo.'; return; }
+      feito = true; X.fechar(); pintar();
+      if (semRede()) diz('⛔ Parada guardada no celular. O escritório recebe quando a internet voltar.'); else X.enviar();
+    });
+    document.body.appendChild(ov);
+    try { ov.firstChild.focus(); } catch (e) {}
+  };
+  X.retomar = function (alvo) {      // alvo = o id no banco, ou a marca do parar que ainda está no celular
+    var p = vivas().filter(function (v) { return String(v.id || v.uid) === String(alvo); })[0]; if (!p) { pintar(); return; }
+    var f = fila().filter(function (x) { return x.uid === p.uid && x.acao === 'parar'; })[0];
+    if (p.pendente && f && !f.tent) { tira(f.uid); diz('▶ Parada desfeita. Ela não chegou a sair do celular.'); pintar(); return; }
+    var x = { uid: novaMarca(), acao: 'retomar', os: p.os, em: new Date().toISOString(), usuario: eu(), tent: 0 };
+    if (p.id) x.id = p.id; else x.par_uid = p.uid;
+    if (!grava(K_FILA, fila().concat([x]))) { diz('⚠ O celular está sem espaço para guardar. Libere espaço e toque de novo.', true); return; }
+    pintar();
+    if (semRede()) diz('▶ Pode continuar. O escritório recebe a retomada quando a internet voltar.'); else X.enviar();
+  };
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && $('x1142Folha')) X.fechar(); });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-x1142ret],[data-x1142av]') : null; if (!b) return;
+    if (b.hasAttribute('data-x1142av')) X.entendi(b.getAttribute('data-x1142av')); else X.retomar(b.getAttribute('data-x1142ret'));
+  });
+
+  // ── 4 · as telas ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  // (a lista, chamadas pelo PF129)
+  X.pilula = function (o) { return X.fora(o) || !daOs(o.id_os).length ? '<span class="pf129-p r">⛔ PARADA</span>' : ''; };
+  X.temEtapa = function (o) { return daOs(o.id_os).length && !X.fora(o) ? '<span class="pf129-p r">⛔ etapa parada</span>' : ''; };
+  X.avisos = function () {
+    return le(K_AVISO, []).filter(function (a) { return mesmo(a.usuario, eu()); }).map(function (a) {
+      return '<div class="x1142-av" role="alert"><span>⚠ ' + esc(a.txt) + '</span><button type="button" data-x1142av="' + esc(a.uid) + '">Entendi</button></div>'; }).join('');
+  };
+  X.secao = function (travadas, maq, secao, linhaVelha) {      // as da fila desta pessoa que estão paradas e as que ela mesma parou
+    var ids = {}, l = [];
+    travadas.forEach(function (o) { ids[String(o.id_os)] = 1; l.push(o); });
+    vivas().forEach(function (p) { if (!p.eu || ids[p.os]) return; var o = osObj(p.os); if (!o || !_pfOsAtiva(o) || !X.fora(o)) return; ids[p.os] = 1; l.push(o); });
+    if (!l.length) return '';
+    return secao('⛔ PARADAS', l.length) + l.map(function (o) {
+      var p = X.fora(o); if (!p) return linhaVelha(o);
+      return '<button type="button" class="x1142-lin' + (p.pendente ? ' pend' : '') + '" data-pf129-os="' + esc(o.id_os) + '" onclick="PF129.abrir(this.getAttribute(\'data-pf129-os\'))"><b class="c">' + esc(o.cliente || '—') + '</b><span class="s">' + esc(maq(o)) + '</span><span class="m">⛔ ' + curto(p) + '</span></button>';
+    }).join('') + '<div class="pf129-nota" style="margin-bottom:14px">Parada não aparece em “A sua vez”. Ela volta quando alguém retoma.</div>';
+  };
+  // (a OS aberta)
+  function cartao(p) {
+    var n = dias(p), et = p.inteira ? '' : 'ETAPA ', l = [];
+    l.push('<p class="ln"><b>' + esc(p.motivo) + (p.obs ? ':</b> ' + esc(p.obs) : '</b>') + '</p>');
+    if (!p.inteira && p.tarefa) l.push('<p class="ln"><b>Etapa:</b> ' + esc(p.tarefa) + '</p>');
+    if (p.pendente) l.push('<p class="ln gd">⏳ Guardada no celular. O escritório recebe quando a internet voltar.</p>');
+    else {
+      if (p.quem) l.push('<p class="ln"><b>Quem resolve:</b> ' + esc(p.quem) + '</p>');
+      if (p.quem || p.previsao) l.push(vencida(p) ? '<p class="ln vc">Previsão venceu em ' + ddmm(p.previsao) + '</p>' : '<p class="ln"><b>Previsão:</b> ' + (p.previsao ? ddmm(p.previsao) : 'esperando a data de quem resolve') + '</p>');
+    }
+    var q = quandoParou(p);
+    return '<div class="cx' + (p.pendente ? ' pend' : '') + '"><span class="kk">⛔ ' + et + 'PARADA' + (n ? ' HÁ ' + n + (n > 1 ? ' DIAS' : ' DIA') : '') + '</span>' + l.join('') +
+      (p.retomar ? '<button type="button" class="ok" data-x1142ret="' + esc(p.id || p.uid) + '">▶ Já dá para continuar</button>' : '') +
+      '<p class="nt">' + (p.eu ? 'Você parou em ' + esc(q) + '. Ao continuar, a etapa volta para você.' : esc(p.por || 'O escritório') + ' parou em ' + esc(q) + '.' + (p.retomar ? '' : ' Quem retoma é quem parou, o técnico da OS, quem resolve ou o escritório.')) + '</p></div>';
+  }
+  function pintarOs() {
+    var os = osTela(), tela = $('pfScreenPipeline'), c = $('x1142Cartao'), v = os && X.ativo() ? daOs(os) : [];
+    var h = v.slice().sort(function (a, b) { return (b.inteira ? 1 : 0) - (a.inteira ? 1 : 0); }).map(cartao).join('');
+    if (!h) { if (c) { c.innerHTML = ''; c.__h = ''; c.style.display = 'none'; } }
+    else if (tela) {
+      if (!c) { c = document.createElement('div'); c.id = 'x1142Cartao'; }
+      if (c.parentNode !== tela) tela.insertBefore(c, tela.firstChild);
+      if (c.__h !== h) { c.innerHTML = h; c.__h = h; }
+      c.style.display = '';
+    }
+    [].forEach.call(document.querySelectorAll('#pfPipelineConteudo .pf-card[id^="pfCard-"]'), function (k) {
+      var p = os && X.ativo() ? X.tarefa(os, k.id.slice(7)) : null;
+      if (!p) { if (k.hasAttribute('data-x1142')) { k.removeAttribute('data-x1142'); [].forEach.call(k.querySelectorAll('[data-x1142some]'), function (m) { m.removeAttribute('data-x1142some'); }); } return; }
+      if (!k.hasAttribute('data-x1142')) k.setAttribute('data-x1142', '1');
+      [].forEach.call(k.querySelectorAll('.pf-card-meta'), function (m) { if (/^\s*(⏰|🔓)/.test(m.textContent) && !m.hasAttribute('data-x1142some')) m.setAttribute('data-x1142some', '1'); });      // "sua execução venceu, toque para retomar": a parada já diz
+    });
+  }
+  X.pintarOs = function () { try { pintarOs(); } catch (e) { nota(e, 'tela da OS'); } };
+  function pintar() {
+    X.pintarOs();
+    try { if (window.PF161 && PF161.agendar) PF161.agendar(); } catch (e) { nota(e, 'pf161'); }
+    try { var t = $('pfScreenOS'), v = $('pfOverlay'); if (t && v && t.style.display !== 'none' && v.style.display !== 'none') PF129.render(); } catch (e) { nota(e, 'lista'); }
+  }
+  X.pintar = pintar;
+
+  // ── 5 · ligar ao app ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  // ⚠ SOBRESCREVE _pfEhBloqueada, _pfMotivoBloqueio, pfAbrirBloqueio, PF129.naoConsigo, pfLoadOS e pfLoadPipeline (chama a de antes)
+  function embrulha(dono, nome, f) { var antes = dono[nome]; if (typeof antes !== 'function') { nota('sem ' + nome, 'ligar'); return; } dono[nome] = f(antes); }
+  embrulha(window, '_pfEhBloqueada', function (a) { return function (o) { try { if (o && X.ativo() && X.fora(o)) return true; } catch (e) { nota(e, 'fora'); } return a.apply(this, arguments); }; });
+  embrulha(window, '_pfMotivoBloqueio', function (a) { return function (o) { try { var p = o && X.ativo() ? X.fora(o) : null; if (p) return p.motivo; } catch (e) { nota(e, 'motivo'); } return a.apply(this, arguments); }; });
+  function abre(a) { return function (os) { if (!X.ativo()) return a.apply(this, arguments); try { X.abrir(os); } catch (e) { nota(e, 'abrir'); return a.apply(this, arguments); } }; }
+  embrulha(window, 'pfAbrirBloqueio', abre); embrulha(PF129, 'naoConsigo', abre);
+  function depois(a) { return function () { var r = a.apply(this, arguments); try { X.volta(); Promise.resolve(r).then(function () { X.volta(); X.pintarOs(); }, function () {}); } catch (e) { nota(e, 'depois'); } return r; }; }
+  embrulha(window, 'pfLoadOS', depois); embrulha(window, 'pfLoadPipeline', depois);
+  window.addEventListener('online', function () { setTimeout(X.volta, 1500); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) X.volta(); });
+  setInterval(function () { try { var v = $('pfOverlay'); if (!document.hidden && (minhaFila().length || (v && v.style.display !== 'none'))) X.volta(); } catch (e) { nota(e, 'volta'); } }, X.cada);
+})();
+</script>
+<!-- ████ FIM PCF VNOVO1142 ████ -->
 </body>
 </html>
