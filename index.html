@@ -12464,7 +12464,7 @@ async function pgpFlushPending(){
       // serializa execuções do mesmo usuário — por ~9 minutos. A passada já
       // ABORTA quando a rede cai (V77/G2c); o teto é o que garante que ela
       // chegue nesse teste em segundos, não em minutos.
-      await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000 });
+      await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000, daFila: true });   // PCF_VNOVO1063: quem chama é a fila
       sent++;
       // V102 (item 6a) — o item que estava "na fila" passa a dizer REGISTRADA.
       // Sem isto o flush subia em silêncio e a tela continuava mostrando ⏳
@@ -24670,7 +24670,7 @@ window.pgpFlushPending = async function () {
       if (_g121 && (_p121Trav[_g121] || _p121Trav['*'])) continue;   // PCF_V121: a mesma máquina espera a da frente
       if (item.emVoo && Date.now() - item.emVoo < 180000) { if (_g121) _p121Trav[_g121] = 1; continue; }     // o envio direto está cuidando dele
       try {
-        await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000 });
+        await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000, daFila: true });   // PCF_VNOVO1063: quem chama é a fila
         sent++;
         // (auditoria 26/09) se, durante o envio, o pgpQueueRequest trocou este item
         // por uma versão MAIS NOVA (mesma assinatura, outro ts), a nova fica na fila.
@@ -49238,7 +49238,7 @@ html.pf161 #pfOverlay.pf161-os #pf161Nao.pf161-vis:active{background:#fef2f2}
   function at(el, k, v) { if (!el) return; if (v == null) { if (el.hasAttribute(k)) el.removeAttribute(k); } else if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
   function html(el, h) { if (el && el.__pf161 !== h) { el.innerHTML = h; el.__pf161 = h; } }
   var S = PF161.S = { aberto: {}, ocupado: {} };
-  PF161.cfg = { espera: 3000 };
+  PF161.cfg = { espera: 12000 };   // PCF_VNOVO1063 (era 3 s): pelo caminho lento também abre sozinho, se a pessoa continua nesta OS
 
   function osTela() {
     var ov = $('pfOverlay'), pip = $('pfScreenPipeline');
@@ -53641,19 +53641,28 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   }
   function jaAberta(p) { var m = minhas[p.os_id + '|' + p.tarefa_id]; return !!m && m.usuario === p.usuario && m.ate > Date.now(); }
   // #1063: outra ação DESTA TAREFA ainda na fila do aparelho (um assumir que ouviu "Sistema ocupado")? O toque de agora entra na fila atrás dela: passando na
-  // frente, a fila reporia depois a trava que a pessoa acabou de soltar. Quem chama já guarda na fila o que não foi; a própria fila manda na ordem dela
-  function filaDaTarefa(action, p) {
+  // frente, a fila reporia depois a trava que a pessoa acabou de soltar. Quem chama já guarda na fila o que não foi. A própria fila (daFila) só olha o que está
+  // na frente do item dela; o toque da tela olha a fila inteira, mesmo com ela subindo
+  function filaDaTarefa(action, p, daFila) {
     try {
-      var l = pgpGetPending(), aqui = _pgpSyncFlushBusy ? l.findIndex(function (x) { return x.action === action && x.body && x.body.os_id === p.os_id && x.body.tarefa_id === p.tarefa_id; }) : -1;
+      var l = pgpGetPending(), aqui = daFila ? l.findIndex(function (x) { return x.action === action && x.body && x.body.os_id === p.os_id && x.body.tarefa_id === p.tarefa_id; }) : -1;
       return (aqui < 0 ? l : l.slice(0, aqui)).some(function (x) { return Object.prototype.hasOwnProperty.call(ORDEM, x.action) && x.body && String(x.body.os_id) === String(p.os_id) && String(x.body.tarefa_id) === String(p.tarefa_id); });
     } catch (e) { return false; }
   }
+  function atrasDaFila() {      // quem chamou guarda na fila; ela sobe logo depois
+    var ef = new Error('Há um passo desta tarefa esperando para subir.'); ef.pf167Espera = true;
+    setTimeout(function () { try { pgpFlushPending(); } catch (e) {} }, 1500);
+    return ef;
+  }
   // #1063: uma de cada vez por OS. A ida ao banco segura a próxima (no máximo o prazo dela); a que caiu para o Apps Script fica anotada em `indo` e a segura
   // até responder, no máximo X.esperaGas: o tempo de chegar lá primeiro (de lá em diante a trava do Apps Script põe as duas em ordem)
-  async function naVez(action, body, o, os) {
+  async function naVez(action, body, o, os, daFila) {
     var anterior = vez[os], soltar, minha = vez[os] = new Promise(function (ok) { soltar = ok; }), j = null, caiu = false, feita = function () { if (vez[os] === minha) delete vez[os]; soltar(); };
     try {
-      if (anterior) await anterior;
+      if (anterior) {
+        await anterior; await espera(0);      // a da frente pode ter ido para a fila enquanto esta esperava (quem a chamou guarda logo depois da resposta)
+        if (o && posse() && filaDaTarefa(action, body, daFila)) throw atrasDaFila();
+      }
       if (o && o.op === 'abrir' && jaAberta(body)) return { status: 'ok', direto: true, copia: false, changed: false, os_id: body.os_id, tarefa_id: body.tarefa_id, local: true };
       if (o && !semRede() && !(Date.now() < X.pausa) && !indo[os] && !atras(action, body) && noBanco()) {
         try { j = await noDireto(o, body); } catch (e) { nota(e, 'banco'); j = null; }
@@ -53667,12 +53676,9 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
   window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
     if (!Object.prototype.hasOwnProperty.call(ORDEM, action) || !body || !ligado()) return posta.apply(this, arguments);
     var o = op(action, body), os = String(body.os_id || '');
-    if (o && posse() && filaDaTarefa(action, body)) {                                              // #1063
-      var ef = new Error('Há um passo desta tarefa esperando para subir.'); ef.pf167Espera = true;
-      setTimeout(function () { try { pgpFlushPending(); } catch (e) {} }, 1500);
-      throw ef;
-    }
-    var j = await naVez(action, body, o, os);                                                      // #1063: na vez
+    var daFila = !!(opts && opts.daFila);
+    if (o && posse() && filaDaTarefa(action, body, daFila)) throw atrasDaFila();                   // #1063
+    var j = await naVez(action, body, o, os, daFila);                                                      // #1063: na vez
     if (j.gas) {
       if (o) X.n.antes++;
       try { var r = await (o ? antes(this, arguments) : posta.apply(this, arguments)); anotarMinha(action, body, r); return r; }
