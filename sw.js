@@ -9,7 +9,7 @@
  * O activate abaixo apaga qualquer cache antigo com prefixo 'propertech-'.
  */
 const CACHE_BASE = 'propertech-';
-const CACHE = CACHE_BASE + 'v182';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
+const CACHE = CACHE_BASE + 'v189';  // 05/12/2026 — par do PCF_V168 (☁️ a fila dos formulários pelo caminho novo também no PCF e no SW — ProperCare-backlog#388). Sem bump, o celular serve o V167 do cache.
 // antes: 'v169'  // 03/12/2026 — par do PCF_V167 (📥 o Concluir grava na caixa do banco: Recebido na hora — ProperCare-backlog#386). Sem bump, o celular serve o V166 do cache.
 // antes: 'v168'  // 02/12/2026 — par do PCF_V166 (☁️ a foto sobe direto para a nuvem na captura — ProperCare-backlog#385). Sem bump, o celular serve o V165 do cache.
 // antes: 'v167'  // 02/12/2026 — par do PCF_V165 (📏 registro de cada envio: medir e comprovar o 2º plano — ProperCare-backlog#384). Sem bump, o celular serve o V164 do cache.
@@ -100,11 +100,17 @@ const CACHE = CACHE_BASE + 'v182';  // 05/12/2026 — par do PCF_V168 (☁️ a 
 //        PCF_V173 ↔  propertech-v175  (09/12 — 📏 pergunta do tipo Número no checklist da tarefa: medida com unidade e faixa; fora da faixa pede observação e foto — ProperCare-backlog#397)
 //        PCF_V174 ↔  propertech-v176  (10/12 — 🔎 a referência do item adicional vira busca: máquina, catálogo e Omie; sem internet, a lista do celular — ProperCare-backlog#62)
 //        PCF_V180 ↔  propertech-v177  (22/12 — 📷 foto da peça velha e da nova na linha da peça; leva junto o PCF V175 a V179, que saíram sem número novo aqui — ProperCare-backlog#340)
+//        PCF_V187 ↔  propertech-v184  (28/12 — ⚡ a coleta, as fotos e a conferência do formulário vêm do banco — ProperCare-backlog#1065)
 //        PCF_V181 ↔  propertech-v178  (23/12 — 🔢 o número da OS à vista no cartão de Minhas OS e de Todas — ProperCare-backlog#619)
 //        PCF_V182 ↔  propertech-v179  (24/12 — 🔒 o jsPDF de reserva do cdnjs só roda se for a versão conferida — ProperCare-backlog#362)
 //        PCF_V183 ↔  propertech-v180  (26/12 — 🗂 o visual antigo sai: só o de cartões — ProperCare-backlog#309)
 //        PCF_V184 ↔  propertech-v181  (28/12 — 🤫 "aguardando o servidor" só para quem está esperando — ProperCare-backlog#1062)
 //        PCF_V185 ↔  propertech-v182  (29/12 — 📄 o PDF da coleta sobe direto ao depósito coleta-pdf, sem esperar o Apps Script — ProperCare-backlog#387)
+//        PCF_V191 ↔  propertech-v188  (30/12 — ⚡ a OS de inspeção da coleta avulsa direto no banco — ProperCare-backlog#1067)
+//        PCF_V188 ↔  propertech-v185  (30/12 — ⚡ concluir e decidir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1064)
+//        PCF_V189 ↔  propertech-v186  (29/12 — 📍 chegada, saída e ponto do cliente gravados direto no banco — ProperCare-backlog#1066)
+//        PCF_V190 ↔  propertech-v187  (30/12 — ⚡ assumir, liberar e abrir tarefa direto no banco, também com o app fechado — ProperCare-backlog#1063)
+//        PCF_V192 ↔  propertech-v189  (30/12 — ⚡ cliente, máquina e peças do campo direto no banco — ProperCare-backlog#1067)
 //        PCF_V160 ↔  propertech-v162  (21/11 — 📸 fotos em faixa, assinaturas em linha, folha do Concluir e sai o cartão "Situação do envio" — ProperCare-backlog#309)
 //        PCF_V161 ↔  propertech-v163  (21/11 — 🗂 tela da OS no padrão: topo da coleta, um cartão no alto, Peças da OS em linhas, tarefas em pílulas — ProperCare-backlog#309)
 //        PCF_V165 ↔  propertech-v167  (02/12 — 📏 registro de cada envio (página e service worker) para medir e comprovar o 2º plano — ProperCare-backlog#384)
@@ -565,6 +571,7 @@ async function drenarDados(cfg, t0, placar) {
   if (!db) return;
   try {
     const cx = await cxCfgLer();                 // PCF_V167: o crachá da caixa de coletas (null = só o caminho antigo)
+    const td = await tdCfgLer();                 // propertech-v185 (#1064): o crachá do concluir e decidir direto (null = só o caminho antigo)
     const marcas = await cxMarcas(db);           // PCF_V167: máquina → visitas na caixa ainda sem desfecho
     let jan = null;
     try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
@@ -575,6 +582,16 @@ async function drenarDados(cfg, t0, placar) {
       const r = await rq(db.transaction('photos', 'readonly').objectStore('photos').get(k));
       if (r) recs.push([k, r]);
     }
+    // PCF_V192: o app fechou antes de a planilha receber o cadastro que o banco gravou ⇒ copia antes; sem copiar, os dados do cliente esperam
+    let cadAtrasado = false;
+    const cad = recs.length ? await rq(db.transaction('photos', 'readonly').objectStore('photos').get('cfg::cad1067')) : null;
+    if (cad && Date.now() - cad.em < 3600000) {
+      let rp = null; try { rp = await postarGas(cfg.url, { action: 'puxarClientesNovos', key: cfg.key }, 60000); } catch (e) {}
+      if (rp && rp.ok) {      // a página pode ter gravado outra marca no meio: essa fica
+        const st = db.transaction('photos', 'readwrite').objectStore('photos'), agora = await rq(st.get('cfg::cad1067'));
+        if (agora && agora.em === cad.em) await rq(st.delete('cfg::cad1067'));
+      } else cadAtrasado = true;
+    }
     const travados = {};
     const grupo = (r) => { const b = r.body || {}, m = b.machine || {};
       return String(b.machine_id || m.id || b.serial || m.serial || b.tag || m.tag || b.os_id || '*'); };
@@ -583,6 +600,7 @@ async function drenarDados(cfg, t0, placar) {
       if (Date.now() - t0 > ORCAMENTO_MS) { placar.sobrou = true; break; }
       const g = grupo(r0);
       if (travados['*'] || travados[g]) continue;
+      if (cadAtrasado && r0.action === 'saveClient') { placar.adiado = true; continue; }   // PCF_V192: só ele espera; a visita não
       // PCF_V167: a peça/cadastro da máquina espera a visita dela ter desfecho na caixa (a ordem de sempre) — antes de abrir a transação
       if (CX_ESPERA[r0.action] && marcas[g] && marcas[g].length) {
         const livre = cx ? await cxLiberou(db, cx, marcas[g]) : false;
@@ -607,6 +625,8 @@ async function drenarDados(cfg, t0, placar) {
           (placar.cx = placar.cx || []).push(String(rec.body.visit_id));
         }
       }
+      const _td = !res && td && tdServe(rec) ? await tdGravar(td, rec) : null;   // propertech-v185 (#1064): concluir e decidir direto no banco — linhas novas
+      if (_td) res = _td;
       if (!res) {
         try { res = await postarGas(cfg.url, Object.assign({}, rec.body || {}, { action: rec.action, key: cfg.key }), 60000); }
         catch (e) { placar.falhaRede = true; }
@@ -616,16 +636,18 @@ async function drenarDados(cfg, t0, placar) {
         await rq(st.put({ id: rec.id, ts: rec.ts, action: rec.action, quando: Date.now() }, 'sqd::' + rec.h));
         await rq(st.delete(k));
         placar.n++;
+        if (td && tdServe(rec)) await tdCopiar(cfg, rec, t0, !_td || _td.d.copia === false);   // propertech-v185 (#1064): a planilha e os efeitos, com o Apps Script
       } else {
         const atual = await rq(st.get(k));
         if (atual) {
           delete atual.lease_por; delete atual.lease_ate;
           atual.sw_erro = res ? String((res.d && (res.d.error || res.d.message)) || ('HTTP ' + res.http)).slice(0, 160) : 'rede';
-          const recusa = !!(res && res.d && res.d.status && res.d.status !== 'ok');
+          const recusa = !!(res && res.d && res.d.status && res.d.status !== 'ok') && !tdOcupado(rec, res);   // propertech-v185 (#1064) — linha mudada
           if (recusa) { atual.sw_tentativas = (atual.sw_tentativas || 0) + 1; if (atual.sw_tentativas >= 3) atual.sw_recusado = true; }
           await rq(st.put(atual, k));
         }
         const recusou = !!(res && res.d && res.d.status && res.d.status !== 'ok');
+        if (tdOcupado(rec, res)) placar.adiado = true;           // propertech-v185 (#1064): só esta OS espera, e o navegador chama de novo — linha nova
         if (!recusou || g === '*') break;                        // rede/HTTP: para tudo · recusa sem máquina conhecida: para tudo
         travados[g] = 1;                                         // recusa: só a mesma máquina espera; as outras seguem
       }
@@ -776,6 +798,58 @@ async function drenarCm(c, t0, placar) {
 }
 
 // ════════════════════════════════════════════════════════════════════════════
+// PCF_V186 / propertech-v183 (29/12/2026) — O PEDIDO DO PDF DA COLETA TAMBÉM SAI COM O APP FECHADO. ProperCare-backlog#387 (parte 4).
+// O ✅ Concluir guarda o pedido em `srel::<uid>` (bloco PFREL da página); depois que as fotos dele subiram, o SW o manda à Edge Function
+// `coleta-pdf`, que monta o PDF e grava no depósito. O SW não monta PDF: recusa ⇒ `fora` no registro e a página monta quando abrir.
+// Mesma trava ('proper-rel') e mesmo corpo da página (PFREL.pedido): as fotos vão só com a identidade.
+// ════════════════════════════════════════════════════════════════════════════
+async function drenarRel(c, t0, placar) {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return;
+  const loja = (m) => db.transaction('photos', m).objectStore('photos');
+  try {
+    const ks = await rq(loja('readonly').getAllKeys(IDBKeyRange.bound('srel::', 'srel::￿')));
+    if (!ks.length) return;
+    const naFila = {}, antes = {};   // foto ainda no aparelho, ou um PDF anterior da mesma máquina ⇒ o pedido espera (na OS vale o último a chegar)
+    const mesma = (b) => b.maquina_id && ['os_id', 'maquina_id', 'fileName', 'categoria'].map((x) => String(b[x] || '')).join('|');
+    for (const k of await rq(loja('readonly').getAllKeys(IDBKeyRange.bound('dqi::', 'dqi::￿')))) {
+      const d = await rq(loja('readonly').get(k)); if (d && d.body && d.body.cm_uid) { naFila[d.body.cm_uid] = 1; if (d.body.cm_pdf && mesma(d.body)) antes[mesma(d.body)] = d.body.cm_uid; }
+    }
+    let jan = null;
+    try { const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true }); jan = cs.filter((x) => x.visibilityState === 'visible').length; } catch (e) {}
+    for (const k of ks) {
+      const resta = t0 + ORCAMENTO_MS - Date.now();
+      if (resta < 45000) { placar.sobrou = true; break; }
+      const reg = await rq(loja('readonly').get(k));
+      if (!reg || reg.fora || reg.sub !== String(c.sub || '')) continue;                    // é com a página
+      if (reg.lease && reg.lease > Date.now()) { placar.adiado = true; continue; }          // a página está mandando este
+      const ant = mesma(reg.item) && antes[mesma(reg.item)];
+      if (reg.uids.some((u) => naFila[u]) || (ant && ant !== reg.uid)) continue;   // a foto que ficou é com a página (ou o envio dela já pediu nova volta): repetir aqui seria um laço
+      reg.lease = Date.now() + LEASE_MS + 20000;
+      await rq(loja('readwrite').put(reg, k));
+      const meta = { acao: 'salvarPdfDrive' };
+      FX_CAMPOS_PDF.forEach((f) => { const v = reg.item[f]; if (v !== undefined && v !== null && v !== '') meta[f] = String(v).slice(0, 300); });
+      const fotos = reg.dados.fotos.map((f, i) => Object.assign({}, f, { dataUrl: undefined, uid: reg.uids[i] }));
+      let r = null, d = null;
+      try {
+        r = await fetch(c.url + '/functions/v1/coleta-pdf', { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(resta - 5000) : undefined,
+          headers: { 'apikey': c.anon, 'Authorization': 'Bearer ' + c.tok, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uid: reg.uid, desenho: reg.desenho, agora: reg.ts, quem: 'sw', vis: jan > 0, meta, dados: Object.assign({}, reg.dados, { fotos }) }) });
+        d = await r.json().catch(() => null);
+      } catch (e) { r = null; }
+      if (d && d.ok === true) { await rq(loja('readwrite').delete(k)); placar.n++; continue; }
+      if (!(await rq(loja('readonly').get(k)))) continue;   // a página trocou este pedido por um mais novo
+      delete reg.lease;
+      if (self.navigator.onLine !== false) reg.tent = Math.min((reg.tent || 0) + 1, 7);   // a página decide a última
+      if (r && r.status < 500 && !(d && d.passa)) reg.fora = String((d && d.motivo) || ('HTTP ' + r.status)).slice(0, 160);
+      else { reg.sw_erro = r ? String((d && d.motivo) || ('HTTP ' + r.status)) : 'rede'; placar.falhaRede = true; }
+      await rq(loja('readwrite').put(reg, k));
+      if (!r && self.navigator.onLine === false) break;
+    }
+  } finally { try { db.close(); } catch (e) {} }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
 // PCF_V167 / propertech-v169 (03/12/2026) — A VISITA VAI PARA A CAIXA DO BANCO TAMBÉM COM O APP FECHADO. ProperCare-backlog#386 (P3 da #382).
 // O drenarDados manda savePreventiva / saveVisit para a caixa coleta_envio (rpc pc_coleta_enviar, quem 'sw' e se havia tela visível — o
 // comprovante do 2º plano fica no BANCO) em vez do Apps Script; o banco responde na hora e o GAS aplica. Feito ⇒ `sqd::` como sempre +
@@ -835,6 +909,68 @@ async function cxEnviar(c, rec, vis) {
   if (r.rede || !r.ok) return r;
   if (!r.d || r.d.ok !== true) return { fora: (r.d && r.d.motivo) || 'recusado' };
   return { ok: true, d: r.d };
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// PCF_V188 / propertech-v185 (30/12/2026) — CONCLUIR E DECIDIR DIRETO NO BANCO TAMBÉM COM O APP FECHADO. ProperCare-backlog#1064.
+// O par do bloco X1064 da página: no drenarDados, a conclusão (updateTarefaStatus "completo") e a decisão (resolverDecisao) da fila vão à rpc
+// pc_tarefa_gravar (origem "campo") e saem da fila na hora; a mesma ação vai em seguida ao Apps Script com direto: true, que só copia na
+// planilha e roda os efeitos (não foi? O acionador dele faz em até 5 min). Sem crachá válido (cfg::supa), chave desligada (cfg::td, gravada
+// pela página), pedido de outra pessoa, banco fora ou ocupado ⇒ o caminho antigo, com o mesmo pedido. Recusa do banco = a recusa de sempre.
+// "Sistema ocupado" não é recusa: o item fica na fila sem gastar as 3 vezes, e as outras OS seguem.
+// Enquanto a cópia não é feita, a marca cfg::td_copia avisa a página: a conferência diária da leitura espera (vale 8 min).
+// ════════════════════════════════════════════════════════════════════════════
+const TD_OPS = { updateTarefaStatus: 'concluir', resolverDecisao: 'decidir' };
+// propertech-v187 (#1063): assumir, liberar e abrir, por outra função do banco (pc_tarefa_posse). Só com a página nova já aberta uma vez e a chave
+// dela ligada (cfg::td.posse). A segunda ida é a cópia do updateTarefaStatus sem status: o Apps Script leva à planilha o que o banco guardou, sem decidir
+const TD_POSSE = { assumirTarefa: 'assumir', liberarTarefa: 'liberar', registrarAbertura: 'abrir' };
+let tdPosse = false;
+function tdEhPosse(rec) { return tdPosse && Object.prototype.hasOwnProperty.call(TD_POSSE, rec.action); }
+const TD_CAMPOS = ['os_id', 'tarefa_id', 'usuario', 'status', 'observacao', 'respostas_json', 'hora_inicio_estimada', 'hora_fim_estimada', 'valor'];
+async function tdCfgLer() {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return null;
+  let c = null, x = null;
+  try { const st = db.transaction('photos', 'readonly').objectStore('photos'); c = await rq(st.get('cfg::supa')); x = await rq(st.get('cfg::td')); }
+  catch (e) { c = null; } finally { try { db.close(); } catch (e) {} }
+  tdPosse = !!(x && x.ligado === true && x.posse === true);       // #1063
+  if (!x || x.ligado !== true || !c || !c.url || !c.anon || !c.tok) return null;   // a página desta versão ainda não abriu, ou a chave está desligada
+  return (c.exp || 0) - Date.now() / 1000 > 120 ? c : null;       // crachá vencido: o SW não renova — caminho antigo
+}
+function tdServe(rec) {
+  const b = rec.body || {};
+  if (tdEhPosse(rec)) return Object.keys(b).every((k) => k === 'os_id' || k === 'tarefa_id' || k === 'usuario' || (k === 'forcar' && rec.action === 'assumirTarefa'));   // #1063
+  if (!Object.prototype.hasOwnProperty.call(TD_OPS, rec.action) || (rec.action === 'updateTarefaStatus' && b.status !== 'completo')) return false;
+  return Object.keys(b).every((k) => TD_CAMPOS.indexOf(k) >= 0);   // campo a mais é outra gravação
+}
+function tdOcupado(rec, res) { return tdServe(rec) && /^Sistema ocupado/.test(String((res && res.d && res.d.error) || '')); }
+// → { ok, d, http } (o banco respondeu) ou null (o caminho antigo cuida)
+async function tdGravar(c, rec) {
+  const p = { op: TD_OPS[rec.action] || TD_POSSE[rec.action], origem: 'campo' }, b = rec.body || {};
+  if (b.forcar !== undefined) p.forcar = b.forcar;                // #1063
+  TD_CAMPOS.forEach((k) => { if (k !== 'status' && b[k] !== undefined) p[k] = b[k]; });
+  await tdMarca(Date.now() + 480000);
+  const r = await cmRpc(c, tdEhPosse(rec) ? 'pc_tarefa_posse' : 'pc_tarefa_gravar', { p }, 15000);
+  if (!r.ok || !r.d || !r.d.status) return null;
+  if (r.d.status !== 'ok' && (!r.d.error || /^Sistema ocupado/.test(r.d.error))) return null;   // desligada, ou o banco atrasado (o Apps Script sabe destravar)
+  return { ok: r.d.status === 'ok', d: r.d, http: 200 };
+}
+let tdAntes = 0;                                                  // a marca que havia: de outra OS cuja cópia não foi
+async function tdMarca(ate) {
+  const db = await idbAbrir('proper_pcf_idb', 'photos');
+  if (!db) return;
+  try { const st = db.transaction('photos', 'readwrite').objectStore('photos'); tdAntes = Number(await rq(st.get('cfg::td_copia'))) || 0; await rq(ate > Date.now() ? st.put(ate, 'cfg::td_copia') : st.delete('cfg::td_copia')); }
+  catch (e) {} finally { try { db.close(); } catch (e) {} }
+}
+// feita = foi pelo caminho antigo, que já deixou a planilha em dia: volta a marca que havia
+async function tdCopiar(cfg, rec, t0, feita) {
+  if (feita) { await tdMarca(tdAntes); return; }
+  if (Date.now() - t0 > ORCAMENTO_MS) return;                     // sem tempo: o acionador copia
+  try {
+    const b = rec.body || {}, posse = tdEhPosse(rec);             // #1063: das três, só a cópia
+    const r = await postarGas(cfg.url, Object.assign({}, posse ? { os_id: b.os_id, tarefa_id: b.tarefa_id, usuario: b.usuario } : b, { action: posse ? 'updateTarefaStatus' : rec.action, key: cfg.key, direto: true }), 60000);
+    if (r && r.ok) await tdMarca(0);
+  } catch (e) {}
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -979,6 +1115,10 @@ async function drenarTudo() {
   }
   const b = await comLock('proper-dq', () => drenarPcf(cfg, t0, placar));
   if (b && b.pulou) placar.adiado = true;
+  if (cs) {   // propertech-v183 (#387): por último, o pedido do PDF (as fotos dele já subiram) — linhas novas
+    try { const rl = await comLock('proper-rel', () => drenarRel(cs, t0, placar)); if (rl && rl.pulou) placar.adiado = true; }
+    catch (e) { placar.falhaRede = true; }
+  }
   if (placar.n) {
     try {
       const cs = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
@@ -1105,7 +1245,7 @@ postarGas = async function (url, corpo, tetoMs) {
   try {
     pJan = erJanelas().catch(() => null);   // a foto das janelas no começo, sem esperar por ela
     const c = corpo || {};
-    info = { acao: c.action ? String(c.action).slice(0, 60) : null,
+    info = { acao: c.action ? String(c.action).slice(0, 50) + (c.direto === true ? ':copia' : '') : null,   // propertech-v185 (#1064): a cópia conta com nome próprio — linha mudada
              ref: String(c.visit_id || c.visitId || c.form_uid || c.os_id || c.osId || '').slice(0, 80) || null,
              bytes: erTamanho(c) };
   } catch (e) {}
