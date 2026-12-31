@@ -54426,5 +54426,145 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF V191 ████ -->
+<!-- ████ INICIO PCF VNOVO1147 · 🔁 REGIME A CONFERIR NA VISITA (ProperCare-backlog#1147) ████ -->
+<style id="r1147Css">
+.r1147-aviso:not(#r1147x){margin:8px 0;padding:12px;border-radius:8px;border-left:4px solid #f5a524;background:#fff8e6;color:#4a3300;font-size:14px;line-height:1.35}
+.r1147-aviso:not(#r1147x) b{color:#4a3300}
+.r1147-aviso:not(#r1147x) .r1147-tit{display:block;font-size:15px;margin-bottom:4px}
+.r1147-aviso:not(#r1147x) p{margin:0 0 10px;color:#4a3300}
+.r1147-bts:not(#r1147x){display:flex;gap:8px}
+.r1147-bts:not(#r1147x) button{flex:1;min-height:46px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer}
+.r1147-bts:not(#r1147x) button.r1147-ok{background:#15803d;color:#fff;border:0}
+.r1147-bts:not(#r1147x) button.r1147-corr{background:#fff;color:#4a3300;border:1.5px solid #c98a00}
+.r1147-aviso.r1147-feito:not(#r1147x){border-left-color:#15803d;background:#e8f7ee;color:#0f5132;padding:10px 12px}
+.r1147-aviso.r1147-feito:not(#r1147x) button{background:none;border:0;padding:8px 6px;margin:-8px 0;font:inherit;font-weight:700;color:#0f5132;text-decoration:underline;cursor:pointer}
+.r1147-aviso.r1147-nota:not(#r1147x){border-left-color:#94a3b8;background:#f1f5f9;color:#1e293b}
+</style>
+<script id="r1147Js">
+/* PCF VNOVO1147 — ProperCare-backlog#1147 (item 5 da frente #522) · SQL REGIME_IRMA (roda ANTES). O Apps Script não muda.
+   Máquina que estava sem regime de uso recebeu o regime de outra máquina do mesmo cliente e ficou marcada "a conferir". Na visita, quando a
+   máquina marcada é carregada, a parte "3. Horímetro e Regime" mostra o aviso com a máquina de origem e duas saídas:
+     · Está certo  → some o aviso, fica "Regime conferido · Desfazer" por 5 s e só então o banco fecha a marca (pc_regime_conferir);
+     · Corrigir    → abre os turnos, como sempre; o regime novo vai com a ficha e o banco fecha a marca sozinho ao gravar outro regime.
+   Sem sinal, a lista não chega e nada aparece (a marca fica para a próxima visita). Só ACRESCENTA: embrulha pgpSetLoadedMachineForIndex e
+   pgpRenderLoadedCard por fora. Chave de volta: localStorage pcf_vNOVO1147 = off (na hora). */
+(function () {
+  'use strict';
+  if (window.VNOVO1147 || typeof window.pgpRenderLoadedCard !== 'function' || typeof window.pgpGetLoadedMachineForIndex !== 'function') return;
+  var R = window.VNOVO1147 = { itens: {}, em: 0, voo: null, lido: false, espera: {}, corrigindo: {}, prazo: 5000 };
+  R.off = function () { try { return localStorage.getItem('pcf_vNOVO1147') === 'off'; } catch (e) { return false; } };
+
+  // a ida ao banco deste bloco (nome próprio: o portão lê as chamadas pelo nome do ajudante)
+  async function rpc1147(fn, corpo) {
+    var tok = await _pcfSupaToken(); if (!tok) throw new Error('sem crachá');
+    var q = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/' + fn, { method: 'POST',
+      headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: corpo || {} }) });
+    var txt = await q.text(), d = null; try { d = JSON.parse(txt); } catch (e) {}
+    if (!q.ok) throw new Error((d && d.message) || ('HTTP ' + q.status));
+    return d;
+  }
+  R.carregar = function (forcar) {
+    if (R.off()) return Promise.resolve(false);
+    if (R.voo) return R.voo;
+    if (!forcar && R.lido && Date.now() - R.em < 300000) return Promise.resolve(false);
+    if (navigator.onLine === false) return Promise.resolve(false);
+    R.voo = rpc1147('pc_regime_a_conferir', {}).then(function (d) {
+      var m = {}; ((d && d.itens) || []).forEach(function (x) { if (x && x.machine_id && !R.espera[x.machine_id]) m[x.machine_id] = x; });
+      R.itens = m; R.em = Date.now(); R.lido = true; return true;
+    }).catch(function () { return false; }).then(function (v) { R.voo = null; return v; });
+    return R.voo;
+  };
+
+  function campo(idx) { var t = document.getElementById('m' + idx + '_turnos'); return t && t.closest ? t.closest('.field-item') : null; }
+  function maqDe(idx) { var eq = null; try { eq = window.pgpGetLoadedMachineForIndex(idx); } catch (e) {} return eq && eq.id ? String(eq.id) : ''; }
+  function tirar(idx) { var c = campo(idx), s = c && c.parentNode; if (s) Array.prototype.forEach.call(s.querySelectorAll('.r1147-aviso'), function (a) { a.remove(); }); }
+  function caixa(idx, mid, classe) {
+    var c = campo(idx); if (!c) return null; tirar(idx);
+    var a = document.createElement('div'); a.className = 'r1147-aviso' + (classe ? ' ' + classe : ''); a.setAttribute('data-mid', mid); a.setAttribute('data-idx', String(idx));
+    c.parentNode.insertBefore(a, c); return a;
+  }
+  function botao(classe, acao, texto) { var b = document.createElement('button'); b.type = 'button'; b.className = classe; b.setAttribute('data-r1147', acao); b.textContent = texto; return b; }
+  // ── o que a parte do regime mostra para a máquina carregada nesta posição ──
+  R.pintar = function (idx) {
+    if (R.off()) return tirar(idx);
+    var mid = maqDe(idx), a = null, p = null;
+    if (mid && R.espera[mid]) {
+      a = caixa(idx, mid, 'r1147-feito'); if (!a) return;
+      a.appendChild(document.createTextNode('✓ Regime conferido. ')); a.appendChild(botao('r1147-desf', 'desfazer', 'Desfazer')); return;
+    }
+    if (mid && R.corrigindo[mid]) {
+      a = caixa(idx, mid, 'r1147-nota'); if (!a) return;
+      a.textContent = 'Ajuste os turnos abaixo. O regime novo vale quando a ficha for enviada.'; return;
+    }
+    var x = mid && R.itens[mid];
+    if (!x) return tirar(idx);
+    a = caixa(idx, mid, ''); if (!a) return;
+    var t = document.createElement('b'); t.className = 'r1147-tit'; t.textContent = 'Regime a conferir'; a.appendChild(t);
+    p = document.createElement('p'); p.appendChild(document.createTextNode('Este regime foi copiado de outra máquina do cliente'));
+    if (x.origem) { p.appendChild(document.createTextNode(' (')); var o = document.createElement('b'); o.textContent = String(x.origem); p.appendChild(o); p.appendChild(document.createTextNode(')')); }
+    p.appendChild(document.createTextNode('. Pergunte ao cliente se esta máquina trabalha igual.')); a.appendChild(p);
+    var bs = document.createElement('div'); bs.className = 'r1147-bts'; bs.appendChild(botao('r1147-ok', 'certo', 'Está certo')); bs.appendChild(botao('r1147-corr', 'corrigir', 'Corrigir')); a.appendChild(bs);
+  };
+  R.pintarTudo = function () {
+    Array.prototype.forEach.call(document.querySelectorAll('[id$="_turnos"].regime-turnos'), function (t) { var m = /^m(\d+)_turnos$/.exec(t.id); if (m) R.pintar(+m[1]); });
+  };
+  function depois(idx) {
+    if (R.off()) { try { tirar(idx); } catch (e) {} return; }
+    try { R.pintar(idx); } catch (e) {}
+    R.carregar(false).then(function (mudou) { if (mudou) { try { R.pintarTudo(); } catch (e) {} } });
+  }
+
+  // ── as saídas ──
+  R.enviar = async function (mid) {
+    var p = R.espera[mid]; if (!p || p.indo) return; p.indo = true; clearTimeout(p.t);
+    try { await rpc1147('pc_regime_conferir', { machine_id: mid }); delete R.espera[mid]; }
+    catch (e) {
+      delete R.espera[mid]; R.itens[mid] = p.x;
+      try { showNotification('⚠️ Não consegui gravar que o regime está certo' + (navigator.onLine === false ? ' (sem sinal)' : '') + '. Toque em "Está certo" de novo.'); } catch (x) {}
+    }
+    R.pintarTudo();
+  };
+  R.certo = function (mid) {
+    var x = R.itens[mid]; if (!x || R.espera[mid]) return;
+    delete R.itens[mid];
+    R.espera[mid] = { x: x, t: setTimeout(function () { R.enviar(mid); }, R.prazo) };
+    R.pintarTudo();
+  };
+  R.desfazer = function (mid) {
+    var p = R.espera[mid]; if (!p || p.indo) return;
+    clearTimeout(p.t); delete R.espera[mid]; R.itens[mid] = p.x; R.pintarTudo();
+  };
+  R.corrigir = function (mid, idx) {
+    R.corrigindo[mid] = 1; R.pintarTudo();
+    var c = campo(idx); if (!c) return;
+    c.classList.add('expanded');
+    try { c.scrollIntoView({ block: 'center' }); } catch (e) {}
+    var s = c.querySelector('.regime-turnos select, .regime-turnos input'); if (s) { try { s.focus(); } catch (e) {} }
+  };
+  window.addEventListener('pagehide', function () { Object.keys(R.espera).forEach(function (mid) { R.enviar(mid); }); });
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest('[data-r1147]'); if (!b || R.off()) return;
+    ev.preventDefault(); ev.stopPropagation();
+    var a = b.closest('.r1147-aviso'), mid = a ? a.getAttribute('data-mid') : '', idx = a ? +a.getAttribute('data-idx') : 0, q = b.getAttribute('data-r1147');
+    if (!mid) return;
+    if (q === 'certo') return R.certo(mid);
+    if (q === 'desfazer') return R.desfazer(mid);
+    if (q === 'corrigir') return R.corrigir(mid, idx);
+  }, true);
+
+  // ── os ganchos: a máquina entrou na posição, ou o cartão dela foi redesenhado ──
+  var idxDe = function (midx) { try { return window.pgpGetMachineIndex(midx); } catch (e) { return +midx || 0; } };
+  var setOrig = window.pgpSetLoadedMachineForIndex;
+  if (typeof setOrig === 'function') window.pgpSetLoadedMachineForIndex = function (midx) {
+    var r = setOrig.apply(this, arguments); try { depois(idxDe(midx)); } catch (e) {} return r;
+  };
+  var cardOrig = window.pgpRenderLoadedCard;
+  window.pgpRenderLoadedCard = function (midx) {
+    var r = cardOrig.apply(this, arguments); try { depois(idxDe(arguments.length ? midx : (typeof currentMachine !== 'undefined' ? currentMachine : 0))); } catch (e) {} return r;
+  };
+  setTimeout(function () { if (!R.off()) R.carregar(false).then(function () { try { R.pintarTudo(); } catch (e) {} }); }, 1500);
+})();
+</script>
+<!-- ████ FIM PCF VNOVO1147 ████ -->
 </body>
 </html>
