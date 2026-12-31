@@ -2018,6 +2018,13 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   so muda de lugar; payload igual. Bloco PF172 no fim do body; nenhuma linha antiga mudada.
 -->
 <!--
+  PCF_V187 · A COLETA, AS FOTOS E A CONFERENCIA DO FORMULARIO VEM DO BANCO · SQL PCF_LEITURAS_BANCO · sem GAS. ProperCare-backlog#1065
+  Reabrir a coleta, as fotos da visita, as fotos anteriores e a pergunta "a tarefa ja concluiu?" deixam de esperar o Apps Script: a
+  lista vem do banco e a miniatura do aparelho ou da copia no Supabase. Foto e assinatura que so existem no Drive vem dele, por tras da
+  tela, e deixam copia. Banco sem resposta em dia = a chamada de antes. Bloco X1065 no fim do body; nenhuma linha antiga mudada.
+  Chave de volta: localStorage pcf_v187 = 'off'.
+-->
+<!--
   PCF_V173 · PERGUNTA DO TIPO NUMERO NO CHECKLIST DA TAREFA · 09/12/2026 · par sw propertech-v175 · sem SQL, sem GAS.
   ProperCare-backlog#397 (antes da #340; serve ao roteiro da #396). O checklist de conclusao da tarefa (montado no PCM) ganha a
   pergunta Numero: unidade, casas, faixa minima/maxima e varios campos na mesma linha (R / S / T). No card "Concluir tarefa": campos
@@ -2034,14 +2041,57 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
   O mesmo vale para o que ninguem pediu: a releitura da OS que ja esta na tela e os cartoes que a acompanham (pecas, kit, prontidao e
   estacoes), a conferencia diaria do motor de leitura, a pre-carga das OS do dia, o sino e a lista relida por tras. Abrir OS que nao
   esta no celular, o botao Atualizar, Concluir e enviar a coleta continuam avisando. O PWAIT nao mudou. Chave de volta: localStorage pcf_v184 = 'off'.
+  PCF_V185 · O PDF DA COLETA SOBE DIRETO AO DEPOSITO, SEM ESPERAR O APPS SCRIPT · sem SQL, sem GAS. ProperCare-backlog#387 (parte 5 da #1059)
+  O PDF que o PCF gera (preventiva, inspecao e o consolidado) deixa de ir ao Apps Script em base64: sobe como ARQUIVO para o deposito
+  coleta-pdf (reserva, arquivo, confirma, com o cracha do PIN), pela MESMA fila e pela MESMA bomba das fotos (PF166), com a pagina
+  aberta ou pelo service worker. O Apps Script so copia para a pasta da OS depois, como ja faz com o PDF dos formularios (v199).
+  Sem OS, sem cracha, recusa do banco ou chave desligada: o envio de sempre, com o mesmo pdf_uid (nunca vira dois no Drive).
+  Linhas mudadas so no bloco PF166 (declaradas la). Chave de volta so do PDF: localStorage pcf_pdf_cm = 'off'.
   PCF_VNOVO438 · COMPREI NA RUA · ProperCare-backlog#438 · SQL OS_COMPRA_RUA (roda ANTES) · zero GAS. No + Acrescentar das Pecas da OS,
   a escolha "Comprei na rua": foto da nota (privada, so o escritorio ve), loja, itens com o valor pago, se o cliente autorizou e quem.
   Autorizada e ate o limite entra autorizada; acima dele fica a aprovar. Depois: Apliquei, Mudar e Retirar na linha. Guarda no celular
   antes de subir e nao duplica. O tecnico nao ve preco de venda. Bloco PFNOVO438 no fim do body; linhas inseridas no PCF_V145
   (declaradas). Chave de volta: localStorage pcfNOVO438 = 'off'.
 -->
-<title>ProperCare Field · PGP Preventivas v36 · build PCF_V184</title>
-<meta name="app-build" content="PCF_V184" data-date="2026-12-28">
+<!--
+  PCF_V188 · CONCLUIR E DECIDIR TAREFA DIRETO NO BANCO · SQL TAREFA_CAMPO (roda ANTES) · o Apps Script nao muda.
+  ProperCare-backlog#1064 (parte 2 da #1059). O Concluir tarefa e o Sim/Nao deixam de esperar o Apps Script: o banco grava e responde na hora,
+  com a regua do tecnico, o checklist, as fotos e as horas; a copia na planilha e os efeitos (fechar a OS, sinos, tempo) seguem com ele, por
+  tras da tela. Vale com sinal, pela fila do aparelho e com o app fechado (sw.js). Banco sem resposta ou desligado = a chamada de
+  antes. Bloco X1064 no fim do body; 1 linha mudada no ENVREG_V1 (a copia conta com nome proprio, para medir).
+  Chave de volta: localStorage pcf_v188 = 'off'.
+-->
+<!--
+  PCF_V189 · CHEGADA, SAIDA E PONTO DO CLIENTE GRAVADOS DIRETO NO BANCO · SQL PRESENCA_BANCO (roda ANTES) · GAS (a copia e a ponte).
+  ProperCare-backlog#1066 (parte 4 da #1059). O Cheguei, o Sai, o inicio e o ponto do cliente no mapa deixam de esperar o Apps Script: vao
+  direto ao banco, com o cracha do PIN, pelas mesmas regras e com a mesma resposta. Vale com sinal e pela fila do aparelho; o mesmo toque
+  reenviado nao dobra. O sino do escritorio segue com o Apps Script, avisado por tras da tela. Banco sem resposta, sem o SQL ou ainda nao
+  ligado = a chamada de antes. Bloco X1066 no fim do body; nenhuma linha antiga mudada. Chave de volta: localStorage pcf_v189 = 'off'.
+-->
+<!--
+  PCF_V190 · ASSUMIR, LIBERAR E ABRIR TAREFA DIRETO NO BANCO · SQL TAREFA_POSSE (roda ANTES) · o Apps Script nao muda.
+  ProperCare-backlog#1063 (parte 1 da #1059). O toque em Assumir, "Assumir e abrir" e Liberar deixa de esperar o Apps Script: o banco grava e
+  responde na hora. Dois tecnicos na mesma tarefa: o segundo recebe a recusa com o nome de quem esta com ela. A abertura do formulario nao sai de
+  novo quando a pessoa acabou de assumir. Vale com sinal, pela fila do aparelho e com o app fechado (sw.js). Banco sem resposta ou desligado = a
+  chamada de antes. As tres entram no bloco X1064 (o do concluir): linhas novas e mudadas marcadas com #1063.
+  Chave de volta so destas tres: localStorage pcf_v190 = 'off' (a pcf_v188 desliga as cinco).
+-->
+<!--
+  PCF_V191 · A OS DE INSPECAO DA COLETA AVULSA DIRETO NO BANCO · SQL INSPECAO_DIRETO (roda ANTES) · o Apps Script nao muda.
+  ProperCare-backlog#1067 (1a entrega; parte 6 da #1059). Na primeira foto da inspecao sem OS o app abre (ou acha) a OS do dia daquele cliente: era
+  uma ida ao Apps Script que segurava a foto por 20 s ou mais. Agora o banco responde na hora; a planilha recebe por tras da tela. Vale na coleta e
+  na fila de fotos guardada sem sinal (pelo dia da coleta). Banco sem resposta, desligado ou cliente sem cadastro = a chamada de antes.
+  Bloco X1067 no fim do body; uma linha nova no PF166 (a foto confirma depois de a OS nova chegar a planilha, no maximo 20 s). Chave de volta: localStorage pcf_v191 = 'off'.
+-->
+<!--
+  PCF_V192 · O CADASTRO DO CAMPO DIRETO NO BANCO · SQL CADASTRO_CAMPO (roda ANTES) · o Apps Script nao muda.
+  ProperCare-backlog#1067 (2a entrega; parte 6 da #1059). O cadastro rapido de maquina, as pecas da inspecao e os dados do cliente gravam direto no
+  banco, com as regras de la; a planilha recebe por tras da tela, pela mesma ida que o PCM usa. O que gera pedido de correcao de cadastro segue pelo
+  Apps Script. Cliente novo na 1a foto nasce no banco e a OS dele tambem. Bloco X1067C no fim do body; no bloco X1067, a pergunta ao banco virou peca
+  comum e ganhou a linha do cliente novo. Chave de volta: localStorage pcf_v192_cadastro = 'off'.
+-->
+<title>ProperCare Field · PGP Preventivas v36 · build PCF_V192</title>
+<meta name="app-build" content="PCF_V192" data-date="2026-12-30">
 <!-- ████ ENVREG_V1 · 📏 REGISTRO DE CADA ENVIO (só mede: nada muda no envio) · ProperCare-backlog#384 ████ -->
 <script>
 /* ENVREG_V1 — ProperCare-backlog#384 (P1 da #382, envio das coletas) · 02/12/2026.
@@ -2148,6 +2198,7 @@ html[data-boot="pipeline"] #pf113Splash{display:flex;position:fixed;inset:0;z-in
         if (s.length > 6000) s = s.slice(0, 4000) + ' ' + s.slice(-2000);
         var m = s.match(/"action"\s*:\s*"([A-Za-z0-9_]{1,60})"/) || s.match(/(?:^|&)action=([A-Za-z0-9_]{1,60})/);
         if (m) r.acao = m[1];
+        if (/^(updateTarefaStatus|resolverDecisao)$/.test(r.acao || '') && /"direto"\s*:\s*true/.test(s)) r.acao += ':copia';   // PCF_V188 (#1064): a ida de segundo plano, que ninguém espera — linha nova
         var ks = ['visit_id', 'visitId', 'form_uid', 'os_id', 'osId'];
         for (var i = 0; i < ks.length && !r.ref; i++) {
           var mr = s.match(new RegExp('"' + ks[i] + '"\\s*:\\s*"([^"\\\\]{1,80})"'));
@@ -4860,7 +4911,7 @@ function pgpRenderBarraOffline(){
              ' ' + ('0'+d.getHours()).slice(-2) + ':' + ('0'+d.getMinutes()).slice(-2);
   } catch(e){}
   var n = 0;
-  try { n = pgpGetPending().length + pgpGetDriveQueue().length; } catch(e){}
+  try { n = pgpGetPending().length + pgpGetDriveQueue().length + pcfRelPendentes(); } catch(e){}   // PCF_V186 (#387)
   var janela = (_pgpForcarRedeAte > Date.now());
   var lbl = document.getElementById('pgpBarraOfflineTxt');
   if (lbl) {
@@ -4888,7 +4939,7 @@ function pgpLigarModoOffline(){
 // (a família de bug do "✓ mentiroso", já vista 3× neste sistema).
 async function pgpDesligarModoOffline(btn){
   var pend0 = 0;
-  try { pend0 = pgpGetPending().length + pgpGetDriveQueue().length; } catch(e){}
+  try { pend0 = pgpGetPending().length + pgpGetDriveQueue().length + pcfRelPendentes(); } catch(e){}
   if (btn) { btn.disabled = true; btn.textContent = 'Reconectando…'; }
   _pgpModoOffGravar({ on:false, desde:0 });
   _pgpForcarRedeAte = 0;
@@ -4908,13 +4959,14 @@ async function pgpDesligarModoOffline(btn){
     return false;
   }
 
+  try { if (window.PFREL && PFREL.agora) PFREL.agora(); } catch (e) {}   // PCF_V186 (#387) — linha nova
   // O pgpTestGs, ao dar ok, já dispara pgpFlushPending pelo pgpSetGsStatus.
   // Aqui a gente ACOMPANHA até a fila esvaziar de verdade (teto de 3 min).
   if (pend0 > 0) {
     var t0 = Date.now();
     while (Date.now() - t0 < 180000) {
       var resta = 0;
-      try { resta = pgpGetPending().length + pgpGetDriveQueue().length; } catch(e){}
+      try { resta = pgpGetPending().length + pgpGetDriveQueue().length + pcfRelPendentes(); } catch(e){}
       if (!resta) break;
       pgpModoOffProgresso('📤 Enviando… faltam ' + resta + ' de ' + pend0);
       await new Promise(function(r){ setTimeout(r, 700); });
@@ -4925,7 +4977,7 @@ async function pgpDesligarModoOffline(btn){
   }
 
   var sobrou = 0;
-  try { sobrou = pgpGetPending().length + pgpGetDriveQueue().length; } catch(e){}
+  try { sobrou = pgpGetPending().length + pgpGetDriveQueue().length + pcfRelPendentes(); } catch(e){}
   pgpModoOffProgresso('');
   try { pgpRenderBarraOffline(); } catch(e){}
   try { pgpAtualizarBtnModoOffline(); } catch(e){}
@@ -11190,27 +11242,35 @@ async function _gerarPDF_(btnEl) {
     // V87 (P4) — fotos reidratadas do Drive entram no PDF em resolução cheia
     // quando há rede; sem rede vai o thumb (nunca em branco).
     try { await pgpTrocarThumbsPorImagemCheia(midx); } catch(_e87) {}
+    // PCF_V186 (#387): o corpo do envio nasce antes do desenho; no ✅ Concluir quem monta o PDF é o servidor (bloco PFREL).
+    // pedir() = false ⇒ o celular monta agora, como sempre.
+    const nomeArq = montarNomeArquivo(vg(midx, 'razao_social'), vg(midx, 'modelo'), vg(midx, 'ns'), dataStr);
+    const itemPdf = {
+      cliente: pgpDriveClientName(midx),
+      os_id: pgpOsIdSeguro(pgpDriveClientName(midx)),   // V78 (A4)
+      maquina_id: pgpDriveMaquinaId(midx),
+      maquina_label: pgpDriveMaquinaLabel(midx),
+      fileName: nomeArq,
+      // V78 (A3) — era 'pdf_preventiva' LITERAL, mesmo numa inspeção: o PDF
+      // da coleta avulsa entrava na Gestão de Documentos na categoria errada.
+      categoria: ((typeof _pgpTipoVisita !== 'undefined' && _pgpTipoVisita === 'inspecao') ? 'pdf_inspecao' : 'pdf_preventiva'),
+      createdBy: (pgpFieldVal(midx, 'tecnico') || pgpNomeSessao())
+    };
+    if (window._pcf116PosRegistro && window.PFREL && PFREL.pedir) {
+      let noServidor = false;
+      try { noServidor = await PFREL.pedir(midx, itemPdf); } catch (e) { console.warn('[PCF PFREL] pedir:', e); }
+      if (noServidor) { count++; window._pcfRelPedidos = (window._pcfRelPedidos || 0) + 1; continue; }
+    }
     const b = pgpCreateReportBuilder();
     b.renderMachine(midx, true, null);
-    const nomeArq = montarNomeArquivo(vg(midx, 'razao_social'), vg(midx, 'modelo'), vg(midx, 'ns'), dataStr);
     b.doc.save(nomeArq);
 
     // v38 — Gestão de Documentos: backup do PDF no Drive (Cliente›OS›Máquina),
     // fire-and-forget; o doc.save() acima já garantiu o PDF local mesmo se
     // este upload falhar/estiver offline.
     const pdfBase64 = b.doc.output('datauristring').split(',')[1] || '';
-    queuePdfDriveUpload({
-      cliente: pgpDriveClientName(midx),
-      os_id: pgpOsIdSeguro(pgpDriveClientName(midx)),   // V78 (A4)
-      maquina_id: pgpDriveMaquinaId(midx),
-      maquina_label: pgpDriveMaquinaLabel(midx),
-      base64: pdfBase64,
-      fileName: nomeArq,
-      // V78 (A3) — era 'pdf_preventiva' LITERAL, mesmo numa inspeção: o PDF
-      // da coleta avulsa entrava na Gestão de Documentos na categoria errada.
-      categoria: ((typeof _pgpTipoVisita !== 'undefined' && _pgpTipoVisita === 'inspecao') ? 'pdf_inspecao' : 'pdf_preventiva'),
-      createdBy: (pgpFieldVal(midx, 'tecnico') || pgpNomeSessao())
-    });
+    try { if (window.PFREL && PFREL.substituir) await PFREL.substituir(itemPdf); } catch (e) {}   // PCF_V186 (#387) — linha nova
+    queuePdfDriveUpload(Object.assign({ base64: pdfBase64 }, itemPdf));   // PCF_V186 (#387) — linha mudada
 
     count++;
   }
@@ -11223,6 +11283,7 @@ async function _gerarPDF_(btnEl) {
     AppDialog.alert('Nenhuma máquina inspecionada — nenhum PDF gerado.\n\nMarque a ação de ao menos uma peça (ou capture uma foto) antes de gerar o relatório.', {variant:'warn', title:'Relatório'});
   } else {
     let _msg = (count === 1 ? '✅ PDF gerado' : ('✅ ' + count + ' PDFs gerados'));
+    if (window._pcf116PosRegistro && window._pcfRelPedidos) _msg = '📄 O PDF aparece na OS em alguns minutos';   // PCF_V186 (#387)
     if (_pdfPuladas.length) _msg += ' · ' + _pdfPuladas.length + ' sem inspeção pulada(s)';
     showNotification(_msg);
   }
@@ -11585,6 +11646,7 @@ function pgpSaveDead(list){ try{ localStorage.setItem(DEADLETTER_KEY, JSON.strin
 // ══════════════════════════════════════════════════════════════════════════
 var _pgpFilaCount = null;
 function pgpInvalidarFilaContagens(){ _pgpFilaCount = null; }
+function pcfRelPendentes(){ try { return (window.PFREL && PFREL.pendentes) ? PFREL.pendentes() : 0; } catch(e){ return 0; } }   // PCF_V186 (#387): PDFs esperando o servidor montar
 function pgpFilaContagens(){
   var brutos = ['','','',''];
   try { brutos[0] = localStorage.getItem(PENDING_KEY)       || ''; } catch(e){}
@@ -12138,6 +12200,7 @@ function pgpFilaProgresso(txt){
   el.style.display = txt ? 'block' : 'none';
 }
 async function pgpReenviarAgora(btn){
+  try { if (window.PFREL && PFREL.agora) PFREL.agora(); } catch (e) {}   // PCF_V186 (#387) — linha nova
   if (_pgpReenviarBusy) return;
   _pgpReenviarBusy = true;
   var _txt0 = btn ? btn.textContent : '';
@@ -12276,10 +12339,13 @@ function pgpRenderFilaPanel(){
   // Era literalmente o "clico e não consigo ver o que está pendente".
   var driveQ = []; try { driveQ = pgpGetDriveQueue(); } catch(e) {}
   var html='';
-  if(!pend.length && !dead.length && !perdidos.length && !driveQ.length){ html='<div style="color:#64748b;font-size:13px;text-align:center;padding:20px">Fila vazia — tudo sincronizado. ✅</div>'; }
+  var _relN = pcfRelPendentes();   // PCF_V186 (#387): o PDF que o servidor vai montar
+  if(!pend.length && !dead.length && !perdidos.length && !driveQ.length && !_relN){ html='<div style="color:#64748b;font-size:13px;text-align:center;padding:20px">Fila vazia — tudo sincronizado. ✅</div>'; }
   if(pend.length){ html+='<div style="font-size:12px;color:#3b82f6;font-weight:700;margin:4px 0">Aguardando envio ('+pend.length+')</div>'
       +'<div style="font-size:11px;color:#94a3b8;margin-bottom:6px">Cada visita costuma ocupar 2 linhas aqui (os dados + as peças). Nada foi perdido: sobe sozinho ao pegar sinal.</div>'
       +pend.map(function(it,i){ return card(it,i,false); }).join(''); }
+  if(_relN) html += '<div style="font-size:12px;color:#3b82f6;font-weight:700;margin:10px 0 4px">Relatório em PDF esperando para ser montado no servidor ('+_relN+')</div>'
+      +'<div style="font-size:11px;color:#94a3b8;margin-bottom:6px">Sai sozinho depois que as fotos subirem.</div>';   // PCF_V186 (#387)
   if(driveQ.length){
     html += '<div style="font-size:12px;color:#3b82f6;font-weight:700;margin:10px 0 4px">Fotos e anexos aguardando envio ('+driveQ.length+')</div>'
       + driveQ.map(function(d){
@@ -12431,7 +12497,7 @@ async function pgpFlushPending(){
       // serializa execuções do mesmo usuário — por ~9 minutos. A passada já
       // ABORTA quando a rede cai (V77/G2c); o teto é o que garante que ela
       // chegue nesse teste em segundos, não em minutos.
-      await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000 });
+      await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000, daFila: true });   // PCF_V190: quem chama é a fila
       sent++;
       // V102 (item 6a) — o item que estava "na fila" passa a dizer REGISTRADA.
       // Sem isto o flush subia em silêncio e a tela continuava mostrando ⏳
@@ -17704,7 +17770,7 @@ function _pgpPhotoSnapshot(){
       var dst = {};
       Object.keys(byKey).forEach(function(pk){
         var arr = byKey[pk] || [];
-        dst[pk] = arr.map(function(f){ return { label:f.label, dataUrl:f.dataUrl, w:f.w, h:f.h, driveStatus:f.driveStatus }; });
+        dst[pk] = arr.map(function(f){ return { label:f.label, dataUrl:f.dataUrl, w:f.w, h:f.h, driveStatus:f.driveStatus, cmUid:f.cmUid }; });   // PCF_V186 (#387): + cmUid
       });
       out[midx] = dst;
     });
@@ -17742,7 +17808,7 @@ function pgpRestaurarFotosIDB(scope){
         var cur = (photoStore[midx] && photoStore[midx][pk]) ? photoStore[midx][pk] : null;
         if(cur && cur.length) return; // já tem na tela — mantém
         if(!photoStore[midx]) photoStore[midx] = {};
-        photoStore[midx][pk] = arr.map(function(f){ return { label:f.label, dataUrl:f.dataUrl, w:f.w, h:f.h, driveStatus:f.driveStatus||'pending' }; });
+        photoStore[midx][pk] = arr.map(function(f){ return { label:f.label, dataUrl:f.dataUrl, w:f.w, h:f.h, driveStatus:f.driveStatus||'pending', cmUid:f.cmUid }; });   // PCF_V186 (#387): + cmUid
         achou = true;
         try{ renderPhotoThumbs(parseInt(midx), pk); syncDoneButtonsForKey(parseInt(midx), pk); }catch(e){}
       });
@@ -24637,7 +24703,7 @@ window.pgpFlushPending = async function () {
       if (_g121 && (_p121Trav[_g121] || _p121Trav['*'])) continue;   // PCF_V121: a mesma máquina espera a da frente
       if (item.emVoo && Date.now() - item.emVoo < 180000) { if (_g121) _p121Trav[_g121] = 1; continue; }     // o envio direto está cuidando dele
       try {
-        await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000 });
+        await pgpPostJson(item.action, item.body || {}, 1, null, { timeoutMs: 30000, daFila: true });   // PCF_V190: quem chama é a fila
         sent++;
         // (auditoria 26/09) se, durante o envio, o pgpQueueRequest trocou este item
         // por uma versão MAIS NOVA (mesma assinatura, outro ts), a nova fica na fila.
@@ -24839,7 +24905,7 @@ function _pf113TelaAcesa(precisa) {
   try {
     if (_pf113TemSync()) return;
     if (!('wakeLock' in navigator)) return;
-    var dq = 0; try { dq = pgpGetDriveQueue().length + pgpGetPending().length; } catch (e) {}
+    var dq = 0; try { dq = pgpGetDriveQueue().length + pgpGetPending().length + pcfRelPendentes(); } catch (e) {}   // PCF_V186 (#387): + o pedido do PDF
     var quer = (precisa || dq > 0) && document.visibilityState === 'visible';
     if (quer && !_pf113Wake) {
       navigator.wakeLock.request('screen').then(function (w) { _pf113Wake = w; w.addEventListener('release', function () { _pf113Wake = null; }); }).catch(function () {});
@@ -32476,13 +32542,15 @@ try{
         pintar();
       } else {
         etapas[2].st = 'indo'; pintar();
+        window._pcfRelPedidos = 0;   // PCF_V186 (#387): quantos o servidor vai montar
         window._pcf116PosRegistro = true;   // o gerarPDF não pergunta "falta registrar" logo depois de registrar
         window._pcf116PdfSel = okIdx.slice();   // PDF SÓ das máquinas registradas agora (a desmarcada não sobe para a OS)
         // fora de OS o pgpEnviarTodasPreventivas volta a tela para 'inspecao' quando registra tudo:
         // o PDF desta visita é da PREVENTIVA (categoria, título, ações) — volta só para gerá-lo.
         var tipoDepois = null;
         try { if (eraPrev && _pgpTipoVisita !== 'preventiva') { tipoDepois = _pgpTipoVisita; pgpSetTipoVisita('preventiva'); } } catch (e) {}
-        try { await gerarPDF(null); etapas[2].st = 'ok'; if (comConteudo < okIdx.length) etapas[2].msg = comConteudo + ' de ' + okIdx.length + ' (máquina sem foto nem peça marcada fica sem PDF)'; }
+        try { await gerarPDF(null); etapas[2].st = 'ok'; if (comConteudo < okIdx.length) etapas[2].msg = comConteudo + ' de ' + okIdx.length + ' (máquina sem foto nem peça marcada fica sem PDF)';
+          if (window._pcfRelPedidos) etapas[2].msg = (etapas[2].msg ? etapas[2].msg + ' · ' : '') + 'aparece na OS em alguns minutos'; }   // PCF_V186 (#387)
         catch (e) { etapas[2].st = 'erro'; etapas[2].msg = (function () { try { return pgpMsgErro(e); } catch (x) { return String(e && e.message || e); } })(); falhou = true; }
         // a tela FICA em preventiva: voltar para 'inspecao' (o v56 fazia isso fora de OS) transformava um
         // 2º toque no botão numa INSPEÇÃO da mesma máquina (auditoria 29/09, achado 1).
@@ -32497,8 +32565,9 @@ try{
       atualizar();
       if (!falhou) {
         var fim = resumo.faltou ? '⚠ Parte das máquinas NÃO foi confirmada — veja as etapas abaixo do botão.'
-                : resumo.fila ? _pcf121Rot('fim', '⏳ Guardado na fila do aparelho — sobe sozinho quando tiver sinal.') + (resumo.semPdf ? ' PDF não gerado (sem foto nem peça marcada).' : ' PDF gerado.')
+                : resumo.fila ? _pcf121Rot('fim', '⏳ Guardado na fila do aparelho — sobe sozinho quando tiver sinal.') + (resumo.semPdf ? ' PDF não gerado (sem foto nem peça marcada).' : window._pcfRelPedidos ? ' O PDF sai junto.' : ' PDF gerado.')   // PCF_V186 (#387)
                 : resumo.semPdf ? '✅ Enviado. ⚠ PDF não gerado: nenhuma foto nem peça marcada.'
+                : window._pcfRelPedidos ? '✅ Enviado. O PDF aparece na OS em alguns minutos.'   // PCF_V186 (#387)
                 : '✅ Pronto — enviado e PDF gerado.';
         try { showNotification(fim); } catch (e) {}
         try { if (window._PGP_OS_ID) pgpMostrarVoltarParaOS(); } catch (e) {}
@@ -36438,7 +36507,7 @@ input.pcf121-dt-nativo::-webkit-calendar-picker-indicator{filter:invert(1) brigh
   function contarFilasSinc() {
     var p = { dados: 0, drive: 0, rascunho: 0 };
     try { p.dados = (typeof pgpGetPending === 'function' ? (pgpGetPending() || []) : []).length; } catch (e) {}
-    try { p.drive = (typeof pgpGetDriveQueue === 'function' ? (pgpGetDriveQueue() || []) : []).length; } catch (e) {}
+    try { p.drive = (typeof pgpGetDriveQueue === 'function' ? (pgpGetDriveQueue() || []) : []).length + pcfRelPendentes(); } catch (e) {}   // PCF_V186 (#387): + o pedido do PDF
     try {
       var f = JSON.parse(localStorage.getItem('pcf123_rasc_fila_v1') || '{}') || {};
       var eu = null; try { if (window.PF123 && typeof window.PF123.dono === 'function') eu = window.PF123.dono(); } catch (e) {}
@@ -49205,7 +49274,7 @@ html.pf161 #pfOverlay.pf161-os #pf161Nao.pf161-vis:active{background:#fef2f2}
   function at(el, k, v) { if (!el) return; if (v == null) { if (el.hasAttribute(k)) el.removeAttribute(k); } else if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
   function html(el, h) { if (el && el.__pf161 !== h) { el.innerHTML = h; el.__pf161 = h; } }
   var S = PF161.S = { aberto: {}, ocupado: {} };
-  PF161.cfg = { espera: 3000 };
+  PF161.cfg = { espera: 12000 };   // PCF_V190 (era 3 s): pelo caminho lento também abre sozinho, se a pessoa continua nesta OS
 
   function osTela() {
     var ov = $('pfOverlay'), pip = $('pfScreenPipeline');
@@ -50304,6 +50373,34 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
 
   var BUCKET = 'coleta-midia', CHAVE_LS = 'pcf166_cm', CONC = 2, MAX_TENT = 10, DESLIGA_MS = 30 * 60000;
   var TIPOS = { foto_pcf: 1, foto_tarefa: 1 };
+  // ── PCF_V185 (ProperCare-backlog#387) · o PDF da coleta pela MESMA fila e bomba ─────────────────────────────────────────────
+  // O PDF que o PCF gera (queuePdfDriveUpload → salvarPdfDrive) sobe como ARQUIVO para o depósito coleta-pdf, com o corpo do
+  // salvarPdfDrive sem o PDF (a régua do banco: acao, categoria pdf_…, nome .pdf, pdf_uid e os_id). O Apps Script copia para a pasta
+  // da OS com o salvarPdfDrive de sempre (v199) e o MESMO pdf_uid. Fora da régua (sem OS, mais de 20 MB) ou com a chave desligada
+  // (localStorage.pcf_pdf_cm = 'off'), o PDF nem entra no caminho novo. Recusa, sem crachá ou 10 tentativas ⇒ o envio de sempre.
+  // A identidade no depósito (cm_uid) é sorteada e fica gravada no corpo da fila (página e service worker usam a mesma); quem impede
+  // dois no Drive é o pdf_uid, igual nos dois caminhos. A foto vai na frente: o PDF sobe sozinho, um por vez, sem foto esperando.
+  var PDF_TETO = 20971520, PDF_TIPO = 'application/pdf';
+  var PDF_CAMPOS = ['os_id', 'os_numero', 'cliente', 'maquina_id', 'maquina_label', 'fileName', 'categoria', 'caption', 'createdBy', 'pdf_uid'];
+  function pdfLigado() { try { return localStorage.getItem('pcf_pdf_cm') !== 'off'; } catch (e) { return true; } }
+  function pdfServe(b) {
+    try {
+      return pdfLigado() && !!b && typeof b.base64 === 'string' && b.base64.length > 0 && bytesDe(b.base64) <= PDF_TETO
+        && /^[A-Za-z0-9_.:-]{6,160}$/.test(String(b.pdf_uid || '')) && /^pdf_[a-z0-9_]{1,40}$/.test(String(b.categoria || ''))
+        && !!String(b.os_id || '').trim() && /\.pdf$/i.test(String(b.fileName || '')) && String(b.fileName).length <= 200;
+    } catch (e) { return false; }
+  }
+  function metaPdf(b) {
+    var m = { acao: 'salvarPdfDrive' };
+    PDF_CAMPOS.forEach(function (k) { if (b[k] !== undefined && b[k] !== null && b[k] !== '') m[k] = String(b[k]).slice(0, 300); });
+    return m;
+  }
+  PF166.pdfLigado = pdfLigado;
+  function lote(lista) {   // quem sobe nesta volta: até 2 fotos; PDF só sem foto esperando, e um só (arquivo grande não segura as fotos)
+    var fotos = lista.filter(function (e) { return !(e.body && e.body.cm_pdf); });
+    return fotos.length ? fotos.slice(0, CONC) : lista.slice(0, 1);
+  }
+  // ── FIM PCF_V185 (ajudantes) ──────────────────────────────────────────────────────────────────────────────────────────────
   var EXIGE = ['pgpEnqueueDriveUpload', 'pgpGetDriveQueue', '_pf113DqMudar', '_pf113DqId', '_pf113DqAinda', '_pf113DqLimparBlob',
                'pgpIdbGet', 'pgpIdbSet', 'pgpIdbDel', '_pcfSupaToken'];
   for (var i = 0; i < EXIGE.length; i++) if (typeof window[EXIGE[i]] !== 'function') { PF166.sem = EXIGE[i]; return; }
@@ -50344,7 +50441,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   function claims(tok) { try { return JSON.parse(atob(String(tok).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) || {}; } catch (e) { return {}; } }
   function gravarCfgSw(tok, apagar) {
     try {
-      var c = { url: SUPA, anon: ANON, ligado: ligado(), ts: Date.now() };
+      var c = { url: SUPA, anon: ANON, ligado: ligado(), pdf: pdfLigado(), ts: Date.now() };   // PCF_V185 (#387): + a chave do PDF, para o service worker — linha mudada
       if (tok) { var cl = claims(tok); c.tok = tok; c.exp = cl.exp || 0; c.sub = String(cl.sub || ''); }
       return pgpIdbGet('cfg::supa').then(function (v) {
         var dono = subSessao();
@@ -50398,11 +50495,11 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
     return new Blob([u8], { type: mime });
   }
-  async function subir(path, b64, mime, tok) {
+  async function subir(path, b64, mime, tok, deposito) {   // PCF_V185 (#387): + o depósito que o banco disse (o PDF: coleta-pdf) — linha mudada
     var r, txt = '', d = null;
     try {
-      var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(120000) : undefined;
-      r = await fetch(SUPA + '/storage/v1/object/' + BUCKET + '/' + path, { method: 'POST', signal: ctl,
+      var ctl = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(mime === PDF_TIPO ? 180000 : 120000) : undefined;   // PCF_V185: o PDF tem 3 min — linha mudada
+      r = await fetch(SUPA + '/storage/v1/object/' + (deposito === 'coleta-pdf' ? 'coleta-pdf' : BUCKET) + '/' + path, { method: 'POST', signal: ctl,   // PCF_V185 — linha mudada
         headers: { 'apikey': ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': mime, 'x-upsert': 'false' }, body: blobDe(b64, mime) });
       txt = await r.text();
     } catch (e) { return { rede: true, erro: 'o arquivo não subiu (' + msg(e) + ')' }; }
@@ -50415,6 +50512,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   }
   // o corpo que acompanha a foto (o mesmo do salvarFotosDrivePGP, sem a foto): o GAS usa para a pasta e o índice
   function metaDe(b) {
+    if (b && b.cm_pdf) return metaPdf(b);   // PCF_V185 (#387): o PDF leva o corpo do salvarPdfDrive — linha nova
     var m = {};
     ['clientName', 'os_id', 'id_os', 'osNumero', 'maquina_id', 'maquina_label', 'mime', 'fileName', 'attachmentType', 'caption',
      'entityType', 'entityId', 'createdBy', 'client_uid', 'tipo_visita'].forEach(function (k) {
@@ -50454,10 +50552,11 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
   function direto(e, motivo) {
     var qid = e && e.qid;
     if (!qid || !b64mem[qid] || !corpoMem[qid]) return false;
-    var cb = Object.assign({}, corpoMem[qid], { dataBase64: b64mem[qid] }), ui0 = uis[qid];
+    var pdf0 = !!corpoMem[qid].cm_pdf, cb = Object.assign({}, corpoMem[qid]), ui0 = uis[qid];   // PCF_V185 (#387): o PDF volta no campo dele (base64) — linha mudada
+    cb[pdf0 ? 'base64' : 'dataBase64'] = b64mem[qid];                                            // PCF_V185 — linha nova
     delete b64mem[qid]; delete corpoMem[qid]; delete uis[qid];
     PF166.caidas++; log('↩ envio direto:', motivo); rastro('cm_envio_direto', 'recusa', motivo);
-    try { Promise.resolve(_antes('photo', 'salvarFotosDrivePGP', cb, ui0)).catch(function (x) { nota(x, 'direto'); }); } catch (x) { nota(x, 'direto'); }
+    try { Promise.resolve(pdf0 ? _antes('pdf', 'salvarPdfDrive', cb, null) : _antes('photo', 'salvarFotosDrivePGP', cb, ui0)).catch(function (x) { nota(x, 'direto'); }); } catch (x) { nota(x, 'direto'); }   // PCF_V185 — linha mudada
     return true;
   }
   function pronto(e, quando) {
@@ -50538,6 +50637,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
       var e = _pf113DqAinda(id);
       if (!e && direto(e0, 'o aparelho não guardou a foto')) return 'direto';
       if (!ehNosso(e)) return 'saiu';
+      if (e.body.cm_pdf && !pdfLigado()) return fora(e, 'chave do PDF desligada no aparelho');   // PCF_V185 (#387) — linha nova
       marcar(e, function (x) { x.emVoo = Date.now(); return x; });
       await dqiMudar(qid, function (d) { if (d.lease_por === 'sw' && d.lease_ate > Date.now()) return d; d.lease_por = 'page'; d.lease_ate = Date.now() + 180000; return d; });
       var dq = await pgpIdbGet('dqi::' + qid);
@@ -50578,7 +50678,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
         return fora(e, 'reserva: ' + (d.motivo || '?'));
       }
       if (d.ja) return pronto(e, null);   // a foto já está no servidor (resposta perdida, ou o service worker)
-      var up = await subir(String(d.path), b64, mime, tok);
+      var up = await subir(String(d.path), b64, mime, tok, b.cm_pdf ? d.bucket : null);   // PCF_V185 (#387) — linha mudada
       if (up.rede) return adiar(e, up.erro);
       if (!up.ok) {
         // a reserva pode ter vencido no meio (sinal muito ruim): reserva de novo UMA vez e tenta; recusou de novo ⇒ caminho antigo
@@ -50586,6 +50686,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
         return fora(e, up.erro);
       }
       marcar(e, function (x) { x.cmSubiu = 1; return x; });
+      if (window.X1067) await X1067.naPlanilha(b.os_id);      // PCF_V191 (#1067) — linha nova: a OS recém-nascida chega à planilha antes da foto
       var cf = await rpc('pc_coleta_midia_confirmar', { p: { uid: b.cm_uid, quem: 'pagina', vis: visivel() } }, tok);
       if (cf.rede) return adiar(e, cf.erro);
       if (!cf.ok) return fora(e, 'confirmar: ' + cf.erro);
@@ -50630,7 +50731,7 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
           if (!podeAgora()) break;
           var lista = candidatos();
           if (!lista.length) break;
-          var r = await comTrava(function () { return Promise.all(lista.slice(0, CONC).map(enviarUm)); });
+          var r = await comTrava(function () { return Promise.all(lote(lista).map(enviarUm)); });   // PCF_V185 (#387): a foto na frente do PDF — linha mudada
           if (r === 'ocupada') break;   // o service worker está enviando: a próxima volta tenta
         }
       } catch (x) { nota(x, 'bomba'); }
@@ -50648,28 +50749,31 @@ html.pf164 .pf129-oc .pf164-et{font-size:12px;color:#64748b;margin-top:3px}
     } catch (x) { nota(x, 'agendar'); }
   }
   PF166.bombear = bombear;
+  PF166.ajudas = { SUPA: SUPA, ANON: ANON, rpc: rpc, cracha: cracha, claims: claims, novoUid: novoUid, semSinal: semSinal, subSessao: subSessao, metaPdf: metaPdf, rastro: rastro, visivel: visivel };   // PCF_V186 (#387): o bloco PFREL usa as mesmas
   PF166.fila = function () { try { return pgpGetDriveQueue().filter(function (e) { return e && e.body && e.body.cm_uid; }); } catch (e) { return []; } };
 
   // ── 1 · a captura: a foto do campo entra na fila e já sai pelo caminho novo ──────────────────────────────────────────
   var _antes = window.pgpSendOrQueueDrive;
   // ⚠ SOBRESCREVE pgpSendOrQueueDrive
   window.pgpSendOrQueueDrive = async function (kind, action, body, ui) {
-    var nosso = false;
+    var nosso = false, pdf = false;   // PCF_V185 (#387): + o PDF da coleta — linha mudada
     try {
       nosso = ligado() && kind === 'photo' && action === 'salvarFotosDrivePGP' && body && typeof body.dataBase64 === 'string'
               && body.dataBase64.length > 0 && !!TIPOS[body.attachmentType];
-    } catch (e) { nosso = false; }
-    if (!nosso) return _antes.apply(this, arguments);
+      pdf = !nosso && ligado() && kind === 'pdf' && action === 'salvarPdfDrive' && pdfServe(body);   // PCF_V185 — linha nova
+    } catch (e) { nosso = false; pdf = false; }
+    if (!nosso && !pdf) return _antes.apply(this, arguments);   // PCF_V185 — linha mudada
     var item = null;
     try {
       if (!body.cm_uid) body.cm_uid = novoUid();
-      if (!body.client_uid) body.client_uid = 'cmf:' + body.cm_uid;   // o mesmo no caminho antigo: a foto nunca vira duas no Drive
+      if (pdf) { body.cm_pdf = 1; body.mime = PDF_TIPO; }             // PCF_V185: a identidade no Drive é o pdf_uid que já vem — linha nova
+      else if (!body.client_uid) body.client_uid = 'cmf:' + body.cm_uid;   // o mesmo no caminho antigo: a foto nunca vira duas no Drive
       if (!body.cm_sub) body.cm_sub = subSessao();                    // de quem é a foto (o SW só sobe com o crachá desta pessoa)
       item = pgpEnqueueDriveUpload({ kind: kind, action: action, body: body, ts: Date.now(), emVoo: true });   // persist-first
     } catch (e) { nota(e, 'fila'); item = null; }
     if (!item || !item.qid) return _antes.apply(this, arguments);       // nem a fila aceitou: o envio direto de antes
     marcar(item, function (x) { x.emVoo = Date.now(); return x; });
-    b64mem[item.qid] = body.dataBase64;
+    b64mem[item.qid] = pdf ? body.base64 : body.dataBase64;   // PCF_V185 (#387) — linha mudada
     corpoMem[item.qid] = Object.assign({}, item.body);
     // (auditoria 2, B10) a foto não fica na memória à toa: 60 s depois, se o corpo já está no IndexedDB, a cópia da memória sai
     (function (q, bk) { setTimeout(function () {
@@ -53209,6 +53313,1127 @@ html.pf129 .pf340-bt .go{background:#15803d;border-color:#15803d;color:#fff}
 })();
 </script>
 <!-- ████ FIM PCF_V181 (PF181) ████ -->
+<!-- ████ PCF_V186 (PFREL) · 📄 O PDF DA COLETA É MONTADO NO SUPABASE · ProperCare-backlog#387 (parte 4, #387-b) ████ -->
+<script>
+/* PCF_V186 (PFREL) — 29/12/2026. Par: Edge Function `coleta-pdf` (supabase/functions/coleta-pdf no backlog) · sw propertech-v183.
+   No ✅ Concluir o celular não monta mais o PDF: guarda o PEDIDO (os dados do relatório e as assinaturas; das fotos, só a identidade delas
+   no depósito) e o manda à função `coleta-pdf`, que monta o MESMO desenho e grava no depósito `coleta-pdf`. O Drive segue como antes.
+   Fila própria no IndexedDB, uma chave por PDF: `srel::<uid>` (o envio antigo nunca vê o pedido). O pedido sai depois que as fotos dele
+   subiram; sem sinal, espera; com o app fechado, o service worker manda. O mesmo uid repetido nunca vira dois PDFs.
+   RESERVA: o celular monta o PDF como sempre, com os dados guardados (as fotos ficam no pedido) e a MESMA identidade, quando a função não
+     existe, recusa, tem outro desenho (a impressão não bate), a foto não está no depósito ou 8 tentativas falharam.
+   Fica no celular, como antes: 📄 Só o PDF, o consolidado, foto que veio do Drive (sem identidade no depósito), PDF sem OS.
+   Chave de volta no aparelho: localStorage.pcf_rel_srv = 'off'.
+   Linhas pré-existentes alteradas: _gerarPDF_, _pgpPhotoSnapshot, pgpRestaurarFotosIDB, pcf116Enviar (textos) e PF166 (ajudas à vista). */
+(function () {
+  'use strict';
+  if (window.PFREL) return;
+  var R = window.PFREL = { erros: [], log: [], pedidos: 0, prontos: 0, noCelular: 0 };
+  var A = window.PF166 && PF166.ajudas;
+  if (!A || typeof pgpCreateReportBuilder !== 'function' || !(window.crypto && crypto.subtle)) { R.sem = 'ajudas'; return; }
+  var P = 'srel::', MAX_TENT = 8, CORPO_MAX = 2.5 * 1024 * 1024, FOTOS_MAX = 40, VELHO_MS = 3 * 86400000, foraAte = 0;
+  function msg(e) { return String((e && (e.message || e.name)) || e || '').slice(0, 200); }
+  function nota(e, onde) { R.erros.push(onde + ': ' + msg(e)); if (R.erros.length > 40) R.erros.shift(); }
+  function log(t) { R.log.push(new Date().toISOString().slice(11, 19) + ' ' + t); if (R.log.length > 60) R.log.shift(); }
+  R.ligado = function () { try { return localStorage.getItem('pcf_rel_srv') !== 'off' && PF166.ligado() && PF166.pdfLigado() && Date.now() >= foraAte; } catch (e) { return false; } };
+
+  // a impressão do desenho deste PCF: a função só monta se a dela for igual (a mesma conta do gerar.py)
+  var _imp = null;
+  R.impressao = function () {
+    if (!_imp) {
+      var t = [limparTextoPDF, addImagemProporcional, pgpCreateReportBuilder].map(String).join('\n') + '\n' + [LOGO_B64, LOGO_MIME, LOGO_W, LOGO_RATIO].join('|');
+      _imp = crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (h) {
+        return [].map.call(new Uint8Array(h), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      });
+    }
+    return _imp;
+  };
+
+  // ── a fila ──────────────────────────────────────────────────────────────────
+  var n = 0, mem = {};
+  function chaves() {
+    return _pgpIdbStore('readonly').then(function (st) {
+      if (!st) return [];
+      return new Promise(function (ok) { var r = st.getAllKeys(IDBKeyRange.bound(P, P + '\uffff')); r.onsuccess = function () { ok(r.result || []); }; r.onerror = function () { ok([]); }; });
+    }).then(function (ks) { if (ks.length !== n) { n = ks.length; try { pgpUpdatePendingBadge(); } catch (e) {} } return ks; });
+  }
+  R.pendentes = function () { return n; };
+  // o pedido conta como arquivo a enviar no selo, no ⏳ e no "pode fechar?"
+  var _cont = window.pgpFilaContagens;
+  window.pgpFilaContagens = function () {   // ⚠ SOBRESCREVE pgpFilaContagens
+    var c = _cont.apply(this, arguments);
+    return n ? Object.assign({}, c, { drive: (c.drive || 0) + n }) : c;
+  };
+  function mudar(k, fn) { return pgpIdbGet(k).then(function (r) { if (!r) return null; fn(r); return pgpIdbSet(k, r); }); }
+  function tirar(k) { delete mem[k]; return pgpIdbDel(k).then(chaves); }
+
+  // ── 1 · o pedido: true = o servidor monta; false = o chamador monta o PDF agora, como antes ─────────────────
+  R.pedir = async function (midx, item) {
+    if (!R.ligado() || !String(item.os_id || '').trim()) return false;
+    var dados = window.pgpColetarDadosPdf(midx), porImagem = {}, byK = photoStore[midx] || {};
+    Object.keys(byK).forEach(function (k) { (byK[k] || []).forEach(function (f) { if (f && f.cmUid) porImagem[f.dataUrl] = f.cmUid; }); });
+    var uids = dados.fotos.map(function (f) { return porImagem[f.dataUrl]; });
+    if (uids.length > FOTOS_MAX || uids.some(function (u) { return !u; })) return false;
+    var reg = { uid: A.novoUid(), sub: A.subSessao(), ts: Date.now(), tent: 0, prox: 0, uids: uids, item: Object.assign({}, item, { pdf_uid: 'pdf_' + pgpUid() }), dados: dados, desenho: await R.impressao() };
+    if (!reg.sub || JSON.stringify(pedido(reg)).length > CORPO_MAX) return false;
+    // relê: sem espaço no aparelho o navegador aceita o put e desfaz tudo no fim — sem pedido guardado, o celular monta agora
+    if (!(await pgpIdbSet(P + reg.uid, reg)) || !(await pgpIdbGet(P + reg.uid))) return false;
+    await R.substituir(item, reg.uid);
+    R.pedidos++; log('pedido com ' + uids.length + ' foto(s)');
+    try { _pf113PedirSync(); } catch (e) {}
+    await chaves(); agendar(500);
+    return true;
+  };
+  function pedido(reg, vis) {
+    return { uid: reg.uid, desenho: reg.desenho, agora: reg.ts, quem: 'pagina', vis: !!vis, meta: A.metaPdf(reg.item),
+             dados: Object.assign({}, reg.dados, { fotos: reg.dados.fotos.map(function (f, i) { return Object.assign({}, f, { dataUrl: undefined, uid: reg.uids[i] }); }) }) };
+  }
+
+  // o relatório novo da mesma máquina na mesma OS tira o pedido antigo que ainda espera: chegando depois, o velho tomaria o lugar do novo
+  function mesmo(a, b) { return !!a.maquina_id && ['os_id', 'maquina_id', 'fileName', 'categoria'].every(function (k) { return String(a[k] || '') === String(b[k] || ''); }); }
+  R.mesmo = mesmo;
+  R.substituir = async function (item, menos) {
+    var ks = await chaves();
+    for (var i = 0; i < ks.length; i++) { var g = await pgpIdbGet(ks[i]); if (g && g.uid !== menos && mesmo(g.item, item)) { log('pedido antigo substituído'); await tirar(ks[i]); } }
+  };
+
+  // ── 2 · a reserva: o celular monta, com a mesma identidade no depósito (uid) e no Drive (pdf_uid) ────────────
+  async function noCelular(k, reg, motivo) {
+    if (!(await pgpIdbGet(k))) return;                            // substituído no meio
+    if (!(await pgpEnsureJsPDF())) return adiar(k, reg, 'a biblioteca do PDF não carregou', false, 300000);
+    var b = pgpCreateReportBuilder();
+    b.renderPreventivaPdf(reg.dados, true, null);
+    queuePdfDriveUpload(Object.assign({}, reg.item, { base64: b.doc.output('datauristring').split(',')[1], cm_uid: reg.uid, cm_sub: reg.sub }));
+    R.noCelular++; log('↩ montado no celular: ' + motivo); A.rastro('rel_no_celular', 'recusa', motivo);
+    // o pedido só sai com o PDF GUARDADO na fila de anexos ou já no depósito. Sem espaço, a fila o manda direto uma vez e o esquece: aí o
+    // arquivo é baixado, como antes
+    var salvo = false;
+    for (var i = 0; i < 12 && !salvo; i++) {
+      await new Promise(function (r) { setTimeout(r, 150); });
+      var e = PF166.fila().filter(function (x) { return x.body.cm_uid === reg.uid; })[0];
+      salvo = !!(e && e.blobKey && await pgpIdbGet(e.blobKey));
+    }
+    if (!salvo) {
+      var tk = await A.cracha(), c = tk && await A.rpc('pc_coleta_midia_confirmar', { p: { uid: reg.uid, quem: 'pagina', vis: A.visivel() } }, tk);
+      salvo = !!(c && c.ok && c.d && c.d.ok === true);
+    }
+    if (!salvo) { b.doc.save(reg.item.fileName); A.rastro('rel_sem_espaco', 'recusa', motivo); }
+    await tirar(k);
+    return 'celular';
+  }
+  async function adiar(k, reg, motivo, conta, ms) {
+    var t = (reg.tent || 0) + (conta ? 1 : 0);
+    if (conta && t >= MAX_TENT) return noCelular(k, reg, 'tentou ' + t + '×: ' + motivo);
+    var prox = Date.now() + (ms || Math.min(Math.pow(2, t) * 5000, 300000));
+    mem[k] = { tent: t, prox: prox };                             // sem espaço para regravar o pedido, a espera vale assim mesmo
+    await mudar(k, function (r) { r.tent = t; r.prox = prox; r.erro = String(motivo).slice(0, 160); delete r.lease; });
+    log('⏳ ' + motivo);
+    return 'adiado';
+  }
+
+  function esperar(k, reg, motivo) { mem[k] = { tent: reg.tent || 0, prox: Date.now() + 5000 }; PF166.bombear(); log('⏳ ' + motivo); return 'espera'; }
+  // ── 3 · um pedido ───────────────────────────────────────────────────────────
+  async function enviar(k, furar) {
+    var reg = await pgpIdbGet(k);
+    if (reg && mem[k]) { reg.tent = Math.max(reg.tent || 0, mem[k].tent); reg.prox = Math.max(reg.prox || 0, mem[k].prox); }
+    if (!reg || (!furar && (reg.prox || 0) > Date.now()) || (reg.lease || 0) > Date.now()) return;
+    if (reg.fora) return noCelular(k, reg, 'service worker: ' + reg.fora);
+    if (Date.now() - reg.ts > VELHO_MS) return noCelular(k, reg, 'pedido com mais de 3 dias');
+    // as fotos vão na frente: enquanto uma delas estiver na fila do aparelho, o pedido espera (sem gastar tentativa)
+    var naFila = {}, antigo = false;
+    PF166.fila().forEach(function (e) { naFila[e.body.cm_uid] = e; });
+    var falta = reg.uids.filter(function (u) { if (naFila[u] && naFila[u].cm_fora) antigo = true; return naFila[u]; });
+    if (antigo) return noCelular(k, reg, 'uma foto foi pelo envio antigo');
+    // um PDF desta mesma máquina, montado antes no celular, ainda na fila: ele vai primeiro (o último a chegar é o que vale na OS)
+    if (PF166.fila().some(function (e) { return e.body.cm_pdf && !e.cm_fora && e.body.cm_uid !== reg.uid && mesmo(e.body, reg.item); })) return esperar(k, reg, 'um PDF anterior ainda subindo');
+    if (falta.length) return esperar(k, reg, falta.length + ' foto(s) ainda subindo');
+    var tok = await A.cracha();
+    if (!tok) return A.semSinal() ? adiar(k, reg, 'sem sinal', false) : noCelular(k, reg, 'sem o crachá do login com PIN');
+    if (String(A.claims(tok).sub || '') !== reg.sub) return noCelular(k, reg, 'o pedido é de outra pessoa (trocou o login)');
+    await mudar(k, function (r) { r.lease = Date.now() + 170000; });
+    var r = null, d = null;
+    try {
+      r = await fetch(A.SUPA + '/functions/v1/coleta-pdf', { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(160000) : undefined,
+        headers: { 'apikey': A.ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(pedido(reg, A.visivel())) });
+      d = await r.json().catch(function () { return null; });
+    } catch (e) {
+      if (A.semSinal()) return adiar(k, reg, 'sem sinal', false);
+      // com sinal e sem resposta: o banco sabe se o PDF chegou. Banco responde e a função não, 2 vezes ⇒ a função está fora
+      var c = await A.rpc('pc_coleta_midia_confirmar', { p: { uid: reg.uid, quem: 'pagina', vis: A.visivel() } }, tok);
+      if (c.ok && c.d && c.d.ok === true) return pronto(k);
+      if (c.ok && (reg.tent || 0) >= 1) { foraAte = Date.now() + 30 * 60000; return noCelular(k, reg, 'a função não responde'); }
+      return adiar(k, reg, 'sem resposta: ' + msg(e), true);
+    }
+    if (d && d.ok === true) return pronto(k);
+    if (r.status === 404) { foraAte = Date.now() + 30 * 60000; return noCelular(k, reg, 'a função não está publicada'); }
+    if (r.status === 401 || r.status === 403) return noCelular(k, reg, 'a função recusou o crachá');
+    if (d && d.motivo === 'faltam_fotos') return noCelular(k, reg, 'foto fora do depósito');   // na fila do aparelho não está mais
+    if ((d && d.passa) || r.status >= 500) return adiar(k, reg, (d && d.motivo) || ('HTTP ' + r.status), true);
+    if (d && d.motivo === 'desenho') foraAte = Date.now() + 30 * 60000;   // PCF e função de versões diferentes: os próximos já saem do celular
+    return noCelular(k, reg, 'a função respondeu: ' + ((d && d.motivo) || ('HTTP ' + r.status)));
+  }
+  // nem o celular conseguiu montar: tenta de novo a cada 5 min; depois de 10 dias o pedido sai, com rastro ("📄 Só o PDF" refaz)
+  async function quebrou(k, e) {
+    nota(e, 'enviar');
+    var g = await pgpIdbGet(k); if (!g) return;
+    if (Date.now() - g.ts > 10 * 86400000) { A.rastro('rel_desistiu', 'outro', msg(e)); return tirar(k); }
+    return adiar(k, g, msg(e), false, 300000);
+  }
+  async function pronto(k) { R.prontos++; log('📄 montado no servidor'); A.rastro('rel_servidor', 'ok', ''); await tirar(k); return 'pronto'; }
+
+  // ── 4 · a bomba: um pedido por vez, com a tela na frente; a trava é a mesma do service worker ─────────────────
+  var correndo = null, tm = 0, pressa = false;
+  R.agora = function () { pressa = true; return R.bombear(); };   // "Tentar agora" e a volta do sinal não esperam a próxima vez
+  function comTrava(fn) { return navigator.locks ? navigator.locks.request('proper-rel', { ifAvailable: true }, function (t) { return t ? fn() : null; }) : fn(); }
+  R.bombear = function () {
+    if (correndo) return correndo;
+    correndo = (async function () {
+      var furar = pressa; pressa = false;
+      try {
+        if (!A.visivel()) return;
+        var ks = await chaves();
+        if (ks.length && !A.semSinal()) await comTrava(async function () { for (var i = 0; i < ks.length; i++) { try { await enviar(ks[i], furar); } catch (e) { try { await quebrou(ks[i], e); } catch (e2) { nota(e2, 'quebrou'); } } } });
+        if ((await chaves()).length) agendar(5000);
+      } catch (e) { nota(e, 'bomba'); }
+    })();
+    return correndo.finally(function () { correndo = null; });
+  };
+  function agendar(ms) { clearTimeout(tm); tm = setTimeout(R.bombear, ms); }
+  window.addEventListener('online', function () { pressa = true; agendar(3000); });
+  document.addEventListener('visibilitychange', function () {
+    if (A.visivel()) agendar(2000); else if (n) { try { _pf113PedirSync(); } catch (e) {} }
+  });
+  try { navigator.serviceWorker.addEventListener('message', function (ev) { if (ev.data && ev.data.tipo === 'proper-outbox-enviado') chaves(); }); } catch (e) {}
+  setInterval(function () { if (n) R.bombear(); }, 30000);
+  setTimeout(R.bombear, 5000);
+})();
+</script>
+<!-- ████ FIM PCF_V186 (PFREL) ████ -->
+<!-- ████ INICIO PCF V187 · ⚡ A COLETA, AS FOTOS E A CONFERÊNCIA DO FORMULÁRIO VÊM DO BANCO · ProperCare-backlog#1065 ████ -->
+<script id="x1065Js">
+/* ═══════════════════════════════════════════════════════════════════════════════════
+   PCF V187 — ProperCare-backlog#1065 (parte 3 da #1059) · SQL PCF_LEITURAS_BANCO · zero GAS.
+   Embrulha por FORA o pgpPostJson e o pfGet: cinco leituras que só o Apps Script sabia responder perguntam antes ao banco, que devolve
+   o MESMO formato (provado campo a campo na bancada):
+     getPreventivaDaOS → pc_pcf_coleta · getFotosDaVisita (miniatura), getFotosItensMaquina e getFotosMaquina → pc_pcf_fotos ·
+     formEstadoTarefa → pc_form_tarefa.
+   IMAGEM: o banco manda a lista; a miniatura vem deste aparelho (pft::) ou da cópia do Supabase (bucket doc-copia, #1004); a que só existe no
+   Drive vem do Drive, pelo Apps Script, em 2º plano, e deixa cópia para os próximos. A tela abre com o que já há e completa sozinha.
+   ASSINATURA: a coleta volta sem esperar por ela; a imagem vem do Drive logo depois (e fica no aparelho).
+   Imagem cheia do PDF e "Usar no relatório" seguem no Drive, como antes.
+   QUALQUER dúvida (sem o SQL, sem crachá, cópia da planilha atrasada, chave desligada no banco, prazo, erro) ⇒ a chamada de antes, igual.
+   Chave de volta: X1065.chave = off (localStorage), na hora, sem recarregar. No banco: public.pcf_leitura_cfg.
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.X1065) return;
+  if (typeof window.pgpPostJson !== 'function' || typeof window.pfGet !== 'function') return;
+  var CFG = { prazo: 6000, copia: 4000, envio: 60000, assina: 40000, filaMax: 24, menor: 120, repetir: 600000 };
+  var X = window.X1065 = { versao: 'PCF V187', chave: 'pcf_v187', cfg: CFG, erros: [], n: { banco: 0, gas: 0, copia: 0, guardou: 0 }, ultimo: {}, pausa: 0, pausaCopia: 0, semGuardar: 0 };
+  var posta = window.pgpPostJson, pega = window.pfGet;      // as chamadas de antes, com os embrulhos que elas já têm
+  var vindo = Object.create(null), copias = Object.create(null), imagens = Object.create(null), fila = [], andando = false, quem = null;
+
+  function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
+  function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
+  X.ligado = ligado;
+  function sinal(ms) { return typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined; }
+  function prazo(p, ms) {
+    return new Promise(function (ok, erro) {
+      var t = setTimeout(function () { erro(new Error('demorou demais')); }, ms);
+      Promise.resolve(p).then(function (r) { clearTimeout(t); ok(r); }, function (e) { clearTimeout(t); erro(e); });
+    });
+  }
+  function calado(fn) { return window.PWAIT && typeof PWAIT.silencioso === 'function' ? PWAIT.silencioso(fn) : fn(); }
+  function osAberta() { return String(window._PGP_OS_ID || ''); }
+  function semRede() { try { if (navigator.onLine === false) return true; return typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada(); } catch (e) { return false; } }
+
+  // ═══ 1 · O BANCO ═══
+  // este aparelho gravou e a cópia da planilha não acompanhou: a janela do motor de leitura diz desde quando (ou "não sei" ⇒ Apps Script)
+  function janela() {
+    var ate = Number(localStorage.getItem('pc_janela_ate') || 0), j = null;
+    if (!(ate > Date.now())) return {};
+    try { j = JSON.parse(localStorage.getItem('pc_janela_desde') || 'null'); } catch (e) { j = null; }
+    return j && Number(j.a) === ate && Number(j.d) > 0 ? { desde: new Date(Number(j.d)).toISOString(), abas: Array.isArray(j.abas) ? j.abas : null } : null;
+  }
+  async function supa(caminho, opcoes, ms) {
+    var tok = await _pcfSupaToken();
+    if (!tok) throw new Error('sem crachá');
+    var h = { apikey: PCF_SUPA_ANON, Authorization: 'Bearer ' + tok }, o = { signal: sinal(ms) };
+    Object.keys(opcoes.headers || {}).forEach(function (k) { h[k] = opcoes.headers[k]; });
+    Object.keys(opcoes).forEach(function (k) { if (k !== 'headers') o[k] = opcoes[k]; });
+    o.headers = h;
+    return calado(function () { return window.fetch(PCF_SUPA_URL + caminho, o); });
+  }
+  async function rpc(fn, args, ms) {
+    var r = await supa('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args), headers: { 'Content-Type': 'application/json' } }, ms);
+    var d = null; try { d = await r.json(); } catch (e) { d = null; }
+    if (r.ok) return d;
+    var e = new Error((d && d.message) || 'HTTP ' + r.status); e.http = r.status; e.semSql = r.status === 404; throw e;
+  }
+  // a resposta do Apps Script montada pelo banco; null = pergunte ao Apps Script
+  async function banco(fn, p, leitura) {
+    if (semRede() || Date.now() < X.pausa) return null;
+    try {
+      var d = janela(); if (!d) { X.ultimo[leitura] = 'janela'; return null; }
+      var args = {}; Object.keys(p || {}).forEach(function (k) { args[k] = p[k]; });
+      if (d.desde) args.desde = d.desde;
+      if (d.abas) args.abas = d.abas;                 // só as abas que a gravação tocou precisam esperar
+      var r = await prazo(rpc(fn, { p: args }, CFG.prazo), CFG.prazo + 500);
+      if (r && r.ok === true && r.r && r.r.status === 'ok') { X.n.banco++; X.ultimo[leitura] = 'banco'; return r.r; }
+      X.ultimo[leitura] = (r && r.motivo) || 'sem resposta';
+    } catch (e) {
+      X.ultimo[leitura] = String((e && e.message) || e); nota(e, fn);
+      if (e && e.http !== 401 && e.http !== 403 && !/crachá/.test(e.message || '')) X.pausa = Date.now() + (e.semSql ? 600000 : 30000);   // sem o SQL ou banco lento: não insiste
+    }
+    return null;
+  }
+
+  // ═══ 2 · A MINIATURA: aparelho → cópia do Supabase → (o Drive, por quem chamou) ═══
+  function emTexto(b) {
+    return new Promise(function (ok, erro) { var f = new FileReader(); f.onload = function () { ok(String(f.result)); }; f.onerror = function () { erro(f.error || new Error('leitura')); }; f.readAsDataURL(b); });
+  }
+  function abrir(u) {
+    return new Promise(function (ok, erro) {
+      var im = new Image();
+      im.onload = function () { if (im.naturalWidth > 0) ok(im); else erro(new Error('imagem vazia')); };
+      im.onerror = function () { erro(new Error('não abre como imagem')); };
+      im.src = u;
+    });
+  }
+  function doAparelho(k) { return Promise.resolve(pgpIdbGet(k)).then(function (c) { return (c && c.u) || ''; }, function () { return ''; }); }
+  function noAparelho(k, u) { try { Promise.resolve(pgpIdbSet(k, { u: u, ts: Date.now() })).catch(function () {}); } catch (e) {} }
+  async function lerCopia(fid) {
+    var r = await supa('/storage/v1/object/authenticated/doc-copia/p/' + fid + '.jpg', { cache: 'no-cache' }, CFG.copia);
+    if (!r.ok) throw new Error('cópia HTTP ' + r.status);
+    var u = await emTexto(new Blob([await r.blob()], { type: 'image/jpeg' }));
+    await abrir(u); X.n.copia++;
+    return u;
+  }
+  async function miniaturas(ids) {
+    var tem = {}, faltam = [];
+    ids = ids.filter(function (f, i) { return f && ids.indexOf(f) === i; });
+    await Promise.all(ids.map(function (f) { return doAparelho('pft::' + f).then(function (u) { if (u) tem[f] = u; else faltam.push(f); }); }));
+    if (!faltam.length || semRede() || Date.now() < X.pausaCopia) return tem;
+    try {
+      var r = await prazo(rpc('pc_doc_copia_quais', { p: { ids: faltam } }, CFG.copia), CFG.copia + 500);
+      if (!r || r.ok !== true || !r.itens) throw new Error('cópias: sem resposta');
+      faltam.forEach(function (f) { copias[f] = typeof r.itens[f] === 'string' ? r.itens[f] : null; });
+      await prazo(Promise.all(faltam.filter(function (f) { return String(copias[f] || '').indexOf('p') >= 0; }).map(function (f) {
+        return lerCopia(f).then(function (u) { tem[f] = u; noAparelho('pft::' + f, u); }, function (e) { nota(e, 'cópia'); });
+      })), CFG.copia + 500);
+    } catch (e) { nota(e, 'cópias'); X.pausaCopia = Date.now() + 60000; }
+    return tem;
+  }
+  // a miniatura que veio do Drive fica no aparelho e deixa cópia no Supabase para os próximos
+  function chegou(fid, u) {
+    if (!fid || !/^data:image\//.test(String(u || ''))) return;
+    noAparelho('pft::' + fid, u);
+    if (copias[fid] !== '' && copias[fid] !== 'g') return;                                  // já tem cópia, ou não é foto dos Documentos
+    if (Date.now() < X.semGuardar || fila.length >= CFG.filaMax) return;
+    copias[fid] += 'p'; fila.push({ fid: fid, u: u }); andar();
+  }
+  // navegador com proteção contra rastreio devolve o desenho trocado: esse não guarda cópia
+  function fiel() {
+    if (X.fiel !== undefined) return X.fiel;
+    try {
+      var c = document.createElement('canvas'), x, d; c.width = c.height = 8;
+      x = c.getContext('2d'); x.fillStyle = '#2878c8'; x.fillRect(0, 0, 8, 8); d = x.getImageData(4, 4, 1, 1).data;
+      X.fiel = Math.abs(d[0] - 40) < 6 && Math.abs(d[1] - 120) < 6 && Math.abs(d[2] - 200) < 6;
+    } catch (e) { X.fiel = false; }
+    return X.fiel;
+  }
+  async function guardar(fid, u) {
+    var im = await abrir(u), l = im.naturalWidth, a = im.naturalHeight, b = null;
+    if (Math.max(l, a) < CFG.menor || Math.max(l, a) > 1000) return;                         // pequena demais, ou não é miniatura
+    if (/^data:image\/jpeg;base64,/.test(u)) {
+      var bin = atob(u.slice(u.indexOf(',') + 1)), v = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) v[i] = bin.charCodeAt(i);
+      b = new Blob([v], { type: 'image/jpeg' });
+    } else {
+      if (!fiel()) { X.semGuardar = Infinity; return; }
+      var c = document.createElement('canvas'), x; c.width = l; c.height = a;
+      x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, l, a); x.drawImage(im, 0, 0);
+      b = await new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.85); });
+      if (!b || b.type !== 'image/jpeg') return;
+    }
+    var r = await supa('/storage/v1/object/doc-copia/p/' + fid + '.jpg', { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false', 'cache-control': 'private, no-cache' } }, CFG.envio);
+    if (r.ok) { X.n.guardou++; return; }
+    var txt = await r.text();
+    if (r.status === 409 || /"409"|duplicate|already exists/i.test(txt)) return;             // outra pessoa guardou antes
+    X.semGuardar = Date.now() + 600000; throw new Error('a cópia não foi guardada (HTTP ' + r.status + ')');
+  }
+  function andar() {
+    if (andando || !fila.length) return;
+    andando = true; var i = fila.shift();
+    guardar(i.fid, i.u).catch(function (e) { nota(e, 'guardar'); }).then(function () { andando = false; if (Date.now() < X.semGuardar) fila.length = 0; setTimeout(andar, 50); });
+  }
+  function dosArquivos(l) { return l.map(function (f) { return String(f.file_id || ''); }); }
+  // as que faltam, do Drive: duas telas que pedem a mesma foto ao mesmo tempo dividem uma ida; a que não veio não se pede de novo por 10 min em 2º plano
+  async function doDrive(l, campo, ida, insiste) {
+    var novas = l.filter(function (f) { var v = vindo[f.file_id]; return !v || (v.vazia && (insiste || Date.now() - v.em > CFG.repetir)); });
+    if (novas.length) {
+      var p = Promise.resolve(ida(novas)).catch(function (e) { nota(e, 'miniaturas'); return {}; });
+      novas.forEach(function (f) {
+        var v = vindo[f.file_id] = { em: Date.now(), vazia: false };
+        v.p = p.then(function (por) { var u = por[f.file_id] || ''; if (u) chegou(f.file_id, u); else v.vazia = true; return u; });
+      });
+    }
+    var alheias = l.filter(function (f) { return novas.indexOf(f) < 0 && !vindo[f.file_id].vazia; });
+    await Promise.all(l.map(function (f) { return vindo[f.file_id].p.then(function (u) { f[campo] = u; }); }));
+    alheias = alheias.filter(function (f) { return !f[campo]; });                            // a ida da outra tela não trouxe: pergunta do jeito desta
+    if (alheias.length) await doDrive(alheias, campo, ida, true);
+  }
+
+  // ═══ 3 · AS LEITURAS ═══
+  function aImagem(fid) {                           // uma ida só por assinatura, mesmo pedida por duas telas ao mesmo tempo
+    if (!imagens[fid]) { imagens[fid] = buscarImagem(fid); imagens[fid].catch(function () { delete imagens[fid]; }); }
+    return imagens[fid];
+  }
+  async function buscarImagem(fid) {
+    var u = await doAparelho('pft::assin_' + fid); if (u) return u;
+    var r = await posta('getFotoBase64', { file_id: fid }, 0, null, { timeoutMs: CFG.assina, fundo: true });
+    if (!r || !r.base64) throw new Error('assinatura sem conteúdo');
+    u = 'data:' + (r.mimeType || 'image/png') + ';base64,' + r.base64; noAparelho('pft::assin_' + fid, u);
+    return u;
+  }
+  async function comImagens(as) {
+    var fora = { tecnico: null, responsavel: null };
+    await Promise.all(['tecnico', 'responsavel'].map(async function (k) {
+      var s = as && as[k]; if (!s || !s.file_id) return;
+      fora[k] = { nome: s.nome, quando: s.quando, dataUrl: await aImagem(s.file_id) };
+    }));
+    return fora;
+  }
+  async function coleta(args, ctx) {
+    var body = args[1] || {}, d = await banco('pc_pcf_coleta', body, 'coleta');
+    if (!d) return posta.apply(window, args);
+    var as = d.assinaturas, ha = !!(as && (as.tecnico || as.responsavel));
+    if (!ha) return d;
+    if (ctx) {                                      // a tela da coleta: os dados agora, a assinatura quando chegar
+      d.assinaturas = { tecnico: null, responsavel: null };
+      setTimeout(function () { assinaturaDepois(as, d, ctx).catch(function (e) { nota(e, 'assinatura'); }); }, 0);
+      return d;
+    }
+    try { d.assinaturas = await comImagens(as); return d; } catch (e) { nota(e, 'assinatura'); return posta.apply(window, args); }
+  }
+  async function assinaturaDepois(as, d, ctx) {
+    var img = null; try { img = await comImagens(as); } catch (e) { nota(e, 'assinatura'); }
+    if (osAberta() !== ctx.os) return;
+    if (typeof _pgpTipoVisita !== 'undefined' && _pgpTipoVisita === 'preventiva' && window.PF136) { await PF136.buscar('coleta do banco', true); return; }   // a busca da OS guarda, confere e avisa
+    if (!img) return;
+    var idx = pgpGetMachineIndex(ctx.midx), cur = window._PGP_ASSINATURAS || {}, v = d.visita || {}, vid = String(v.visit_id || '');
+    if (typeof _pgpAssinBusy !== 'undefined' && _pgpAssinBusy) return;
+    if ((cur.tecnico || cur.responsavel) && pgpAssinaturasContextoOk(idx)) return;                    // já há assinatura desta OS no aparelho
+    function papel(s, p) { return s && s.dataUrl ? { nome: s.nome || '', dataUrl: s.dataUrl, papel: p, quando: s.quando || '' } : null; }
+    window._PGP_ASSINATURAS = { tecnico: papel(img.tecnico, 'Técnico responsável'), responsavel: papel(img.responsavel, 'Responsável pelo cliente'), osId: ctx.os, cliente: String(v.client || ''),
+      origem: 'drive', assinadoEm: (img.responsavel && img.responsavel.quando) || (img.tecnico && img.tecnico.quando) || '' };
+    pgpPersistAssinaturas(); pgpAtualizarStatusAssinaturas();
+    if (!vid) return;
+    var env = {}; try { env = JSON.parse(localStorage.getItem(_PGP_ASSIN_ENVIADAS_KEY) || '{}') || {}; } catch (e) { env = {}; }
+    if (img.tecnico) env[vid + '|tecnico'] = 1;
+    if (img.responsavel) env[vid + '|responsavel'] = 1;
+    localStorage.setItem(_PGP_ASSIN_ENVIADAS_KEY, JSON.stringify(env));                                // veio do Drive: não volta para ele
+  }
+
+  function clonar(o, mais) { var c = {}; Object.keys(o || {}).forEach(function (k) { c[k] = o[k]; }); Object.keys(mais).forEach(function (k) { c[k] = mais[k]; }); return c; }
+  async function visita(args, ctx) {
+    var body = args[1] || {}, r = await banco('pc_pcf_fotos', clonar(body, { modo: 'visita' }), 'visita');
+    if (!r) {
+      var g = await posta.apply(window, args);
+      ((g && g.fotos) || []).forEach(function (f) { chegou(f.file_id, f.dataUrl); });
+      return g;
+    }
+    var l = r.fotos || [], tem = await miniaturas(dosArquivos(l));
+    l.forEach(function (f) { f.dataUrl = tem[f.file_id] || ''; });
+    var faltam = l.filter(function (f) { return !f.dataUrl; });
+    if (!ctx) {                                     // quem pediu precisa da imagem: espera só as que faltam
+      if (faltam.length) await doDrive(faltam, 'dataUrl', idaVisita(body, false), true);
+      return pronto(r, l);
+    }
+    if (faltam.length) {                            // a tela da coleta: item com todas as fotos à mão entra agora; o resto, quando o Drive responder
+      var esperam = {}; faltam.forEach(function (f) { esperam[f.photo_key] = 1; });
+      var depois = l.filter(function (f) { return esperam[f.photo_key]; });
+      l = l.filter(function (f) { return !esperam[f.photo_key]; });
+      fotosDepois(body, faltam, depois, ctx).catch(function (e) { nota(e, 'fotos'); });
+    }
+    return pronto(r, l);
+  }
+  function pronto(r, l) { r.fotos = l.filter(function (f) { return f.dataUrl; }); r.retornadas = r.fotos.length; return r; }
+  function idaVisita(body, fundo) {
+    return async function (novas) {
+      var q = { file_ids: dosArquivos(novas).join(','), thumb: true, max_fotos: 24 }, por = {};
+      if (body.numero_os) q.numero_os = body.numero_os; else q.os_id = body.os_id;
+      var g = await posta('getFotosDaVisita', q, fundo ? 1 : 0, null, { timeoutMs: 45000, fundo: fundo });
+      ((g && g.fotos) || []).forEach(function (f) { por[f.file_id] = f.dataUrl; });
+      return por;
+    };
+  }
+  async function fotosDepois(body, faltam, depois, ctx) {
+    await doDrive(faltam, 'dataUrl', idaVisita(body, true), false);
+    var r = pronto({ status: 'ok' }, depois), k = ctx.os + '|' + pgpGetMachineIndex(ctx.midx);   // só o que não estava na tela: foto que o técnico tirou não volta
+    if (!r.fotos.length) return;
+    for (var i = 0; i < 40 && (window._PGP_FOTOS_EM_VOO || {})[k]; i++) await new Promise(function (ok) { setTimeout(ok, 500); });
+    if (osAberta() !== ctx.os) return;
+    quem = { fotos: true, resposta: r };
+    try { ctx.repor.call(window, ctx.midx, ctx.eq); } finally { quem = null; }
+  }
+
+  async function itens(args) {
+    var p = args[1] || {}, r = await banco('pc_pcf_fotos', clonar(p, { modo: 'itens' }), 'itens');
+    if (r) {
+      var l = []; Object.keys(r.itens || {}).forEach(function (k) { l = l.concat(r.itens[k]); });
+      var tem = await miniaturas(dosArquivos(l));
+      l.forEach(function (f) { f.thumb = tem[f.file_id] || ''; });
+      if (l.every(function (f) { return f.thumb; })) return r;
+    }
+    var g = await pega.apply(window, args);
+    Object.keys((g && g.itens) || {}).forEach(function (k) { g.itens[k].forEach(function (f) { chegou(f.file_id, f.thumb); }); });
+    return g;
+  }
+
+  async function maquina(args, ctx) {
+    var p = args[1] || {}, r = await banco('pc_pcf_fotos', clonar(p, { modo: 'maquina' }), 'maquina');
+    if (!r) return pega.apply(window, args);
+    var l = r.fotos || [], tem = await miniaturas(dosArquivos(l));
+    l.forEach(function (f) { f.thumb = tem[f.file_id] || ''; });
+    var faltam = l.filter(function (f) { return !f.thumb; });
+    if (faltam.length && ctx) { ctx.lista = l; ctx.depois = function () { return doDrive(faltam, 'thumb', idaMaquina(args), false); }; }
+    return r;
+  }
+  function endereco(f) { return [f.file_url, f.fileName, f.created_at].join('|'); }           // o Apps Script não manda o código do arquivo nesta lista
+  function idaMaquina(args) {
+    return async function (novas) {
+      var g = await pega('getFotosMaquina', args[1], 0, null, { timeoutMs: 45000, fundo: true }), tem = {}, por = {};
+      ((g && g.fotos) || []).forEach(function (f) { if (f.thumb) tem[endereco(f)] = f.thumb; });
+      novas.forEach(function (f) { por[f.file_id] = tem[endereco(f)]; });
+      return por;
+    };
+  }
+
+  // ═══ 4 · OS EMBRULHOS ═══
+  function copiar(de, para) { Object.keys(de).forEach(function (k) { para[k] = de[k]; }); para.__x1065 = true; return para; }
+  window.pgpPostJson = copiar(posta, function (action, body) {
+    var ctx = quem, args = [].slice.call(arguments);
+    if (ligado() && body) {
+      if (action === 'getPreventivaDaOS') return coleta(args, ctx && ctx.coleta ? ctx : null);
+      if (action === 'getFotosDaVisita' && String(body.thumb) === 'true') return ctx && ctx.resposta ? Promise.resolve(ctx.resposta) : visita(args, ctx && ctx.fotos ? ctx : null);
+      if (action === 'formEstadoTarefa') return banco('pc_form_tarefa', body, 'tarefa').then(function (r) {
+        if (r) return r;
+        args[4] = clonar(args[4], { fundo: true }); return posta.apply(window, args);
+      });
+    }
+    return posta.apply(this, args);
+  });
+  window.pfGet = copiar(pega, function (action, params) {
+    var ctx = quem, args = [].slice.call(arguments);
+    if (ligado() && action === 'getFotosItensMaquina') return itens(args);
+    if (ligado() && action === 'getFotosMaquina') return maquina(args, ctx && ctx.maquina ? ctx : null);
+    return pega.apply(this, args);
+  });
+  // quem chamou: as três telas pedem a leitura antes do primeiro "await" delas — a marca vale só nesse trecho
+  function marcar(nome, monta) {
+    var f0 = window[nome]; if (typeof f0 !== 'function') return;
+    window[nome] = copiar(f0, function (midx, eq) {
+      if (!ligado()) return f0.apply(this, arguments);
+      var antes = quem, ctx = monta(midx, eq, f0); quem = ctx;
+      var p; try { p = f0.apply(this, arguments); } finally { quem = antes; }
+      return ctx.fim ? ctx.fim(p) : p;
+    });
+  }
+  marcar('pgpRestaurarColetaGravada', function (midx, eq) { return { coleta: true, os: osAberta(), midx: midx, eq: eq }; });
+  marcar('pgpRestaurarFotosDaVisita', function (midx, eq, f0) { return { fotos: true, os: osAberta(), midx: midx, eq: eq, repor: f0 }; });
+  marcar('pfCarregarFotosMaquina', function (idx) {
+    var ctx = { maquina: true };
+    ctx.fim = async function (p) {
+      var r = await p;
+      if (!ctx.depois) return r;
+      var box = document.getElementById('m' + idx + '_prev_fotos'), figs = box ? [].slice.call(box.querySelectorAll('figure.pf-prevfoto')) : [];
+      figs = ctx.lista.map(function (f, i) { return figs[i] && f.file_url && String(figs[i].getAttribute('onclick')).indexOf(f.file_url) >= 0 ? figs[i].querySelector('.pf-prevfoto-noimg') : null; });
+      figs.forEach(function (n) { if (n) n.textContent = '⏳'; });
+      ctx.depois().catch(function (e) { nota(e, 'fotos da máquina'); }).then(function () {
+        figs.forEach(function (n, i) {
+          var u = ctx.lista[i].thumb; if (!n) return;
+          if (!u) { n.textContent = 'sem prévia'; return; }
+          var im = document.createElement('img'); im.alt = ''; im.width = 120; im.height = 120; im.src = u; n.parentNode.replaceChild(im, n);
+        });
+      });
+      return r;
+    };
+    return ctx;
+  });
+})();
+</script>
+<!-- ████ FIM PCF V187 ████ -->
+<!-- ████ INICIO PCF V188 · ⚡ CONCLUIR E DECIDIR SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1064 (e #1063: assumir, liberar e abrir) ████ -->
+<script id="x1064Js">
+/* ═══════════════════════════════════════════════════════════════════════════════════
+   PCF V188 — ProperCare-backlog#1064 (parte 2 da #1059) · SQL TAREFA_CAMPO (roda ANTES). O Apps Script não muda (é o da #1025).
+   Embrulha por FORA o pgpPostJson: concluir tarefa (updateTarefaStatus "completo") e responder decisão (resolverDecisao) respondem direto do
+   banco. As telas não mudam. Vale para o toque e para a fila do aparelho (pgpFlushPending); com o app fechado, o sw.js faz o mesmo.
+   1 · o banco grava e responde (pc_tarefa_gravar, origem "campo"), com a régua do técnico e as mesmas recusas: tarefa de outra pessoa, do
+       escritório, de formulário, bloqueada. As respostas do checklist, as fotos e as horas vão junto;
+   2 · a MESMA ação vai ao Apps Script em segundo plano, marcada (direto: true): ele só copia na planilha e roda os efeitos (fechar a OS, sinos,
+       tempo da tarefa), sem decidir de novo. Perdeu-se? A próxima ação dele que grava tarefas, ou o acionador de 5 min, faz o mesmo;
+   3 · sem crachá, interruptor desligado, banco fora, a lista vindo da planilha, ou assumir/liberar/abrir desta OS ainda indo ao
+       Apps Script: a chamada de antes, com o mesmo pedido (repetir não grava duas vezes).
+   ⚠ O SQL roda ANTES: a função já existe no ar (é a do PCM) e, sem este SQL, ela ignora a origem e o checklist de quem também usa o PCM.
+   "Sistema ocupado" do Apps Script não é veredito: a conclusão fica na fila do aparelho (até 2 h) em vez de ir para "Conferir".
+   A sentinela da leitura compara o banco com a planilha: enquanto a cópia não termina ela espera (a marca fica no aparelho: vale depois do F5).
+   Chave de volta: pcf_v188 = off (localStorage), na hora. No banco (PCM e PCF juntos): select public.pc_tarefa_tela(false).
+   ───────────────────────────────────────────────────────────────────────────────────
+   PCF V190 — ProperCare-backlog#1063 (parte 1 da #1059) · SQL TAREFA_POSSE (roda ANTES). Assumir, liberar e abrir formulário entram aqui:
+   mesma conversa com o banco, por outra função (pc_tarefa_posse). O que é só delas:
+   · a segunda ida ao Apps Script é a cópia do updateTarefaStatus (direto: true, sem status): ele leva à planilha tudo o que o banco guardou desta
+     OS e passa a OS aberta para em andamento. O assumirTarefa/liberarTarefa de lá decidiria de novo, sobre a planilha;
+   · uma ação desta OS por vez no banco: Concluir logo depois de Assumir espera o Assumir responder;
+   · abrir a tarefa que esta pessoa acabou de assumir não sai do aparelho: o assumir já gravou a abertura.
+   Chave de volta só delas: pcf_v190 = off. No banco, uma por uma: m55_virada (assumir, liberar, abrir).
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.X1064 || typeof window.pgpPostJson !== 'function' || typeof PCL === 'undefined') return;
+  var X = window.X1064 = { versao: 'PCF V188', chave: 'pcf_v188', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0, recusa: 0 }, erros: [], fila: Promise.resolve() };
+  var COMUM = ['os_id', 'tarefa_id', 'usuario'];
+  var OP = {
+    updateTarefaStatus: { op: 'concluir', campos: COMUM.concat('status', 'observacao', 'respostas_json', 'hora_inicio_estimada', 'hora_fim_estimada') },
+    resolverDecisao: { op: 'decidir', campos: COMUM.concat('valor') },
+    // #1063
+    assumirTarefa: { op: 'assumir', rpc: 'pc_tarefa_posse', campos: COMUM.concat('forcar') },
+    liberarTarefa: { op: 'liberar', rpc: 'pc_tarefa_posse', campos: COMUM },
+    registrarAbertura: { op: 'abrir', rpc: 'pc_tarefa_posse', campos: COMUM }
+  };
+  var vez = {}, previsto = {}, minhas = X.minhas = {};      // #1063: a última ida ao banco de cada OS · as tarefas que esta pessoa acabou de assumir
+  X.chavePosse = 'pcf_v190'; X.pausas = {}; X.esperaGas = 10000;
+  var ORDEM = { assumirTarefa: 1, liberarTarefa: 1, registrarAbertura: 1, updateTarefaStatus: 1, resolverDecisao: 1 }, indo = {};   // o que ainda está indo ao Apps Script, por OS
+  var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
+
+  function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
+  function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
+  function posse() { try { return localStorage.getItem(X.chavePosse) !== 'off'; } catch (e) { return true; } }      // #1063
+  function espera(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  var marca = '';       // só apaga a marca que esta aba pôs: outra aba pode estar copiando
+  function guarda(ms) {
+    var k = X.chave + '_copia';
+    try { if (ms) localStorage.setItem(k, marca = String(Date.now() + ms)); else if (localStorage.getItem(k) === marca) localStorage.removeItem(k); } catch (e) {}
+  }
+  function guardada() { try { return Number(localStorage.getItem(X.chave + '_copia') || 0) > Date.now(); } catch (e) { return false; } }
+  // o app fechado também grava direto (sw.js): a marca dele fica no IndexedDB
+  async function guardadaSw() { try { return Number(await pgpIdbGet('cfg::td_copia') || 0) > Date.now(); } catch (e) { return false; } }
+  function semRede() { try { return navigator.onLine === false || (typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada()); } catch (e) { return false; } }
+  // a tarefa está sendo lida do banco? Lendo da planilha (a janela depois de escrita incluída), a tela não veria o que acabou de gravar
+  function noBanco() {
+    try { return !(Number(localStorage.getItem('pc_janela_ate') || 0) > Date.now()) && _pcfPcConfigurar() && PCL.disponivel() && PCL.atende('POST', 'getPipelineByOS', { os_id: 'x' }); }
+    catch (e) { return false; }
+  }
+  X.estado = function () { return { ligado: ligado(), posse: posse(), leitura_no_banco: noBanco(), pausado_ate: X.pausa > Date.now() ? new Date(X.pausa) : null, copias_em_voo: X.voo, conta: X.n, ultimo: X.ultimo }; };
+  // o service worker não vê o localStorage: a chave de volta vai para onde ele lê
+  function contarSw() { try { pgpIdbSet('cfg::td', { ligado: ligado(), posse: posse(), ts: Date.now() }).catch(function (e) { nota(e, 'cfg sw'); }); } catch (e) { nota(e, 'cfg sw'); } }
+  contarSw();
+  document.addEventListener('visibilitychange', contarSw);
+
+  function op(action, p) {
+    var o = Object.prototype.hasOwnProperty.call(OP, action) ? OP[action] : null;
+    if (!o || !p || p.direto || (o.op === 'concluir' && p.status !== 'completo')) return null;
+    if (o.rpc && !posse()) return null;                                                            // #1063
+    // campo a mais é outra gravação: segue pelo caminho de antes
+    return Object.keys(p).every(function (k) { return o.campos.indexOf(k) >= 0; }) ? o : null;
+  }
+  // outra ação desta OS ainda na fila do aparelho, na frente desta (um assumir sem sinal, por exemplo)? A ordem é a da fila: não passa na frente
+  function atras(action, p) {
+    try {
+      var l = pgpGetPending(), eu = l.findIndex(function (x) { return x.action === action && x.body && x.body.os_id === p.os_id && x.body.tarefa_id === p.tarefa_id; });
+      return (eu < 0 ? l : l.slice(0, eu)).some(function (x) { return Object.prototype.hasOwnProperty.call(ORDEM, x.action) && String((x.body || {}).os_id || '') === String(p.os_id); });
+    } catch (e) { return true; }
+  }
+  // → a resposta do banco, ou null = siga pelo caminho de antes
+  async function noDireto(o, p) {
+    var r = null, d = null, ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    // #1063: soDela = o que faltou é só desta operação (a função dela, a chave dela no banco): as outras continuam diretas
+    function fora(motivo, pausa, soDela) { X.ultimo = motivo; if (pausa && soDela) X.pausas[o.op] = Date.now() + pausa; else if (pausa) X.pausa = Date.now() + pausa; return null; }
+    if (Date.now() < (X.pausas[o.op] || 0)) return null;
+    var corpo = { op: o.op, origem: 'campo' };
+    o.campos.forEach(function (k) { if (k !== 'status' && p[k] !== undefined) corpo[k] = p[k]; });
+    try {
+      r = await Promise.race([(async function () {
+        var tok = await _pcfSupaToken();
+        if (!tok) return { fora: 'sem crachá' };
+        var q = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/' + (o.rpc || 'pc_tarefa_gravar'), { method: 'POST', signal: ctl ? ctl.signal : undefined,
+          headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: corpo }) });
+        return { http: q.status, ok: q.ok, txt: await q.text() };
+      })(), espera(X.prazo).then(function () { return { demorou: true }; })]);
+    } catch (e) { return fora('sem resposta do banco', 90000); }
+    if (r.demorou) { try { if (ctl) ctl.abort(); } catch (e) {} return fora('demorou', 90000); }     // sem rede até o banco: não faz cada toque esperar
+    if (r.fora) return fora(r.fora);
+    if (!r.ok) return fora('HTTP ' + r.http, r.http === 404 ? 1800000 : r.http >= 500 ? 90000 : 300000, !!o.rpc && r.http < 500);
+    try { d = JSON.parse(r.txt); } catch (e) { d = null; }
+    if (!d || !d.status) return fora('resposta vazia');
+    X.ultimo = d.status + (d.motivo ? ': ' + d.motivo : '');
+    if (d.motivo === 'gas_no_meio') return fora(X.ultimo);                                         // #1063: o Apps Script está no meio de uma ação nesta OS: vai por ele
+    if (d.motivo === 'parte') return fora(X.ultimo, 300000, true);                                 // #1063: só esta está desligada no banco
+    if (d.status === 'desligada') return fora(X.ultimo, d.motivo === 'usuario' || d.motivo === 'tamanho' ? 0 : 300000);
+    if (d.status !== 'ok' && (!d.error || /^Sistema ocupado/.test(d.error))) return null;            // o Apps Script sabe destravar o banco atrasado
+    return d;
+  }
+  // há quanto tempo esta tarefa só ouve "Sistema ocupado"? (ou apaga a conta, com fim). 30 min sem tentar: a conta recomeça
+  function ocupadaHa(p, fim) {
+    try {
+      var k = X.chave + '_ocupado', m = JSON.parse(localStorage.getItem(k) || '{}'), c = p.os_id + '|' + p.tarefa_id, ag = Date.now();
+      if (fim && !m[c]) return 0;
+      if (fim) delete m[c]; else m[c] = { de: m[c] && ag - m[c].ate < 1800000 ? m[c].de : ag, ate: ag };
+      localStorage.setItem(k, JSON.stringify(m));
+      return fim ? 0 : ag - m[c].de;
+    } catch (e) { return 0; }
+  }
+  // a chamada de antes. "Sistema ocupado" não é veredito: a conclusão fica na fila do aparelho; passou de 2 h ocupado, vai para "Conferir", como antes
+  async function antes(eu, args) {
+    try { var r = await posta.apply(eu, args); ocupadaHa(args[1], true); return r; }
+    catch (e) {
+      if (e && e.permanent) {
+        if (/^Sistema ocupado/.test(String(e.message || '')) && ocupadaHa(args[1]) < 7200000) { e.permanent = false; e.serverStatus = ''; e.pf167Espera = true; }
+        else ocupadaHa(args[1], true);      // veredito: a conta acaba aqui
+      }
+      throw e;
+    }
+  }
+  // a cópia na planilha e os efeitos, uma ida por vez, sem ninguém esperando
+  function avisar(t, tipo) { try { if (typeof pfToast === 'function') pfToast(t, tipo); } catch (e) {} }
+  function copiar(action, p, j) {
+    if (j.copia === false) return;                                                                 // #1063: nada mudou, nada a levar
+    var posseira = !!OP[action].rpc;
+    if (posseira) { action = 'updateTarefaStatus'; p = { os_id: p.os_id, tarefa_id: p.tarefa_id, usuario: p.usuario }; }      // #1063: só a cópia
+    var ct = p.os_id + '|' + p.tarefa_id;
+    if (j.os_fechada !== undefined) previsto[ct] = j.os_fechada;                                    // #1063: a cópia do assumir pode levar também a conclusão que veio logo atrás
+    X.voo++; guarda(480000);
+    X.fila = X.fila.then(function () { return posta.call(window, action, Object.assign({}, p, { direto: true }), 0, null, { fundo: true, timeoutMs: 60000 }); }).then(function (r) {
+      var fechou = r ? r.os_fechada : undefined, muda = false;
+      if (fechou !== undefined && previsto[ct] !== undefined) { j = Object.assign({}, j, { os_fechada: previsto[ct] }); delete previsto[ct]; }      // #1063
+      if (r && posseira) r.atrasada = false;                                                       // #1063: esse aviso é da conclusão; aqui a tarefa segue aberta mesmo
+      if (j.os_fechada !== undefined && fechou !== undefined && fechou !== j.os_fechada) {
+        muda = true; avisar(fechou ? '✅ A OS foi encerrada.' : '⚠ A OS NÃO foi encerrada: ainda há tarefa aberta.');
+      }
+      if (r && r.atrasada) { muda = true; avisar('⚠ A OS tinha sido alterada agora há pouco: a tarefa pode voltar a aparecer aberta. Confira em alguns minutos.'); }
+      if (X.voo === 1) guarda(0);       // a última da fila copiou, e ela leva tudo o que o banco tinha guardado: a planilha está em dia
+      if (muda && String(_pfOsId || '') === String(p.os_id)) return pfLoadPipeline({ soft: true, fundo: true });
+    }).catch(function (e) {                                   // o acionador do Apps Script refaz em até 5 min (a marca dura 8)
+      nota(e, 'cópia');
+      if (j.os_fechada) avisar('⏳ A tarefa foi gravada. A OS leva mais alguns minutos para encerrar.');
+    }).catch(function () {}).then(function () { X.voo--; });
+  }
+
+  // o assumir só grava a abertura de quem estava pendente: tarefa antiga em andamento sem a data ainda precisa do abrir
+  function temAbertura(p, r) {
+    if (r.tarefa && r.tarefa.Data_abertura) return true;
+    try { return String(_pfOsId || '') === String(p.os_id) && (_pfTarefas || []).some(function (x) { return String(x.Tarefa_ID) === String(p.tarefa_id) && !!x.Data_abertura; }); } catch (e) { return false; }
+  }
+  // #1063: a tarefa que esta pessoa assumiu há menos de 10 min (o assumir gravou a abertura e quem iniciou)
+  function anotarMinha(action, p, r) {
+    var c = p.os_id + '|' + p.tarefa_id;
+    if (action === 'assumirTarefa' && r && r.status === 'ok' && temAbertura(p, r)) minhas[c] = { usuario: p.usuario, ate: Date.now() + 600000 };
+    else if (action !== 'registrarAbertura') delete minhas[c];
+  }
+  function jaAberta(p) { var m = minhas[p.os_id + '|' + p.tarefa_id]; return !!m && m.usuario === p.usuario && m.ate > Date.now(); }
+  // #1063: outra ação DESTA TAREFA ainda na fila do aparelho (um assumir que ouviu "Sistema ocupado")? O toque de agora entra na fila atrás dela: passando na
+  // frente, a fila reporia depois a trava que a pessoa acabou de soltar. Quem chama já guarda na fila o que não foi. A própria fila (daFila) só olha o que está
+  // na frente do item dela; o toque da tela olha a fila inteira, mesmo com ela subindo
+  function filaDaTarefa(action, p, daFila) {
+    try {
+      var l = pgpGetPending(), aqui = daFila ? l.findIndex(function (x) { return x.action === action && x.body && x.body.os_id === p.os_id && x.body.tarefa_id === p.tarefa_id; }) : -1;
+      return (aqui < 0 ? l : l.slice(0, aqui)).some(function (x) { return Object.prototype.hasOwnProperty.call(ORDEM, x.action) && x.body && String(x.body.os_id) === String(p.os_id) && String(x.body.tarefa_id) === String(p.tarefa_id); });
+    } catch (e) { return false; }
+  }
+  function atrasDaFila() {      // quem chamou guarda na fila; ela sobe logo depois
+    var ef = new Error('Há um passo desta tarefa esperando para subir.'); ef.pf167Espera = true;
+    setTimeout(function () { try { pgpFlushPending(); } catch (e) {} }, 1500);
+    return ef;
+  }
+  // #1063: uma de cada vez por OS. A ida ao banco segura a próxima (no máximo o prazo dela); a que caiu para o Apps Script fica anotada em `indo` e a segura
+  // até responder, no máximo X.esperaGas: o tempo de chegar lá primeiro (de lá em diante a trava do Apps Script põe as duas em ordem)
+  async function naVez(action, body, o, os, daFila) {
+    var anterior = vez[os], soltar, minha = vez[os] = new Promise(function (ok) { soltar = ok; }), j = null, caiu = false, feita = function () { if (vez[os] === minha) delete vez[os]; soltar(); };
+    try {
+      if (anterior) {
+        await anterior; await espera(0);      // a da frente pode ter ido para a fila enquanto esta esperava (quem a chamou guarda logo depois da resposta)
+        if (o && posse() && filaDaTarefa(action, body, daFila)) throw atrasDaFila();
+      }
+      if (o && o.op === 'abrir' && jaAberta(body)) return { status: 'ok', direto: true, copia: false, changed: false, os_id: body.os_id, tarefa_id: body.tarefa_id, local: true };
+      if (o && !semRede() && !(Date.now() < X.pausa) && !indo[os] && !atras(action, body) && noBanco()) {
+        try { j = await noDireto(o, body); } catch (e) { nota(e, 'banco'); j = null; }
+      }
+      if (!j) { indo[os] = (indo[os] || 0) + 1; caiu = true; }
+      return j || { gas: feita };
+    } finally { if (caiu) setTimeout(feita, X.esperaGas); else feita(); }
+  }
+
+  // ⚠ SOBRESCREVE pgpPostJson
+  window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
+    if (!Object.prototype.hasOwnProperty.call(ORDEM, action) || !body || !ligado()) return posta.apply(this, arguments);
+    var o = op(action, body), os = String(body.os_id || '');
+    var daFila = !!(opts && opts.daFila);
+    if (o && posse() && filaDaTarefa(action, body, daFila)) throw atrasDaFila();                   // #1063
+    var j = await naVez(action, body, o, os, daFila);                                                      // #1063: na vez
+    if (j.gas) {
+      if (o) X.n.antes++;
+      try { var r = await (o ? antes(this, arguments) : posta.apply(this, arguments)); anotarMinha(action, body, r); return r; }
+      finally { if (!--indo[os]) delete indo[os]; j.gas(); }
+    }
+    if (j.local) return j;                                                                         // #1063: já aberta por quem assumiu
+    if (j.status !== 'ok') try { PCL.aposEscrita(action, { status: j.status }); } catch (e) { nota(e, 'recusa'); }      // #1063: a próxima leitura vai ao banco e mostra de quem é a tarefa
+    if (j.status !== 'ok') {
+      if (opts && Array.isArray(opts.aceitarStatus) && opts.aceitarStatus.indexOf(j.status) >= 0) return j;
+      X.n.recusa++;
+      var er = new Error(j.error || ('Falha em ' + action));      // o mesmo veredito do pgpPostJson: não adianta repetir
+      er.permanent = true; er.serverStatus = j.status;
+      throw er;
+    }
+    X.n.direto++; ocupadaHa(body, true); anotarMinha(action, body, j);
+    try { PCL.aposEscrita(action, { status: 'ok', espelho: { ok: true, abas: [], ms: 0 } }); } catch (e) { nota(e, 'depois'); }
+    copiar(action, Object.assign({}, body), j);
+    return j;
+  };
+  try { Object.keys(posta).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = posta[k]; }); } catch (e) {}
+  window.pgpPostJson.__x1064 = true;
+
+  // a conferência diária do motor (só ela usa o "gas" da configuração): com cópia em voo, fica para a próxima leitura
+  var conf0 = PCL.configurar;
+  // ⚠ SOBRESCREVE PCL.configurar
+  PCL.configurar = function (cfg) {
+    var gas = cfg && cfg.gas;
+    if (typeof gas !== 'function') return conf0.apply(this, arguments);
+    return conf0.call(this, Object.assign({}, cfg, { gas: async function () {
+      if (X.voo) await Promise.race([X.fila, espera(60000)]);
+      if (X.voo || guardada() || await guardadaSw()) return { status: 'adiada' };
+      var n = X.n.direto, r = await gas.apply(this, arguments);
+      return X.n.direto !== n || await guardadaSw() ? { status: 'adiada' } : r;      // gravou direto no meio da conferência: ela não vale
+    } }));
+  };
+  try { if (_pcfPcCfg) { _pcfPcCfg = false; _pcfPcConfigurar(); } } catch (e) { nota(e, 'conferência'); }     // já configurado na abertura: de novo, com a espera
+})();
+</script>
+<!-- ████ FIM PCF V188 ████ -->
+<!-- ████ INICIO PCF V189 · 📍 CHEGADA, SAÍDA E PONTO DO CLIENTE GRAVADOS DIRETO NO BANCO · ProperCare-backlog#1066 ████ -->
+<script id="x1066Js">
+/* ═══════════════════════════════════════════════════════════════════════════════════
+   PCF V189 — ProperCare-backlog#1066 (parte 4 da #1059) · SQL PRESENCA_BANCO (roda ANTES) · GAS desta issue (a cópia e a ponte).
+   Embrulha por FORA o pgpPostJson: presencaRegistrar (saída, chegada, início e "saí do cliente") e localClienteSalvar (o ponto do cliente
+   no mapa) vão direto ao banco (rpc pc_prs_gravar, com o crachá do PIN), que aplica as MESMAS regras e devolve a MESMA resposta do Apps
+   Script (provado lado a lado na bancada). Vale para o toque com sinal (_pf108Enviar) e para a fila do aparelho (pgpFlushPending): os dois
+   passam pelo pgpPostJson. O corpo é o de sempre; quem chegou é o dono do crachá.
+   O MESMO TOQUE NÃO DOBRA: o client_uid vai nos dois caminhos e o banco reconhece o reenvio (o ponto do mapa passa a levar o dele).
+   O SINO DO ESCRITÓRIO: quem toca é o Apps Script. Depois da chegada gravada, o PCF o avisa por trás da tela reenviando a mesma chegada
+   (o banco responde "já tenho"); se o aviso não sair, o sino toca em até 5 min pelo acionador.
+   RECUSA do banco (tipo, OS, ponto já marcado, GPS ruim…) = a mesma mensagem de antes, sem ir ao Apps Script.
+   QUALQUER dúvida (sem o SQL, ainda não ligado, chave desligada no banco, sem crachá, banco fora, prazo) ⇒ a chamada de antes, igual: o
+   Apps Script recebe e repassa ao mesmo banco.
+   BANCO E APPS SCRIPT OCUPADOS ao mesmo tempo ("tente de novo em instantes"): não é veredito, o toque fica na fila do aparelho e sobe depois.
+   Chave de volta: X1066.chave = off (localStorage), na hora, sem recarregar. No banco: public.prs_estado.tela = false.
+   ═══════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.X1066) return;
+  if (typeof window.pgpPostJson !== 'function') return;
+  var CFG = { prazo: 12000, pausa: 300000, pausaSemSql: 1800000, aviso: 20000 };
+  var X = window.X1066 = { versao: 'PCF V189', chave: 'pcf_v189', cfg: CFG, erros: [], n: { banco: 0, gas: 0, recusa: 0, aviso: 0 }, ultimo: {}, pausa: 0 };
+  var AC = { presencaRegistrar: 1, localClienteSalvar: 1 };
+  // só os campos das duas actions vão ao banco (a mesma lista da ponte do Apps Script)
+  var CAMPOS = ['os_id', 'tipo', 'origem', 'client_uid', 'tarefa_id', 'lat', 'lng', 'precisao_m', 'hora_aparelho', 'hora_gps', 'hora_evento', 'enviado_em', 'herdada_de', 'obs',
+    'usuario_id', 'usuario', 'usuario_nome', 'responsavel', 'tecnico_nome', 'criado_por', 'entidade_id', 'fonte', 'obs_acesso', 'raio_m', 'distancia_gps_m'];
+  var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
+
+  function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
+  function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
+  X.ligado = ligado;
+  // aparelho sem AbortSignal.timeout também tem prazo: conexão que abre e não responde não segura a fila
+  function comPrazo(p, ms) { var h; return Promise.race([p, new Promise(function (_, rej) { h = setTimeout(function () { rej(new Error('prazo do banco')); }, ms); })]).finally(function () { clearTimeout(h); }); }
+  function sinal(ms) { return typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined; }
+  function semRede() { try { if (navigator.onLine === false) return true; return typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada(); } catch (e) { return false; } }
+  // ninguém espera pela chegada (a tela já respondeu); pelo ponto do mapa, sim ("Salvando…")
+  function calado(action, opts) { try { return !!(opts && opts.fundo) || _PCF_ACOES_FUNDO[action] === 1; } catch (e) { return false; } }
+
+  // devolve { d } (o banco respondeu) ou { fora: motivo } (a chamada de antes resolve)
+  async function gravarNoBanco(action, body, opts) {
+    var tok = null, r, txt = '', d = null;
+    try { tok = await _pcfSupaToken(); } catch (e) { tok = null; }
+    if (!tok) return { fora: 'sem crachá' };
+    var p = { action: action };
+    CAMPOS.forEach(function (k) { if (body[k] !== undefined) p[k] = body[k]; });
+    var ms = Math.min((opts && opts.timeoutMs) || CFG.prazo, CFG.prazo);
+    try {
+      await comPrazo((async function () {
+        r = await _pcfFetchFundo_(calado(action, opts), PCF_SUPA_URL + '/rest/v1/rpc/pc_prs_gravar', { method: 'POST', signal: sinal(ms),
+          headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: p }) });
+        txt = await r.text();
+      })(), ms + 500);
+    } catch (e) { return { fora: 'sem resposta do banco' }; }
+    try { d = JSON.parse(txt); } catch (e) { d = null; }
+    if (r.status === 404) { X.pausa = Date.now() + CFG.pausaSemSql; return { fora: 'o banco ainda não tem a função' }; }
+    if (!r.ok || !d || typeof d !== 'object') return { fora: 'HTTP ' + r.status };
+    if (d.status === 'nao_graduado' || d.status === 'desligado') { X.pausa = Date.now() + CFG.pausa; return { fora: d.status }; }
+    if (d.status === 'outra_pessoa') return { fora: 'toque de outra pessoa' };                              // celular passado adiante: o Apps Script grava quem tocou
+    if (d.status === 'error' && /^OS não encontrada/.test(String(d.error || ''))) return { fora: 'OS ainda não está no banco' };     // OS nova: o Apps Script sabe
+    return { d: d };
+  }
+  // o Apps Script copia a linha para a planilha e toca o sino: a mesma chegada, de novo, por trás (o banco não dobra)
+  function avisar(action, body) {
+    try {
+      X.n.aviso++;
+      Promise.resolve(posta.call(window, action, body, 0, null, { fundo: true, timeoutMs: CFG.aviso })).catch(function (e) { nota(e, 'aviso'); });
+    } catch (e) { nota(e, 'aviso'); }
+  }
+
+  // a chamada de antes. "Servidor ocupado" não é veredito: sem a marca de permanente, o toque fica na fila do aparelho em vez de ser apagado
+  async function antes(eu, args) {
+    try { return await posta.apply(eu, args); }
+    catch (e) { if (e && e.permanent && /servidor ocupado|tente de novo em instantes/i.test(String(e.message || ''))) { e.permanent = false; e.pf167Espera = true; } throw e; }
+  }
+
+  // ⚠ SOBRESCREVE pgpPostJson
+  window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
+    if (!AC[action] || !body || !ligado()) return posta.apply(this, arguments);
+    var args = Array.prototype.slice.call(arguments);
+    body = args[1] = Object.assign({}, body, { enviado_em: new Date().toISOString() });      // a cada envio: dá o atraso da entrega pelo mesmo relógio do toque
+    if (action === 'localClienteSalvar' && !body.client_uid && body.tarefa_id) { body = Object.assign({}, body, { client_uid: String(body.tarefa_id) }); args[1] = body; }
+    if (semRede() || Date.now() < X.pausa) { X.n.gas++; X.ultimo[action] = 'gas'; return antes(this, args); }
+    var r = null;
+    try { r = await gravarNoBanco(action, body, opts); } catch (e) { nota(e, 'banco'); r = { fora: 'erro' }; }
+    if (!r.d) { X.n.gas++; X.ultimo[action] = 'gas: ' + r.fora; return antes(this, args); }
+    var d = r.d;
+    if (d.status !== 'ok' && !(opts && Array.isArray(opts.aceitarStatus) && opts.aceitarStatus.indexOf(d.status) >= 0)) {
+      X.n.recusa++; X.ultimo[action] = 'recusa';
+      var e2 = new Error(d.error || d.message || ('Falha em ' + action));      // o mesmo veredito do pgpPostJson: não adianta repetir
+      e2.permanent = true; e2.serverStatus = d.status || ''; e2.motivo = d.motivo || '';
+      throw e2;
+    }
+    X.n.banco++; X.ultimo[action] = 'banco';
+    if (d.status === 'ok' && action === 'presencaRegistrar' && String(body.tipo || '').toUpperCase() === 'CHEGADA' && !d.duplicate && d.origem !== 'herdada') avisar(action, body);
+    return d;
+  };
+  window.pgpPostJson.__x1066 = true;
+  try { Object.keys(posta).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = posta[k]; }); } catch (e) {}
+})();
+</script>
+<!-- ████ FIM PCF V189 ████ -->
+<!-- ████ INICIO PCF V191 · ⚡ A OS DE INSPEÇÃO SEM ESPERAR O APPS SCRIPT · ProperCare-backlog#1067 ████ -->
+<script id="x1067Js">
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   PCF V191 — ProperCare-backlog#1067 (1ª entrega; parte 6 da #1059) · SQL INSPECAO_DIRETO (roda ANTES). O Apps Script não muda.
+   Embrulha por FORA o pgpPostJson, só na ação abrirOSInspecao: a coleta avulsa (pgpGarantirOSInspecaoAvulsa) e as filas de fotos.
+   1 · o banco acha a OS de inspeção do cliente aberta no dia, põe a máquina nela, ou cria a OS (pc_inspecao_abrir), e responde;
+   2 · se gravou, uma ida ao Apps Script em segundo plano (saveOS com direto: true) só copia na planilha: ele não decide de novo. Perdeu-se? A
+       próxima ação dele que grava OS, a coleta quando chega, ou o acionador de 5 min faz o mesmo;
+   3 · a foto espera a OS nova chegar à planilha antes de se confirmar (por trás da tela, até 20 s); pelo Apps Script, leva o número da OS;
+   4 · sem crachá, interruptor desligado, banco fora, cliente sem cadastro: a chamada de antes, com o MESMO identificador. Se o banco tinha
+       gravado e só a resposta se perdeu, o Apps Script copia primeiro e acha a mesma OS.
+   Chave de volta: pcf_v191 = off (localStorage), na hora. No banco (com o criar e editar OS do PCM): select public.pc_os_tela(false).
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  if (window.X1067 || typeof window.pgpPostJson !== 'function') return;
+  var X = window.X1067 = { versao: 'PCF V191', chave: 'pcf_v191', prazo: 8000, pausa: 0, voo: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], fila: Promise.resolve(), os: {}, esperaCopia: 20000, denovo: 3000 };
+  var CAMPOS = ['cliente', 'machine_id', 'serial', 'tag', 'usuario', 'data_ref'];
+  var posta = window.pgpPostJson;      // a chamada de antes, com os embrulhos que ela já tem
+
+  function nota(e, onde) { try { X.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (X.erros.length > 40) X.erros.shift(); } catch (x) {} }
+  function ligado() { try { return localStorage.getItem(X.chave) !== 'off'; } catch (e) { return true; } }
+  function espera(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function semRede() { try { return navigator.onLine === false || (typeof pgpRedeBloqueada === 'function' && !!pgpRedeBloqueada()); } catch (e) { return false; } }
+  function novoId() {
+    try { if (crypto.randomUUID) return 'INSPCF-' + crypto.randomUUID(); } catch (e) {}
+    return 'INSPCF-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+  }
+  X.estado = function () { return { ligado: ligado(), pausado_ate: X.pausa > Date.now() ? new Date(X.pausa) : null, copias_em_voo: X.voo, conta: X.n, ultimo: X.ultimo }; };
+
+  function noDireto(p, uid) {
+    var corpo = { client_uid: uid };
+    CAMPOS.forEach(function (k) { if (p[k] !== undefined && p[k] !== null) corpo[k] = String(p[k]); });
+    return X.pergunta('pc_inspecao_abrir', corpo, X).then(function (d) { return !d || d.status !== 'ok' || d.id_os ? d : null; });
+  }
+  // → a resposta do banco, ou null = siga pelo caminho de antes. "e" guarda o último motivo e a pausa de quem pergunta (esta entrega, ou o cadastro)
+  X.pergunta = async function (rpc, corpo, e) {
+    var r = null, d = null, ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    function fora(motivo, pausa) { e.ultimo = motivo; if (pausa) e.pausa = Date.now() + pausa; return null; }
+    e.resposta = null;
+    try {
+      r = await Promise.race([(async function () {
+        var tok = await _pcfSupaToken();
+        if (!tok) return { fora: 'sem crachá' };
+        var q = await fetch(PCF_SUPA_URL + '/rest/v1/rpc/' + rpc, { method: 'POST', signal: ctl ? ctl.signal : undefined,
+          headers: { 'apikey': PCF_SUPA_ANON, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p: corpo }) });
+        return { http: q.status, ok: q.ok, txt: await q.text() };
+      })(), espera(X.prazo).then(function () { return { demorou: true }; })]);
+    } catch (er) { return fora('sem resposta do banco', 90000); }
+    if (r.demorou) { try { if (ctl) ctl.abort(); } catch (e) {} return fora('demorou', 90000); }     // sem rede até o banco: não faz cada foto esperar
+    if (r.fora) return fora(r.fora);
+    if (!r.ok) return fora('HTTP ' + r.http, r.http === 404 ? 1800000 : r.http >= 500 ? 90000 : 300000);
+    try { d = JSON.parse(r.txt); } catch (e) { d = null; }
+    if (!d || !d.status) return fora('resposta vazia');
+    e.ultimo = d.status + (d.motivo ? ': ' + d.motivo : ''); e.resposta = d;
+    if (d.status === 'desligada') return fora(e.ultimo, /^(interruptor|m5|copia_parada|presa|nao_graduado)$/.test(d.motivo) ? 300000 : 0);      // o resto é só deste pedido
+    return d;
+  };
+  // a cópia na planilha, uma ida por vez, sem ninguém esperando
+  function copiar(j, uid) {
+    X.voo++;
+    var feita = X.fila = X.fila.then(function () {
+      return posta.call(window, 'saveOS', { direto: true, id_os: j.id_os, client_uid: uid }, 0, null, { fundo: true, timeoutMs: 60000 });
+    }).catch(function (e) { nota(e, 'cópia'); }).then(function () { X.voo--; });      // o acionador do Apps Script refaz em até 5 min
+    if (!j.reused) X.os[j.id_os] = { numero: String(j.numero_os || ''), copia: feita };
+  }
+  // A foto da OS que acabou de nascer não passa na frente dela: sem a OS na planilha, o Apps Script a guardaria na pasta "sem OS". Só segura a CONFIRMAÇÃO
+  // do envio, que é por trás da tela (a foto já subiu), e por no máximo 20 s
+  X.naPlanilha = function (os) { var o = X.os[os]; return o ? Promise.race([o.copia, espera(X.esperaCopia)]) : Promise.resolve(); };
+
+  // ⚠ SOBRESCREVE pgpPostJson
+  window.pgpPostJson = async function (action, body, retries, onRetry, opts) {
+    // a foto que vai pelo Apps Script leva o número da OS: ele acha a pasta mesmo antes de a planilha ter a OS
+    if (action === 'salvarFotosDrivePGP' && body && X.os[body.os_id] && !body.osNumero) return posta.call(this, action, Object.assign({}, body, { osNumero: X.os[body.os_id].numero }), retries, onRetry, opts);
+    if (action !== 'abrirOSInspecao' || !body || !ligado()) return posta.apply(this, arguments);
+    var uid = novoId(), j = null;
+    if (!semRede() && Date.now() >= X.pausa) { try { j = await noDireto(body, uid); } catch (e) { nota(e, 'banco'); j = null; } }
+    // cliente que ainda não tem cadastro (2ª entrega): nasce no banco, só com o nome, e a OS dele em seguida
+    if (!j && window.X1067C) j = await X1067C.abrir(X.ultimo === 'desligada: cliente_novo' ? (X.resposta && X.resposta.cliente) || body.cliente : '', function () { return noDireto(body, uid); });
+    if (!j) {
+      X.n.antes++;
+      try { return await posta.call(this, action, Object.assign({}, body, { client_uid: uid }), retries, onRetry, opts); }
+      catch (e) {
+        // o pedido direto, atrasado, chegou enquanto o Apps Script abria a mesma OS: ele não cria a segunda, e a OS está no banco
+        if (!/^Sistema ocupado/.test(String((e && e.message) || ''))) throw e;
+        try { j = await noDireto(body, uid); } catch (x) { nota(x, 'banco'); }
+        // era a OS de outro cliente que estava a caminho da planilha: na segunda ida ela já chegou
+        if (!j) { await espera(X.denovo); return await posta.call(this, action, Object.assign({}, body, { client_uid: uid }), retries, onRetry, opts); }
+      }
+    }
+    if (j.status !== 'ok') {
+      var er = new Error(j.error || 'Falha em abrirOSInspecao');      // o mesmo veredito do pgpPostJson: não adianta repetir
+      er.permanent = true; er.serverStatus = j.status;
+      throw er;
+    }
+    X.n.direto++;
+    // o que os embrulhos de dentro fariam com a resposta: a OS que o próprio app abriu não tranca o cadastro (PF144)
+    try { if (j.ins_pcf !== false && window.PF144 && typeof PF144.marcarIns === 'function') PF144.marcarIns(j.id_os); } catch (e) { nota(e, 'ins'); }
+    try { if (j.copia && typeof PCL !== 'undefined') PCL.aposEscrita(action, { status: 'ok', espelho: { ok: true, abas: [], ms: 0 } }); } catch (e) { nota(e, 'depois'); }
+    if (j.copia) copiar(j, uid);
+    return j;
+  };
+  try { Object.keys(posta).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = posta[k]; }); } catch (e) {}
+  window.pgpPostJson.__x1067 = true;
+})();
+</script>
+<!-- ████ FIM PCF V191 ████ -->
+<!-- ████ INICIO PCF V192 · ⚡ O CADASTRO DO CAMPO DIRETO NO BANCO · ProperCare-backlog#1067 ████ -->
+<script id="x1067cJs">
+/* ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   PCF V192 — ProperCare-backlog#1067 (2ª entrega; parte 6 da #1059) · SQL CADASTRO_CAMPO (roda ANTES). O Apps Script não muda.
+   Embrulha por FORA o pgpPostJson, em três ações: saveMachine (cadastro rápido), updateMachineParts (peças da inspeção) e saveClient (dados do cliente).
+   Vale para o envio direto e para a fila que a página drena; com o app fechado, o service worker segue pelo Apps Script (e copia antes, se faltou).
+   1 · o banco grava com as regras de lá (pc_campo_maquina, pc_campo_pecas, pc_campo_cliente) e responde;
+   2 · se gravou, uma ida ao Apps Script em segundo plano (puxarClientesNovos, a mesma do PCM) copia na planilha. Perdeu-se? O acionador de 5 min faz o mesmo;
+   3 · o que gera pedido de correção (dado diferente do cadastro) responde "desligada" e vai pelo Apps Script; se a planilha ainda não tem o cliente, puxa antes, e se não
+       conseguir o pedido espera na fila, por duas voltas;
+   4 · cliente novo na 1ª foto: nasce no banco, só com o nome, e a OS dele em seguida (chamado pelo bloco de cima).
+   Chave de volta: pcf_v192_cadastro = off (localStorage), na hora. No banco: a linha campo_direto = false em cadastro_config.
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+  var X = window.X1067;
+  if (window.X1067C || !X || !X.pergunta || typeof window.pgpPostJson !== 'function') return;
+  var C = window.X1067C = { versao: 'PCF V192', chave: 'pcf_v192_cadastro', pausa: 0, ultimo: '', n: { direto: 0, antes: 0 }, erros: [], sujo: false, cli: false, maq: {}, junta: 1500, esperaVisita: 25000, esperaOS: 15000, voltas: {} };
+  var RPC = { saveMachine: 'pc_campo_maquina', updateMachineParts: 'pc_campo_pecas', saveClient: 'pc_campo_cliente' };
+  var posta = window.pgpPostJson, relogio = null, indo = null, indoCli = false, indoMaq = {}, MARCA = 'cfg::cad1067';
+
+  function nota(e, onde) { try { C.erros.push({ em: new Date().toISOString(), onde: onde, msg: String((e && e.message) || e) }); if (C.erros.length > 40) C.erros.shift(); } catch (x) {} }
+  function ligado() { try { return localStorage.getItem(C.chave) !== 'off'; } catch (e) { return true; } }
+  function podeDireto() {
+    if (!ligado()) return false;
+    try { if (navigator.onLine === false || (typeof pgpRedeBloqueada === 'function' && pgpRedeBloqueada())) return false; } catch (e) {}
+    return Date.now() >= C.pausa;
+  }
+  C.estado = function () { return { pausado_ate: C.pausa > Date.now() ? new Date(C.pausa) : null, falta_copiar: C.sujo, conta: C.n, ultimo: C.ultimo }; };
+
+  // O que falta copiar também fica no aparelho: fechou o app antes da cópia, o service worker (ou a próxima abertura) copia primeiro.
+  // C.cli = cliente gravado, ou talvez gravado (a resposta se perdeu); C.maq = as máquinas gravadas. O que está NO AR ainda falta (indoCli, indoMaq)
+  function falta(cli, maq) {
+    C.sujo = true; if (cli) C.cli = true; if (maq) C.maq[maq] = 1;
+    try { pgpIdbSet(MARCA, { cli: C.cli || indoCli, maq: Object.keys(Object.assign({}, indoMaq, C.maq)), em: Date.now() }).catch(function (e) { nota(e, 'marca'); }); } catch (e) { nota(e, 'marca'); }
+  }
+  function faltaCli() { return C.cli || indoCli; }
+  // a planilha recebe o que o banco gravou: uma ida por vez, sem ninguém esperando. As peças de quatro máquinas viram uma ida só. → o Apps Script respondeu?
+  // (linha com problema, ou de outra pessoa, não conta: quem diz se falta a deste cliente é o banco)
+  function puxa() {
+    clearTimeout(relogio); relogio = null;
+    if (indo) return indo.then(function (foi) { return foi && C.sujo ? puxa() : foi; });
+    indoCli = C.cli; indoMaq = C.maq; C.sujo = false; C.cli = false; C.maq = {};
+    indo = posta.call(window, 'puxarClientesNovos', {}, 0, null, { fundo: true, timeoutMs: 60000 }).then(function () {
+      if (!C.sujo) try { pgpIdbDel(MARCA).catch(function () {}); } catch (e) {}
+      return true;
+    }).catch(function (e) { C.sujo = true; C.cli = C.cli || indoCli; Object.assign(C.maq, indoMaq); nota(e, 'cópia'); return false; })
+      .then(function (foi) { indo = null; indoCli = false; indoMaq = {}; return foi; });
+    return indo;
+  }
+  function puxaDepois() { clearTimeout(relogio); relogio = setTimeout(puxa, C.junta); }
+  C.puxa = puxa;
+  // espera a cópia, com prazo. → true = copiou; o resto = não copiou, ou ainda está indo
+  function copiada(ms) { return Promise.race([puxa(), new Promise(function (ok) { setTimeout(ok, ms); })]); }
+
+  // → a resposta do banco, ou null = siga pelo Apps Script
+  async function noBanco(action, body, e) {      // "e" é só deste pedido: dois ao mesmo tempo não se misturam
+    var p = Object.assign({}, body);
+    if (action === 'saveMachine') { p = { machine: Object.assign({}, body.machine) }; delete p.machine.photos; delete p.machine.parts; }
+    delete p.pf144_direto;
+    var d = await X.pergunta(RPC[action], p, e);
+    C.ultimo = e.ultimo; if (e.pausa) C.pausa = e.pausa;
+    // sem resposta, ele pode ter gravado: vale como gravado até a cópia (ou o banco) dizer
+    if (/^(sem resposta|demorou|resposta vazia|HTTP 5)/.test(e.ultimo)) falta(action === 'saveClient', action === 'saveMachine' && p.machine.id);
+    if (!d || d.status !== 'ok') return null;
+    C.n.direto++;
+    try { if (d.mudou && typeof PCL !== 'undefined') PCL.aposEscrita(action, { status: 'ok', espelho: { ok: true, abas: [], ms: 0 } }); } catch (er) { nota(er, 'depois'); }
+    if (d.mudou) { falta(action === 'saveClient', action === 'saveMachine' && d.id); puxaDepois(); }
+    return d;
+  }
+  // A 1ª foto. "nome": o cliente que o banco não achou (vazio = achou, ou nem respondeu); "deNovo" repete a pergunta da OS. → a OS, ou null = Apps Script.
+  // Nome com " · " traz o tipo da OS junto: quem separa é o Apps Script. Antes dele a planilha recebe o cliente (senão ele cria o segundo), por até 15 s:
+  // a foto e o Concluir não ficam presos
+  C.abrir = async function (nome, deNovo) {
+    var j = null; nome = String(nome || '').trim();
+    try {
+      if (nome && nome.indexOf(' · ') < 0 && podeDireto() && (await noBanco('saveClient', { client: { nome: nome, origem: 'campo_inspecao' } }, {}) || faltaCli())) j = await deNovo();
+    } catch (e) { nota(e, 'cliente novo'); }
+    return j || !faltaCli() || !(await copiada(C.esperaOS)) ? j : await deNovo();
+  };
+
+  // ⚠ SOBRESCREVE pgpPostJson
+  window.pgpPostJson = async function (action, body) {
+    // a visita da máquina recém-cadastrada: a planilha recebe a máquina antes, senão o que a visita corrige nela se perde
+    if ((action === 'saveVisit' || action === 'savePreventiva') && body && (C.maq[body.machine_id] || indoMaq[body.machine_id])) await copiada(C.esperaVisita);
+    // a OS que vai pelo Apps Script com a 1ª entrega desligada no aparelho
+    if (action === 'abrirOSInspecao' && faltaCli() && !X.estado().ligado) await copiada(C.esperaOS);
+    if (!body || !RPC[action]) return posta.apply(this, arguments);
+    var d = null, e = {}, foi = null;
+    if (podeDireto()) { try { d = await noBanco(action, body, e); } catch (er) { nota(er, 'banco'); } }
+    // o Apps Script lê a planilha: o cliente que só o banco tem precisa estar lá antes. Copiou? O banco responde de novo, agora com a cópia feita
+    if (!d && action === 'saveClient' && ligado() && (faltaCli() || (e.resposta && e.resposta.puxar))) {
+      foi = await copiada(C.esperaVisita);
+      if (foi) { e = {}; try { d = await noBanco(action, body, e); } catch (er) { nota(er, 'banco'); } if (!d && faltaCli()) foi = await copiada(C.esperaVisita); }
+      // sem a cópia, o pedido espera na fila duas voltas, sem gastar tentativa; na terceira segue pelo Apps Script: não prende o resto da fila
+      var k = String((body.client && body.client.nome) || '');
+      if (!d && (!foi || (e.resposta && e.resposta.puxar)) && (C.voltas[k] = (C.voltas[k] || 0) + 1) <= 2) {
+        var er = new Error('a planilha ainda não recebeu o cadastro do banco: tente de novo em instantes'); er.pf167Espera = true;
+        // o envio direto não tem quem o guarde (a fila tem): vai para a fila daqui, como o PF144 faz com o que cai no caminho
+        try { if (body.pf144_direto) { var b = Object.assign({}, body); delete b.pf144_direto; pgpQueueRequest(action, b); showNotification('⏳ Cadastro do cliente guardado na fila, sobe sozinho.'); } } catch (x) { nota(x, 'fila'); }
+        throw er;
+      }
+      delete C.voltas[k];
+    }
+    if (!d) { C.n.antes++; return posta.apply(this, arguments); }
+    // o aviso do cadastro na tela, que o embrulho de dentro (PF144) daria com a resposta do Apps Script
+    try { if (d.v178 && body.origem === 'campo_ins' && window.PF144 && typeof PF144.avisar === 'function') PF144.avisar(d.v178); } catch (er) { nota(er, 'aviso'); }
+    return d;
+  };
+  try { Object.keys(posta).forEach(function (k) { if (!(k in window.pgpPostJson)) window.pgpPostJson[k] = posta[k]; }); } catch (e) {}
+  window.pgpPostJson.__x1067c = true;
+  // o que ficou sem copiar da última vez que o app esteve aberto
+  try { pgpIdbGet(MARCA).then(function (m) { if (m && Date.now() - m.em < 3600000) { C.sujo = true; C.cli = C.cli || !!m.cli; (m.maq || []).forEach(function (x) { C.maq[x] = 1; }); setTimeout(function () { if (C.sujo && podeDireto()) puxa(); }, 8000); } }).catch(function () {}); } catch (e) {}
+})();
+</script>
+<!-- ████ FIM PCF V191 ████ -->
 <!-- ████ INICIO PCF_VNOVO438 (PFNOVO438) · 🧾 COMPREI NA RUA · ProperCare-backlog#438 ████ -->
 <style>
 /* PCF_VNOVO438 (PFNOVO438) — o formulário e a linha da compra na rua usam as classes do cartão de peças (.pf131-* / .pf145-*). */
